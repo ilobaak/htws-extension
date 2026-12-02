@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { ArchiveSnapshot } from "../src/background/hibernate-archive";
+import type { ArchiveSnapshot } from "../src/background/offload-archive";
 import {
   deselectArchiveMatches,
   effectiveArchiveSelection,
   inclusiveArchiveSelectionRange,
   type ArchiveSelectionSets,
-} from "../src/hibernated/archive-selection";
+} from "../src/offloaded/archive-selection";
 
 const snapshot: ArchiveSnapshot = {
   sessions: [

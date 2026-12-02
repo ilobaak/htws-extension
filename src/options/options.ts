@@ -2,7 +2,7 @@ import "./options.css";
 
 import {
   DEFAULT_SETTINGS,
-  isAutoHibernateMinutes,
+  isAutoOffloadMinutes,
   isActivityRetentionDays,
   loadSettings,
   saveSettings,
@@ -26,27 +26,23 @@ const protectAudible = getElement<HTMLInputElement>("protect-audible");
 const protectFields = getElement<HTMLInputElement>("protect-fields");
 const protectMedia = getElement<HTMLInputElement>("protect-media");
 const protectPinned = getElement<HTMLInputElement>("protect-pinned");
-const autoHibernateDelay = getElement<HTMLSelectElement>(
-  "auto-hibernate-delay",
+const autoOffloadedelay = getElement<HTMLSelectElement>("auto-offload-delay");
+const autoOffloadCustomControl = getElement<HTMLElement>(
+  "auto-offload-custom-control",
 );
-const autoHibernateCustomControl = getElement<HTMLElement>(
-  "auto-hibernate-custom-control",
+const autoOffloadCustom = getElement<HTMLInputElement>("auto-offload-custom");
+const autoOffloadUnit = getElement<HTMLSelectElement>("auto-offload-unit");
+const autoOffloadInternal = getElement<HTMLInputElement>(
+  "auto-offload-internal",
 );
-const autoHibernateCustom = getElement<HTMLInputElement>(
-  "auto-hibernate-custom",
+const autoOffloadIncognito = getElement<HTMLInputElement>(
+  "auto-offload-incognito",
 );
-const autoHibernateUnit = getElement<HTMLSelectElement>("auto-hibernate-unit");
-const autoHibernateInternal = getElement<HTMLInputElement>(
-  "auto-hibernate-internal",
+const autoOffloadGroupedTabs = getElement<HTMLSelectElement>(
+  "auto-offload-grouped-tabs",
 );
-const autoHibernateIncognito = getElement<HTMLInputElement>(
-  "auto-hibernate-incognito",
-);
-const autoHibernateGroupedTabs = getElement<HTMLSelectElement>(
-  "auto-hibernate-grouped-tabs",
-);
-const autoHibernateGroupedTabsHelp = getElement<HTMLElement>(
-  "auto-hibernate-grouped-tabs-help",
+const autoOffloadGroupedTabsHelp = getElement<HTMLElement>(
+  "auto-offload-grouped-tabs-help",
 );
 const internalPageBehavior = getElement<HTMLSelectElement>(
   "internal-page-behavior",
@@ -87,8 +83,8 @@ const reset = getElement<HTMLButtonElement>("reset-settings");
 let rules: SiteRule[] = [];
 let settingsSaveTimer: number | undefined;
 const retentionPresets = new Set([0, 1, 7, 30, 90, 365]);
-const autoHibernatePresets = new Set([15, 30, 60, 120, 1440]);
-const autoHibernateUnitMinutes = { days: 1440, hours: 60, minutes: 1 } as const;
+const autoOffloadPresets = new Set([15, 30, 60, 120, 1440]);
+const autoOffloadUnitMinutes = { days: 1440, hours: 60, minutes: 1 } as const;
 
 ruleForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -102,8 +98,8 @@ grantAccess.addEventListener("click", () => void requestAllSiteAccess());
 revokeAccess.addEventListener("click", () => void revokeAllSiteAccess());
 reset.addEventListener("click", () => void resetAll());
 for (const input of [
-  autoHibernateIncognito,
-  autoHibernateInternal,
+  autoOffloadIncognito,
+  autoOffloadInternal,
   confirmSelectedDeletion,
   protectAudible,
   protectFields,
@@ -112,24 +108,24 @@ for (const input of [
 ]) {
   input.addEventListener("change", () => scheduleSettingsSave());
 }
-autoHibernateGroupedTabs.addEventListener("change", () => {
-  renderAutoHibernateGroupedTabsHelp();
+autoOffloadGroupedTabs.addEventListener("change", () => {
+  renderAutoOffloadGroupedTabsHelp();
   scheduleSettingsSave();
 });
-autoHibernateDelay.addEventListener("change", () => {
-  renderCustomAutoHibernate();
-  if (autoHibernateDelay.value === "custom") autoHibernateCustom.focus();
+autoOffloadedelay.addEventListener("change", () => {
+  renderCustomAutoOffload();
+  if (autoOffloadedelay.value === "custom") autoOffloadCustom.focus();
   else scheduleSettingsSave();
 });
-autoHibernateCustom.addEventListener("input", () => scheduleSettingsSave(400));
-autoHibernateCustom.addEventListener("change", () => {
-  if (Number(autoHibernateCustom.value) < 1) {
-    autoHibernateCustom.value = "1";
+autoOffloadCustom.addEventListener("input", () => scheduleSettingsSave(400));
+autoOffloadCustom.addEventListener("change", () => {
+  if (Number(autoOffloadCustom.value) < 1) {
+    autoOffloadCustom.value = "1";
   }
   scheduleSettingsSave();
 });
-autoHibernateUnit.addEventListener("change", () => {
-  renderCustomAutoHibernate();
+autoOffloadUnit.addEventListener("change", () => {
+  renderCustomAutoOffload();
   scheduleSettingsSave();
 });
 activityRetention.addEventListener("change", () => {
@@ -159,27 +155,27 @@ async function initialize(): Promise<void> {
   protectFields.checked = settings.protectModifiedFields;
   protectMedia.checked = settings.protectPlayingMedia;
   protectPinned.checked = settings.protectPinned;
-  autoHibernateIncognito.checked = settings.autoHibernateIncludeIncognito;
-  autoHibernateInternal.checked = settings.autoHibernateIncludeInternalPages;
-  autoHibernateGroupedTabs.value = settings.autoHibernateGroupedTabs;
+  autoOffloadIncognito.checked = settings.autoOffloadIncludeIncognito;
+  autoOffloadInternal.checked = settings.autoOffloadIncludeInternalPages;
+  autoOffloadGroupedTabs.value = settings.autoOffloadGroupedTabs;
   confirmSelectedDeletion.checked = settings.confirmSelectedDeletion;
-  renderAutoHibernateGroupedTabsHelp();
-  if (settings.autoHibernateMinutes === null) {
-    autoHibernateDelay.value = "never";
-  } else if (autoHibernatePresets.has(settings.autoHibernateMinutes)) {
-    autoHibernateDelay.value = String(settings.autoHibernateMinutes);
+  renderAutoOffloadGroupedTabsHelp();
+  if (settings.autoOffloadMinutes === null) {
+    autoOffloadedelay.value = "never";
+  } else if (autoOffloadPresets.has(settings.autoOffloadMinutes)) {
+    autoOffloadedelay.value = String(settings.autoOffloadMinutes);
   } else {
-    autoHibernateDelay.value = "custom";
-    const unit = compatibleAutoHibernateUnit(
-      settings.autoHibernateMinutes,
-      settings.autoHibernateUnit,
+    autoOffloadedelay.value = "custom";
+    const unit = compatibleAutoOffloadUnit(
+      settings.autoOffloadMinutes,
+      settings.autoOffloadUnit,
     );
-    autoHibernateUnit.value = unit;
-    autoHibernateCustom.value = String(
-      settings.autoHibernateMinutes / autoHibernateUnitMinutes[unit],
+    autoOffloadUnit.value = unit;
+    autoOffloadCustom.value = String(
+      settings.autoOffloadMinutes / autoOffloadUnitMinutes[unit],
     );
   }
-  renderCustomAutoHibernate();
+  renderCustomAutoOffload();
   internalPageBehavior.value = settings.internalPageBehavior;
   incognitoBehavior.value = settings.incognitoBehavior;
   renderInternalPageBehaviorHelp();
@@ -197,14 +193,14 @@ async function initialize(): Promise<void> {
 }
 
 async function persistSettings(): Promise<void> {
-  const autoHibernateMinutes = getAutoHibernateMinutes();
-  if (!isAutoHibernateMinutes(autoHibernateMinutes)) {
+  const autoOffloadMinutes = getAutoOffloadMinutes();
+  if (!isAutoOffloadMinutes(autoOffloadMinutes)) {
     showStatus(
       saveStatus,
-      "Enter a whole automatic-hibernation time from 1 minute to 365 days.",
+      "Enter a whole automatic-offloading time from 1 minute to 365 days.",
       true,
     );
-    autoHibernateCustom.focus();
+    autoOffloadCustom.focus();
     return;
   }
   const activityRetentionDays =
@@ -222,12 +218,12 @@ async function persistSettings(): Promise<void> {
   }
   const settings: Settings = {
     activityRetentionDays,
-    autoHibernateGroupedTabs:
-      autoHibernateGroupedTabs.value as Settings["autoHibernateGroupedTabs"],
-    autoHibernateIncludeIncognito: autoHibernateIncognito.checked,
-    autoHibernateIncludeInternalPages: autoHibernateInternal.checked,
-    autoHibernateMinutes,
-    autoHibernateUnit: autoHibernateUnit.value as Settings["autoHibernateUnit"],
+    autoOffloadGroupedTabs:
+      autoOffloadGroupedTabs.value as Settings["autoOffloadGroupedTabs"],
+    autoOffloadIncludeIncognito: autoOffloadIncognito.checked,
+    autoOffloadIncludeInternalPages: autoOffloadInternal.checked,
+    autoOffloadMinutes,
+    autoOffloadUnit: autoOffloadUnit.value as Settings["autoOffloadUnit"],
     confirmSelectedDeletion: confirmSelectedDeletion.checked,
     incognitoBehavior: incognitoBehavior.value as Settings["incognitoBehavior"],
     internalPageBehavior:
@@ -252,11 +248,11 @@ function renderInternalPageBehaviorHelp(): void {
         : "Closed and recorded in Activity without a restorable archive entry.";
 }
 
-function renderAutoHibernateGroupedTabsHelp(): void {
-  autoHibernateGroupedTabsHelp.textContent =
-    autoHibernateGroupedTabs.value === "individually"
+function renderAutoOffloadGroupedTabsHelp(): void {
+  autoOffloadGroupedTabsHelp.textContent =
+    autoOffloadGroupedTabs.value === "individually"
       ? "Individually applies the inactivity and protection checks to each grouped tab separately. The group name, color, collapsed state, order, and membership of grouped tabs are preserved."
-      : "Waits until every tab in the group is inactive and unprotected to hibernate. The group name, color, collapsed state, order, and membership of grouped tabs are preserved.";
+      : "Waits until every tab in the group is inactive and unprotected to offload. The group name, color, collapsed state, order, and membership of grouped tabs are preserved.";
 }
 
 function renderIncognitoBehaviorHelp(): void {
@@ -284,36 +280,36 @@ function renderCustomRetention(): void {
   if (custom && customRetention.value === "") customRetention.value = "90";
 }
 
-function renderCustomAutoHibernate(): void {
-  const custom = autoHibernateDelay.value === "custom";
-  autoHibernateCustomControl.hidden = !custom;
-  autoHibernateCustom.disabled = !custom;
-  autoHibernateCustom.required = custom;
-  autoHibernateUnit.disabled = !custom;
-  if (custom && autoHibernateCustom.value === "") {
-    autoHibernateCustom.value = "60";
-    autoHibernateUnit.value = "minutes";
+function renderCustomAutoOffload(): void {
+  const custom = autoOffloadedelay.value === "custom";
+  autoOffloadCustomControl.hidden = !custom;
+  autoOffloadCustom.disabled = !custom;
+  autoOffloadCustom.required = custom;
+  autoOffloadUnit.disabled = !custom;
+  if (custom && autoOffloadCustom.value === "") {
+    autoOffloadCustom.value = "60";
+    autoOffloadUnit.value = "minutes";
   }
-  const unit = autoHibernateUnit.value as Settings["autoHibernateUnit"];
-  autoHibernateCustom.max = String(525_600 / autoHibernateUnitMinutes[unit]);
+  const unit = autoOffloadUnit.value as Settings["autoOffloadUnit"];
+  autoOffloadCustom.max = String(525_600 / autoOffloadUnitMinutes[unit]);
 }
 
-function getAutoHibernateMinutes(): number | null {
-  if (autoHibernateDelay.value === "never") return null;
-  if (autoHibernateDelay.value !== "custom") {
-    return Number(autoHibernateDelay.value);
+function getAutoOffloadMinutes(): number | null {
+  if (autoOffloadedelay.value === "never") return null;
+  if (autoOffloadedelay.value !== "custom") {
+    return Number(autoOffloadedelay.value);
   }
-  const value = Number(autoHibernateCustom.value);
-  const unit = autoHibernateUnit.value as Settings["autoHibernateUnit"];
+  const value = Number(autoOffloadCustom.value);
+  const unit = autoOffloadUnit.value as Settings["autoOffloadUnit"];
   if (!Number.isInteger(value)) return Number.NaN;
-  return value * autoHibernateUnitMinutes[unit];
+  return value * autoOffloadUnitMinutes[unit];
 }
 
-function compatibleAutoHibernateUnit(
+function compatibleAutoOffloadUnit(
   minutes: number,
-  preferred: Settings["autoHibernateUnit"],
-): Settings["autoHibernateUnit"] {
-  return minutes % autoHibernateUnitMinutes[preferred] === 0
+  preferred: Settings["autoOffloadUnit"],
+): Settings["autoOffloadUnit"] {
+  return minutes % autoOffloadUnitMinutes[preferred] === 0
     ? preferred
     : "minutes";
 }
@@ -360,7 +356,7 @@ function renderRules(): void {
     copy.append(pattern, type);
     remove.type = "button";
     remove.textContent = "Remove";
-    remove.title = `Remove ${rule.pattern} from the never-hibernate list`;
+    remove.title = `Remove ${rule.pattern} from the never-offload list`;
     remove.addEventListener("click", () => void removeRule(rule.id));
     item.append(copy, remove);
     ruleList.append(item);
@@ -377,7 +373,7 @@ async function removeRule(id: string): Promise<void> {
 function exportRules(): void {
   downloadJson(
     createSiteRuleExport({ rules, schemaVersion: 1 }),
-    "htws-site-rules",
+    "tab-offloader-site-rules",
   );
   showStatus(
     ruleStatus,

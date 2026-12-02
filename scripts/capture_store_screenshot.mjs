@@ -11,7 +11,7 @@ import puppeteer from "puppeteer-core";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const extensionPath = resolve(root, "dist");
 const outputDirectory = resolve(root, "store-assets");
-const popupSource = resolve(tmpdir(), "htws-store-popup-source.png");
+const popupSource = resolve(tmpdir(), "tab-offloader-store-popup-source.png");
 const bravePath =
   process.env.BRAVE_PATH ??
   "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe";
@@ -128,47 +128,46 @@ try {
       32,
     titleCase:
       document.querySelector("h1")?.textContent?.trim() === "Settings" &&
-      document.querySelector("#auto-hibernate-title")?.textContent?.trim() ===
-        "Automatic Hibernation" &&
+      document.querySelector("#auto-offload-title")?.textContent?.trim() ===
+        "Automatic Offloading" &&
       document
         .querySelector(".protection-settings legend")
-        ?.textContent?.trim() === "Do Not Hibernate These Tabs" &&
+        ?.textContent?.trim() === "Do Not Offload These Tabs" &&
       document.querySelector("#retention-title")?.textContent?.trim() ===
         "Activity History" &&
       document.querySelector("#internal-pages-title")?.textContent?.trim() ===
         "Internal Browser Pages" &&
       document.querySelector("#incognito-pages-title")?.textContent?.trim() ===
         "Private And Incognito Tabs",
-    autoHibernateControls:
+    autoOffloadControls:
       document
-        .querySelector('#auto-hibernate-delay option[value="never"]')
+        .querySelector('#auto-offload-delay option[value="never"]')
         ?.textContent?.trim() === "Never" &&
       document
-        .querySelector('#auto-hibernate-delay option[value="custom"]')
+        .querySelector('#auto-offload-delay option[value="custom"]')
         ?.textContent?.trim() === "Custom" &&
-      document.querySelectorAll("#auto-hibernate-unit option").length === 3 &&
-      document.querySelectorAll("#auto-hibernate-grouped-tabs option")
-        .length === 2 &&
-      document.querySelector("#auto-hibernate-custom")?.getAttribute("min") ===
+      document.querySelectorAll("#auto-offload-unit option").length === 3 &&
+      document.querySelectorAll("#auto-offload-grouped-tabs option").length ===
+        2 &&
+      document.querySelector("#auto-offload-custom")?.getAttribute("min") ===
         "1" &&
       document
-        .querySelector(".auto-hibernate-copy #auto-hibernate-grouped-tabs")
+        .querySelector(".auto-offload-copy #auto-offload-grouped-tabs")
         ?.matches("select") === true &&
+      document.querySelector(".auto-offload-scope > p")?.textContent?.trim() ===
+        "Include in offloading:" &&
       document
-        .querySelector(".auto-hibernate-scope > p")
-        ?.textContent?.trim() === "Include in hibernation:" &&
-      document
-        .querySelector("#auto-hibernate-internal")
+        .querySelector("#auto-offload-internal")
         ?.matches('input[type="checkbox"]') === true &&
       document
-        .querySelector("#auto-hibernate-incognito")
+        .querySelector("#auto-offload-incognito")
         ?.matches('input[type="checkbox"]') === true,
     groupedTabHelpDynamic: (() => {
-      const select = document.querySelector("#auto-hibernate-grouped-tabs");
-      const help = document.querySelector("#auto-hibernate-grouped-tabs-help");
+      const select = document.querySelector("#auto-offload-grouped-tabs");
+      const help = document.querySelector("#auto-offload-grouped-tabs-help");
       if (select?.tagName !== "SELECT" || help === null) return false;
       const together =
-        "Waits until every tab in the group is inactive and unprotected to hibernate. The group name, color, collapsed state, order, and membership of grouped tabs are preserved.";
+        "Waits until every tab in the group is inactive and unprotected to offload. The group name, color, collapsed state, order, and membership of grouped tabs are preserved.";
       const individually =
         "Individually applies the inactivity and protection checks to each grouped tab separately. The group name, color, collapsed state, order, and membership of grouped tabs are preserved.";
       const initialMatches = help.textContent === together;
@@ -239,7 +238,7 @@ try {
     await chrome.storage.local.set({
       hibernateActivityLog: [
         {
-          action: "hibernate",
+          action: "offload",
           archiveId: "store-session",
           detail: "Archived 4 tabs across 2 windows.",
           id: "store-activity-1",
@@ -272,7 +271,7 @@ try {
         },
         {
           action: "restore",
-          detail: "Restored from the hibernation archive.",
+          detail: "Restored from the offloading archive.",
           id: "store-activity-2",
           occurredAt: now - 52 * 60_000,
           outcome: "success",
@@ -286,7 +285,7 @@ try {
           target: "tab",
         },
         {
-          action: "hibernate",
+          action: "offload",
           detail: "One protected pinned tab stayed open.",
           id: "store-activity-3",
           occurredAt: now - 3 * 60 * 60_000,
@@ -442,9 +441,9 @@ try {
   );
   const popupContract = await popup.evaluate(`(() => ({
     actionButtonsEnabled:
-      !document.querySelector("#hibernate-current")?.disabled &&
-      !document.querySelector("#hibernate-window")?.disabled &&
-      !document.querySelector("#hibernate-session")?.disabled,
+      !document.querySelector("#offload-current")?.disabled &&
+      !document.querySelector("#offload-window")?.disabled &&
+      !document.querySelector("#offload-session")?.disabled,
     activityUsesDocumentIcon:
       document.querySelector("#open-activity .popup-nav-icon-paper") !== null &&
       document.querySelector("#open-activity .popup-nav-icon-fill--orange") !==
@@ -461,22 +460,22 @@ try {
           content.getBoundingClientRect().bottom
       );
     })(),
-    hibernationControls:
-      document.querySelector("#hibernate-current") !== null &&
-      document.querySelector("#hibernate-group") !== null &&
-      document.querySelector("#hibernate-window") !== null &&
-      document.querySelector("#hibernate-session") !== null &&
+    offloadingControls:
+      document.querySelector("#offload-current") !== null &&
+      document.querySelector("#offload-group") !== null &&
+      document.querySelector("#offload-window") !== null &&
+      document.querySelector("#offload-session") !== null &&
       document.querySelector("#archive-list") !== null,
-    hibernatedPageUsesLayeredWorkspaceIcon:
-      document.querySelectorAll("#open-hibernated .archive-view-window")
+    offloadedPageUsesLayeredWorkspaceIcon:
+      document.querySelectorAll("#open-offloaded .archive-view-window")
         .length === 3 &&
-      document.querySelector("#open-hibernated")?.textContent?.trim().startsWith(
+      document.querySelector("#open-offloaded")?.textContent?.trim().startsWith(
         "View",
       ) === true &&
       document.querySelector(".popup-archive-transfer-actions")?.firstElementChild
-        ?.id === "open-hibernated" &&
+        ?.id === "open-offloaded" &&
       Number.parseFloat(
-        getComputedStyle(document.querySelector("#open-hibernated svg")).width,
+        getComputedStyle(document.querySelector("#open-offloaded svg")).width,
       ) >= 40,
     settingsUsesSimpleGear:
       document.querySelector("#open-options .popup-nav-icon-gear") !== null &&
@@ -514,27 +513,27 @@ try {
       document.querySelector("#readiness") === null &&
       !document.body.textContent?.includes("Grant site access to detect"),
     windowActionBelowTabAction:
-      document.querySelector("#hibernate-current")?.compareDocumentPosition(
-        document.querySelector("#hibernate-group-section"),
+      document.querySelector("#offload-current")?.compareDocumentPosition(
+        document.querySelector("#offload-group-section"),
       ) & Node.DOCUMENT_POSITION_FOLLOWING &&
       document
-        .querySelector("#hibernate-group-section")
+        .querySelector("#offload-group-section")
         ?.compareDocumentPosition(
-        document.querySelector("#hibernate-window"),
+        document.querySelector("#offload-window"),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     meterPresent:
       document.querySelector("#open-count") !== null &&
-      document.querySelector("#hibernated-count") !== null &&
+      document.querySelector("#offloaded-count") !== null &&
       document.querySelector("#meter-open") !== null &&
       document.querySelector(".meter-copy strong")?.textContent?.includes(
         "open tabs",
       ),
     primaryInCurrentTab: document.querySelector(".current-tab-panel")?.contains(
-      document.querySelector("#hibernate-current"),
+      document.querySelector("#offload-current"),
     ),
     siteProtectionIsCheckbox:
       document.querySelector("#protect-site")?.matches('input[type="checkbox"]') &&
-      document.querySelector("#hibernate-current")?.compareDocumentPosition(
+      document.querySelector("#offload-current")?.compareDocumentPosition(
         document.querySelector("#protect-site-row"),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     activityProtectionIsCheckbox:
@@ -562,19 +561,19 @@ try {
         ?.closest("label")
         ?.getAttribute("title")
         ?.trim() ===
-        "Forces hibernation ignoring any protection settings." &&
+        "Forces offloading ignoring any protection settings." &&
       document
         .querySelector("#ignore-window-protection")
         ?.closest("label")
         ?.getAttribute("title")
         ?.trim() ===
-        "Forces hibernation ignoring any protection settings." &&
+        "Forces offloading ignoring any protection settings." &&
       document
         .querySelector("#ignore-session-protection")
         ?.closest("label")
         ?.getAttribute("title")
         ?.trim() ===
-        "Forces hibernation ignoring any protection settings.",
+        "Forces offloading ignoring any protection settings.",
     protectionCopy:
       document.querySelector("#protect-activity-row span")?.textContent?.trim() ===
         "Protect site's media and forms" &&
@@ -583,7 +582,7 @@ try {
     largerNavigationIcons:
       Number.parseFloat(
         getComputedStyle(
-          document.querySelector("#open-hibernated-footer svg"),
+          document.querySelector("#open-offloaded-footer svg"),
         ).width,
       ) >= 27 &&
       Number.parseFloat(
@@ -593,7 +592,7 @@ try {
         getComputedStyle(document.querySelector("#open-options svg")).width,
       ) >= 27,
     navigationGlyphsCentered: [
-      "#open-hibernated-footer svg",
+      "#open-offloaded-footer svg",
       "#open-activity svg",
       "#open-options svg",
     ].every((selector) => {
@@ -604,7 +603,7 @@ try {
       );
     }),
     navigationIconsCenteredInButtons: [
-      "open-hibernated-footer",
+      "open-offloaded-footer",
       "open-activity",
       "open-options",
     ].every((id) => {
@@ -664,7 +663,7 @@ try {
       document.querySelector(".popup-nav .recent-event #action-note") !== null,
     footerViewBeforeActivity:
       document
-        .querySelector("#open-hibernated-footer")
+        .querySelector("#open-offloaded-footer")
         ?.compareDocumentPosition(document.querySelector("#open-activity")) ===
       Node.DOCUMENT_POSITION_FOLLOWING,
     windowNameInline: (() => {
@@ -698,8 +697,8 @@ try {
     !popupContract.activityUsesDocumentIcon ||
     !popupContract.archiveResolved ||
     !popupContract.archiveHeadingVisible ||
-    !popupContract.hibernationControls ||
-    !popupContract.hibernatedPageUsesLayeredWorkspaceIcon ||
+    !popupContract.offloadingControls ||
+    !popupContract.offloadedPageUsesLayeredWorkspaceIcon ||
     !popupContract.settingsUsesSimpleGear ||
     !popupContract.currentTabContext ||
     !popupContract.windowActionBelowTabAction ||
@@ -757,7 +756,7 @@ try {
     setText("current-tab-title", "Project Dashboard");
     setText("current-tab-url", "https://app.example.com/dashboard");
     setText("protection-line", "Basic protection - eligible");
-    setText("action-note", "Hibernate session - Release Research");
+    setText("action-note", "Offload session - Release Research");
   });
   await popup.screenshot({
     path: popupSource,
@@ -765,28 +764,28 @@ try {
   });
   if (popupErrors.length > 0) throw popupErrors[0];
 
-  const hibernated = await browser.newPage();
-  const hibernatedErrors = [];
-  hibernated.on("pageerror", (error) => hibernatedErrors.push(error));
-  await hibernated.setViewport({ height: 800, width: 1280 });
-  await hibernated.goto(`chrome-extension://${extensionId}/hibernated.html`, {
+  const offloaded = await browser.newPage();
+  const offloadedErrors = [];
+  offloaded.on("pageerror", (error) => offloadedErrors.push(error));
+  await offloaded.setViewport({ height: 800, width: 1280 });
+  await offloaded.goto(`chrome-extension://${extensionId}/offloaded.html`, {
     waitUntil: "networkidle0",
   });
-  await hibernated.waitForFunction(
+  await offloaded.waitForFunction(
     'document.querySelector("#archive-summary")?.textContent !== "Checking"',
   );
-  await hibernated.$eval(".archive-group-color-dropdown", (picker) => {
+  await offloaded.$eval(".archive-group-color-dropdown", (picker) => {
     const group = picker.closest(".archive-group");
     group?.removeAttribute("open");
     picker.open = true;
   });
-  const archivePageContract = await hibernated.evaluate(`(() => ({
+  const archivePageContract = await offloaded.evaluate(`(() => ({
     archiveList: document.querySelector("#archive-list") !== null,
     archiveResolved:
       document.querySelector("#archive-summary")?.textContent !== "Checking",
     title:
       document.querySelector("h1")?.innerText ===
-      "Hibernated Tabs, Windows, And Sessions",
+      "Offloaded Tabs, Windows, And Sessions",
     coloredTitleTypes:
       document.querySelectorAll("h1 [class^='archive-color-']").length === 3,
     tableShell:
@@ -930,27 +929,27 @@ try {
     !archivePageContract.unnamedTopLevelGroup
   ) {
     throw new Error(
-      `The hibernated page contract is not satisfied: ${JSON.stringify(archivePageContract)}`,
+      `The offloaded page contract is not satisfied: ${JSON.stringify(archivePageContract)}`,
     );
   }
-  await hibernated.$eval(".archive-group", (group) => {
+  await offloaded.$eval(".archive-group", (group) => {
     group.open = false;
   });
-  await hibernated.$eval(
+  await offloaded.$eval(
     '.archive-group .archive-group-color-choice[data-group-color="purple"]',
     (choice) => choice.click(),
   );
-  await hibernated.waitForFunction(
+  await offloaded.waitForFunction(
     'document.querySelector(".archive-group")?.dataset.groupColor === "purple"',
   );
-  const groupDisclosurePreserved = await hibernated.$eval(
+  const groupDisclosurePreserved = await offloaded.$eval(
     ".archive-group",
     (group) => group.open === false,
   );
   if (!groupDisclosurePreserved) {
     throw new Error("Changing a group color expanded the group.");
   }
-  const invalidColorFallback = await hibernated.evaluate(async () => {
+  const invalidColorFallback = await offloaded.evaluate(async () => {
     const group = document.querySelector(".archive-group");
     const folder = group?.closest(".archive-window");
     if (!(group instanceof HTMLElement) || !(folder instanceof HTMLElement)) {
@@ -968,10 +967,10 @@ try {
   if (!invalidColorFallback) {
     throw new Error("An unsupported archived-group color was not normalized.");
   }
-  await hibernated.waitForFunction(
+  await offloaded.waitForFunction(
     'document.querySelector(".archive-group")?.dataset.groupColor === "grey"',
   );
-  await hibernated.evaluate(async () => {
+  await offloaded.evaluate(async () => {
     const group = document.querySelector(".archive-group");
     const folder = group?.closest(".archive-window");
     if (!(group instanceof HTMLElement) || !(folder instanceof HTMLElement)) {
@@ -985,17 +984,17 @@ try {
       type: "UPDATE_ARCHIVE_GROUP",
     });
   });
-  await hibernated.waitForFunction(
+  await offloaded.waitForFunction(
     'document.querySelector(".archive-group")?.dataset.groupColor === "blue"',
   );
-  await hibernated.$eval(
+  await offloaded.$eval(
     '.archive-window--group .archive-group-color-choice[data-group-color="purple"]',
     (choice) => choice.click(),
   );
-  await hibernated.waitForFunction(
+  await offloaded.waitForFunction(
     'document.querySelector(".archive-window--group")?.dataset.groupColor === "purple"',
   );
-  const unnamedGroupPersisted = await hibernated.evaluate(async () => {
+  const unnamedGroupPersisted = await offloaded.evaluate(async () => {
     const snapshot = await chrome.runtime.sendMessage({ type: "GET_ARCHIVES" });
     const groupEntry = snapshot.windows?.find(
       (entry) => entry.entryType === "group" && entry.name === undefined,
@@ -1010,17 +1009,17 @@ try {
       "The unnamed top-level group did not retain its selected color.",
     );
   }
-  await hibernated.$$eval(
+  await offloaded.$$eval(
     "details.archive-session, details.archive-window, details.archive-group",
     (entries) => {
       entries.forEach((entry) => (entry.open = true));
     },
   );
-  await hibernated.screenshot({
-    path: resolve(outputDirectory, "hibernated-1280x800.png"),
+  await offloaded.screenshot({
+    path: resolve(outputDirectory, "offloaded-1280x800.png"),
     type: "png",
   });
-  if (hibernatedErrors.length > 0) throw hibernatedErrors[0];
+  if (offloadedErrors.length > 0) throw offloadedErrors[0];
 
   const activity = await browser.newPage();
   const activityErrors = [];

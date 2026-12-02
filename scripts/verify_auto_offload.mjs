@@ -26,7 +26,7 @@ await new Promise((resolveListen, rejectListen) => {
 });
 const address = server.address();
 if (address === null || typeof address === "string") {
-  throw new Error("The auto-hibernation server did not expose a TCP port.");
+  throw new Error("The auto-offloading server did not expose a TCP port.");
 }
 
 let browser;
@@ -68,7 +68,7 @@ try {
       (left, right) => left.index - right.index,
     );
     if (tabs.length !== 7 || tabs.some((tab) => tab.id === undefined)) {
-      throw new Error("Automatic hibernation test tabs were not created.");
+      throw new Error("Automatic offloading test tabs were not created.");
     }
     await chrome.tabs.update(tabs[0].id, { active: true });
     await chrome.tabs.update(tabs[2].id, { pinned: true });
@@ -106,11 +106,11 @@ try {
     await chrome.storage.sync.set({
       settings: {
         activityRetentionDays: 90,
-        autoHibernateGroupedTabs: "together",
-        autoHibernateIncludeIncognito: false,
-        autoHibernateIncludeInternalPages: false,
-        autoHibernateMinutes: 1,
-        autoHibernateUnit: "minutes",
+        autoOffloadGroupedTabs: "together",
+        autoOffloadIncludeIncognito: false,
+        autoOffloadIncludeInternalPages: false,
+        autoOffloadMinutes: 1,
+        autoOffloadUnit: "minutes",
         incognitoBehavior: "keep-open",
         internalPageBehavior: "archive",
         protectAudible: true,
@@ -126,7 +126,7 @@ try {
       await new Promise((resolveDelay) => setTimeout(resolveDelay, 50));
     }
     if ((await chrome.alarms.get("htws-auto-hibernate")) === undefined) {
-      throw new Error("The automatic hibernation alarm was not scheduled.");
+      throw new Error("The automatic offloading alarm was not scheduled.");
     }
     return {
       activeTabId: tabs[0].id,
@@ -210,7 +210,7 @@ try {
     !archivedUrls.includes(setup.targetUrl)
   ) {
     throw new Error(
-      `Automatic hibernation contract failed: ${JSON.stringify({ archivedUrls, result, setup })}`,
+      `Automatic offloading contract failed: ${JSON.stringify({ archivedUrls, result, setup })}`,
     );
   }
   process.stdout.write(

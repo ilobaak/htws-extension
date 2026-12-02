@@ -158,11 +158,11 @@ async function runBenchmark({
         await chrome.storage.sync.set({
           settings: {
             activityRetentionDays: 90,
-            autoHibernateGroupedTabs: "together",
-            autoHibernateIncludeIncognito: false,
-            autoHibernateIncludeInternalPages: false,
-            autoHibernateMinutes: null,
-            autoHibernateUnit: "minutes",
+            autoOffloadGroupedTabs: "together",
+            autoOffloadIncludeIncognito: false,
+            autoOffloadIncludeInternalPages: false,
+            autoOffloadMinutes: null,
+            autoOffloadUnit: "minutes",
             incognitoBehavior: "keep-open",
             internalPageBehavior: "archive",
             protectAudible: false,
@@ -279,7 +279,7 @@ async function runBenchmark({
         return chrome.runtime.sendMessage({
           ignoreProtection: true,
           name: "Memory benchmark",
-          type: "HIBERNATE_SESSION",
+          type: "OFFLOAD_SESSION",
         });
       });
       transitionedTabs = transitionDetail.archived;

@@ -183,7 +183,7 @@ def create_absolute_chart(path: Path, summary: list[dict[str, Any]]) -> None:
 
     for offset, rows, label, color in [
         (-width / 2, native, "Native discard", f"#{ORANGE}"),
-        (width / 2, htws, "HTWS hibernate", f"#{TEAL}"),
+        (width / 2, htws, "HTWS offload", f"#{TEAL}"),
     ]:
         medians = np.array([row["saved_mib_median"] for row in rows])
         lower = medians - np.array([row["saved_mib_min"] for row in rows])
@@ -239,7 +239,7 @@ def create_percent_chart(path: Path, summary: list[dict[str, Any]]) -> None:
         markersize=7,
         linewidth=2.5,
         color=f"#{TEAL}",
-        label="HTWS hibernate",
+        label="HTWS offload",
     )
     for rows, color, y_offset in [(native, ORANGE, -6), (htws, TEAL, 4)]:
         for index, row in enumerate(rows):
@@ -286,7 +286,7 @@ def create_footprint_chart(path: Path, summary: list[dict[str, Any]]) -> None:
         marker="o",
         linewidth=2.5,
         color=f"#{TEAL}",
-        label="HTWS hibernate",
+        label="HTWS offload",
     )
     axis.set_title("Brave process tree remaining after each action")
     axis.set_xlabel("Workload tabs")
@@ -361,7 +361,7 @@ def create_report(
     add_bullet(
         document,
         "Native discard retained the same median process count before and after the action in every scenario. "
-        "HTWS reduced the median Brave process tree to eight processes after hibernation in every scenario.",
+        "HTWS reduced the median Brave process tree to eight processes after offloading in every scenario.",
     )
     add_bullet(
         document,
@@ -402,7 +402,7 @@ def create_report(
     document.add_page_break()
     add_heading(document, "Memory remaining after the action", 1)
     document.add_paragraph(
-        "The post-action footprint explains the practical advantage. After HTWS hibernation, the median Brave "
+        "The post-action footprint explains the practical advantage. After HTWS offloading, the median Brave "
         "working set stayed between roughly 479 MiB and 576 MiB because only the controller and extension "
         "processes remained. After native discard, the median footprint grew with the workload from about "
         "1.17 GiB to 7.40 GiB in this test."
@@ -411,7 +411,7 @@ def create_report(
         document,
         footprint_chart,
         "Figure 3  Median Brave process working set remaining",
-        "Line chart comparing the memory footprint remaining after native discard and HTWS hibernation.",
+        "Line chart comparing the memory footprint remaining after native discard and HTWS offloading.",
     )
 
     add_heading(document, "Why the results differ", 1)
@@ -429,7 +429,7 @@ def create_report(
         "Four scenarios: 10 tabs in 1 window, 30 tabs in 3 windows, 60 tabs in 6 windows, and 100 tabs in 10 windows.",
         "Three independent repetitions per scenario and method, for 24 fresh temporary Brave profiles. Method order alternated by repetition.",
         "Each local workload page allocated and touched 4 MiB of JavaScript memory, drew a 512 by 512 canvas, and created 750 DOM paragraphs.",
-        "Both conditions loaded the same HTWS build so extension overhead was controlled. Native comparison runs called the Chromium tabs discard API; HTWS runs sent the production session-hibernation command.",
+        "Both conditions loaded the same HTWS build so extension overhead was controlled. Native comparison runs called the Chromium tabs discard API; HTWS runs sent the production session-offloading command.",
         "The active baseline and post-action reading each used the median of five Windows process-tree samples taken 400 milliseconds apart.",
         "Post-action measurements began after a 10 second stabilization period. Working set includes the Brave root process and all descendants.",
     ]
@@ -442,7 +442,7 @@ def create_report(
         "Windows working set is resident process memory, not a stable per-tab measurement. It includes browser, renderer, GPU, utility, and extension processes in the isolated Brave tree.",
         "The native condition deliberately invoked Chromium discard to make every run deterministic. It did not wait for Brave's normal Memory Saver scheduler or simulate hours of inactivity.",
         "The report measures memory 10 seconds after each action. Native discard may release additional memory later or under stronger operating-system memory pressure.",
-        "HTWS removes hibernated tabs from the tab strip and requires restoration through its archive. Native discard retains tab-strip entries and transparently reloads them, which is a usability advantage rather than a memory advantage.",
+        "HTWS removes offloaded tabs from the tab strip and requires restoration through its archive. Native discard retains tab-strip entries and transparently reloads them, which is a usability advantage rather than a memory advantage.",
         "Three repetitions reveal large effects and one native-discard outlier, but a larger sample and multiple machines would be required for broad performance claims.",
     ]
     for point in limitations:
@@ -453,7 +453,7 @@ def create_report(
         "HTWS saves memory by securely recording tabs and closing them, instead of relying only on browser tab "
         "discard. In a controlled Brave benchmark on Windows, HTWS released substantially more process working "
         "set than native discard across 10 to 100 tabs. Actual savings vary by website, browser version, system, "
-        "and time after hibernation."
+        "and time after offloading."
     )
 
     add_heading(document, "Sources and reproducibility", 1)
@@ -483,7 +483,7 @@ def create_report(
     add_raw_table(document, results)
 
     document.core_properties.title = "HTWS Memory Savings Benchmark"
-    document.core_properties.subject = "Comparison of HTWS hibernation and Brave native tab discard"
+    document.core_properties.subject = "Comparison of HTWS offloading and Brave native tab discard"
     document.core_properties.author = "HTWS Project"
     document.core_properties.keywords = "HTWS, Brave, Chrome, memory saver, tab discard, benchmark"
     for paragraph in document.paragraphs:

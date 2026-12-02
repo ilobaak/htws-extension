@@ -1,10 +1,10 @@
 :root {
   color-scheme: light;
-  --ink: oklch(30% 0.05 240deg);
+  --ink: #211d5a;
   --muted: oklch(48% 0.035 225deg);
-  --deep-blue: oklch(29% 0.09 245deg);
-  --soft-blue: oklch(94% 0.02 220deg);
-  --paper: oklch(98% 0.008 175deg);
+  --deep-blue: #211d5a;
+  --soft-blue: #ffedcf;
+  --paper: #faf7f0;
   --teal: oklch(68% 0.12 180deg);
   --rule: oklch(81% 0.025 215deg);
   font-family: "Segoe UI", system-ui, sans-serif;
@@ -86,7 +86,7 @@ nav a {
 
 .eyebrow {
   margin: 0 0 18px;
-  color: oklch(48% 0.1 215deg);
+  color: #a83e06;
   font-size: 0.9rem;
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -125,21 +125,12 @@ h2 {
 .hero-visual img {
   display: block;
   width: 100%;
-  height: clamp(330px, 31vw, 370px);
+  height: auto;
   border-radius: clamp(24px, 4vw, 46px);
   background: var(--deep-blue);
   object-fit: cover;
   object-position: center;
   box-shadow: 0 28px 70px oklch(26% 0.07 240deg / 20%);
-}
-
-.hero-visual figcaption {
-  max-width: none;
-  margin: 14px auto 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.5;
-  text-align: center;
 }
 
 .feature-band {
@@ -155,15 +146,6 @@ h2 {
 
 .feature + .feature {
   border-left: 1px solid var(--rule);
-}
-
-.feature-kicker {
-  display: block;
-  margin-bottom: 24px;
-  color: oklch(54% 0.11 195deg);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
 }
 
 .feature strong {
@@ -202,7 +184,7 @@ h2 {
 
 .updated {
   margin-bottom: 42px;
-  color: oklch(48% 0.1 215deg);
+  color: #a83e06;
   font-weight: 700;
 }
 
@@ -235,11 +217,6 @@ h2 {
 
   .hero-copy {
     padding-block: 0;
-  }
-
-  .hero-visual img {
-    height: auto;
-    aspect-ratio: 4 / 3;
   }
 
   .feature-band {

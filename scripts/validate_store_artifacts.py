@@ -28,11 +28,11 @@ def require_png(path: Path, size: tuple[int, int], rgba: bool = False) -> None:
 def main() -> None:
     manifest = load_manifest()
     version = manifest.get("version")
-    package = ROOT / "release" / f"htws-{version}.zip"
-    if manifest.get("name") != "Hibernate Tabs, Windows, and Sessions":
-        raise SystemExit("Manifest product name is not the reviewed HTWS name.")
-    if manifest.get("short_name") != "HTWS":
-        raise SystemExit("Manifest short name is not HTWS.")
+    package = ROOT / "release" / f"tab-offloader-{version}.zip"
+    if manifest.get("name") != "Tab Offloader - RAM Saving Tab Manager":
+        raise SystemExit("Manifest product name is not the reviewed Tab Offloader name.")
+    if manifest.get("short_name") != "Tab Offloader":
+        raise SystemExit("Manifest short name is not Tab Offloader.")
     if manifest.get("action", {}).get("default_title") != manifest.get("name"):
         raise SystemExit("Manifest action title does not match the product name.")
     expected_permissions = {
@@ -84,7 +84,7 @@ def main() -> None:
         if heading not in listing:
             raise SystemExit(f"Store listing is missing {heading}.")
     for screenshot in (
-        "hibernated-1280x800.png",
+        "offloaded-1280x800.png",
         "popup-1280x800.png",
         "activity-1280x800.png",
         "options-1280x800.png",

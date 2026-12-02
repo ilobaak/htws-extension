@@ -10,8 +10,8 @@ import {
   deleteArchiveWindow,
   duplicateArchiveSelection,
   getArchiveSnapshot,
-  hibernateSession,
-  hibernateTabs,
+  offloadsession,
+  offloadTabs,
   mergeArchiveSelection,
   mergeArchiveItems,
   moveArchiveItem,
@@ -39,7 +39,7 @@ import {
   updateArchiveGroup,
   type ArchiveDependencies,
   type ArchiveStore,
-} from "../src/background/hibernate-archive";
+} from "../src/background/offload-archive";
 
 interface Harness {
   closedTabIds: number[][];
@@ -85,7 +85,7 @@ function sourceTab(overrides: Partial<chrome.tabs.Tab>): chrome.tabs.Tab {
   };
 }
 
-describe("hibernate archive", () => {
+describe("offload archive", () => {
   let harness: Harness;
 
   beforeEach(() => {
@@ -93,7 +93,7 @@ describe("hibernate archive", () => {
   });
 
   it("persists real URLs before closing tabs and exposes the archive", async () => {
-    const result = await hibernateTabs(
+    const result = await offloadTabs(
       [
         sourceTab({ active: true, id: 10, index: 0, pinned: true }),
         sourceTab({
@@ -132,7 +132,7 @@ describe("hibernate archive", () => {
   });
 
   it("creates, renames, recolors, and changes archived group membership", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
@@ -187,7 +187,7 @@ describe("hibernate archive", () => {
   });
 
   it("falls back to grey when an archived group color is unsupported", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
@@ -226,7 +226,7 @@ describe("hibernate archive", () => {
       title: "",
       windowId: 7,
     });
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ groupId: 44, id: 10 })],
       harness.dependencies,
       undefined,
@@ -259,7 +259,7 @@ describe("hibernate archive", () => {
       shared: false,
       windowId: 7,
     });
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ groupId: 44, id: 10 })],
       harness.dependencies,
       undefined,
@@ -297,7 +297,7 @@ describe("hibernate archive", () => {
   });
 
   it("repairs an unsupported color already present in local storage", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ groupId: 44, id: 10 })],
       harness.dependencies,
       "Research",
@@ -316,7 +316,7 @@ describe("hibernate archive", () => {
   });
 
   it("restores a group without color when the browser rejects the color", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ groupId: 44, id: 10 }),
         sourceTab({
@@ -358,7 +358,7 @@ describe("hibernate archive", () => {
   });
 
   it("erases an archived group without erasing ungrouped siblings", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ groupId: 44, id: 10 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
@@ -377,8 +377,8 @@ describe("hibernate archive", () => {
     ).toMatchObject([{ url: "https://example.com/two" }]);
   });
 
-  it("stores an automatically hibernated group as one restorable group entry", async () => {
-    await hibernateTabs(
+  it("stores an automatically offloaded group as one restorable group entry", async () => {
+    await offloadTabs(
       [
         sourceTab({ groupId: 44, id: 10 }),
         sourceTab({
@@ -406,8 +406,8 @@ describe("hibernate archive", () => {
     });
   });
 
-  it("infers a preserved group when manually hibernating grouped tabs", async () => {
-    await hibernateTabs(
+  it("infers a preserved group when manually offloading grouped tabs", async () => {
+    await offloadTabs(
       [
         sourceTab({ groupId: 44, id: 10 }),
         sourceTab({
@@ -438,7 +438,7 @@ describe("hibernate archive", () => {
   });
 
   it("clears every local archive record without deleting saved bookmark copies", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10, index: 0 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
@@ -466,7 +466,7 @@ describe("hibernate archive", () => {
   });
 
   it("archives the pending URL when a new tab has not committed navigation", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({
           id: 10,
@@ -487,7 +487,7 @@ describe("hibernate archive", () => {
   });
 
   it("keeps a one-tab window as a window when explicitly requested", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10 })],
       harness.dependencies,
       undefined,
@@ -502,7 +502,7 @@ describe("hibernate archive", () => {
   });
 
   it("uses the first tab site when an unnamed window tab has no title", async () => {
-    const result = await hibernateTabs(
+    const result = await offloadTabs(
       [
         sourceTab({
           id: 10,
@@ -527,7 +527,7 @@ describe("hibernate archive", () => {
     };
 
     await expect(
-      hibernateTabs([sourceTab({ id: 10 })], harness.dependencies),
+      offloadTabs([sourceTab({ id: 10 })], harness.dependencies),
     ).rejects.toThrow("Storage unavailable");
 
     expect(harness.closedTabIds).toEqual([]);
@@ -535,7 +535,7 @@ describe("hibernate archive", () => {
   });
 
   it("keeps locally archived tabs available without bookmark-index propagation", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({
@@ -555,7 +555,7 @@ describe("hibernate archive", () => {
   });
 
   it("shows a locally persisted archive without creating browser bookmarks", async () => {
-    await hibernateTabs([sourceTab({ id: 10 })], harness.dependencies);
+    await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
 
     await expect(
       getArchiveSnapshot(harness.dependencies),
@@ -621,7 +621,7 @@ describe("hibernate archive", () => {
   });
 
   it("restores one tab and consumes its bookmark", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10, index: 3, pinned: true })],
       harness.dependencies,
     );
@@ -648,7 +648,7 @@ describe("hibernate archive", () => {
   });
 
   it("archives and restores an internal browser page without bookmarking it", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({
           id: 10,
@@ -678,7 +678,7 @@ describe("hibernate archive", () => {
   });
 
   it("archives an incognito tab and restores it in a private window", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({
           id: 10,
@@ -710,7 +710,7 @@ describe("hibernate archive", () => {
   });
 
   it("restores window order, pins, groups, and active tab before consuming it", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10, index: 2, pinned: true }),
         sourceTab({
@@ -765,7 +765,7 @@ describe("hibernate archive", () => {
   });
 
   it("deletes one archived tab and removes its empty window", async () => {
-    await hibernateTabs([sourceTab({ id: 10 })], harness.dependencies);
+    await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
     const before = await getArchiveSnapshot(harness.dependencies);
     const bookmarkId = before.tabs[0]?.bookmarkId;
 
@@ -781,7 +781,7 @@ describe("hibernate archive", () => {
   });
 
   it("deletes one archived tab without erasing its remaining window", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
@@ -800,7 +800,7 @@ describe("hibernate archive", () => {
   });
 
   it("deletes an archived window and all of its tab bookmarks", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
@@ -820,8 +820,8 @@ describe("hibernate archive", () => {
     });
   });
 
-  it("hibernates a session locally and bookmarks it only on request", async () => {
-    const result = await hibernateSession(
+  it("offloads a session locally and bookmarks it only on request", async () => {
+    const result = await offloadsession(
       [
         [
           sourceTab({ id: 10, windowId: 7 }),
@@ -915,12 +915,12 @@ describe("hibernate archive", () => {
   });
 
   it("prompts through rename conflicts and merges sessions only when confirmed", async () => {
-    const first = await hibernateSession(
+    const first = await offloadsession(
       [[sourceTab({ id: 10, windowId: 7 })]],
       "Work",
       harness.dependencies,
     );
-    const second = await hibernateSession(
+    const second = await offloadsession(
       [[sourceTab({ id: 20, windowId: 8 })]],
       "Other",
       harness.dependencies,
@@ -950,7 +950,7 @@ describe("hibernate archive", () => {
   });
 
   it("merges same-scope windows on rename but allows matching names across sessions", async () => {
-    const first = await hibernateSession(
+    const first = await offloadsession(
       [
         [sourceTab({ id: 10, windowId: 7 })],
         [sourceTab({ id: 20, windowId: 8 })],
@@ -958,7 +958,7 @@ describe("hibernate archive", () => {
       "First",
       harness.dependencies,
     );
-    const second = await hibernateSession(
+    const second = await offloadsession(
       [[sourceTab({ id: 30, windowId: 9 })]],
       "Second",
       harness.dependencies,
@@ -1008,7 +1008,7 @@ describe("hibernate archive", () => {
   });
 
   it("merges mixed selections into new sessions and windows", async () => {
-    await hibernateSession(
+    await offloadsession(
       [
         [sourceTab({ id: 10, windowId: 7 })],
         [sourceTab({ id: 20, windowId: 8 })],
@@ -1016,7 +1016,7 @@ describe("hibernate archive", () => {
       "Source",
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 30, windowId: 9 })],
       harness.dependencies,
     );
@@ -1064,11 +1064,11 @@ describe("hibernate archive", () => {
   });
 
   it("keeps private and regular tabs in separate archived windows", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10, incognito: false, windowId: 7 })],
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, incognito: true, windowId: 8 })],
       harness.dependencies,
     );
@@ -1110,7 +1110,7 @@ describe("hibernate archive", () => {
   });
 
   it("moves tabs and windows out while removing empty parents", async () => {
-    await hibernateSession(
+    await offloadsession(
       [[sourceTab({ id: 10, windowId: 7 }), sourceTab({ id: 11, index: 1 })]],
       "Detach tabs",
       harness.dependencies,
@@ -1131,7 +1131,7 @@ describe("hibernate archive", () => {
     expect(snapshot.windows).toEqual([]);
     expect(snapshot.tabs).toHaveLength(2);
 
-    await hibernateSession(
+    await offloadsession(
       [[sourceTab({ id: 20, windowId: 8 })]],
       "Detach window",
       harness.dependencies,
@@ -1154,12 +1154,12 @@ describe("hibernate archive", () => {
   });
 
   it("restores every archive entry", async () => {
-    await hibernateSession(
+    await offloadsession(
       [[sourceTab({ id: 10, windowId: 7 })]],
       "Session",
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8 })],
       harness.dependencies,
     );
@@ -1188,7 +1188,7 @@ describe("hibernate archive", () => {
     };
 
     await expect(
-      hibernateSession(
+      offloadsession(
         [[sourceTab({ id: 10 }), sourceTab({ id: 11, index: 1 })]],
         "Work session",
         harness.dependencies,
@@ -1199,7 +1199,7 @@ describe("hibernate archive", () => {
   });
 
   it("creates a permanent bookmark copy without consuming the archive", async () => {
-    await hibernateTabs([sourceTab({ id: 10 })], harness.dependencies);
+    await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
     const archive = await getArchiveSnapshot(harness.dependencies);
 
     await expect(
@@ -1210,7 +1210,7 @@ describe("hibernate archive", () => {
     ).resolves.toEqual({ bookmarked: true, changed: 1 });
 
     const savedRoot = [...harness.nodes.values()].find(
-      (node) => node.title === "HTWS Saved Bookmarks",
+      (node) => node.title === "Tab Offloader Saved Bookmarks",
     );
     expect(savedRoot).toBeDefined();
     const [savedBookmark] = [...harness.nodes.values()].filter(
@@ -1248,8 +1248,8 @@ describe("hibernate archive", () => {
     expect(afterSavedTabRemoval.tabs[0]?.bookmarked).toBeUndefined();
   });
 
-  it("copies a hibernated window into a permanent bookmark folder", async () => {
-    await hibernateTabs(
+  it("copies a offloaded window into a permanent bookmark folder", async () => {
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
@@ -1267,7 +1267,7 @@ describe("hibernate archive", () => {
     ).resolves.toEqual({ bookmarked: true, changed: 2 });
 
     const savedRoot = [...harness.nodes.values()].find(
-      (node) => node.title === "HTWS Saved Bookmarks",
+      (node) => node.title === "Tab Offloader Saved Bookmarks",
     );
     const savedFolder = [...harness.nodes.values()].find(
       (node) =>
@@ -1346,7 +1346,7 @@ describe("hibernate archive", () => {
   });
 
   it("bookmarks only website tabs from a mixed internal-page window", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({
@@ -1373,12 +1373,12 @@ describe("hibernate archive", () => {
   });
 
   it("drags tabs between windows, into sessions, and back to the root", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10 }), sourceTab({ id: 11, index: 1 })],
       harness.dependencies,
       "Source",
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8 })],
       harness.dependencies,
       "Target",
@@ -1401,7 +1401,7 @@ describe("hibernate archive", () => {
       snapshot.windows.find((window) => window.name === "Target")?.tabs,
     ).toHaveLength(2);
 
-    const session = await hibernateSession(
+    const session = await offloadsession(
       [[sourceTab({ id: 30, windowId: 9 })]],
       "Destination",
       harness.dependencies,
@@ -1428,12 +1428,12 @@ describe("hibernate archive", () => {
   });
 
   it("supports reciprocal container drops and nested group targets", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10 }), sourceTab({ id: 11, index: 1 })],
       harness.dependencies,
       "Grouped",
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8, title: "Incoming" })],
       harness.dependencies,
       "Incoming window",
@@ -1469,7 +1469,7 @@ describe("hibernate archive", () => {
         ?.groups?.[0]?.tabs.map((tab) => tab.title),
     ).toContain("Incoming");
 
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 30, windowId: 9, title: "Standalone" })],
       harness.dependencies,
     );
@@ -1494,7 +1494,7 @@ describe("hibernate archive", () => {
   });
 
   it("moves one nested group into another group in the same window", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1 }),
@@ -1531,7 +1531,7 @@ describe("hibernate archive", () => {
   });
 
   it("moves a top-level group into a window and a session", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10 }), sourceTab({ id: 11, index: 1 })],
       harness.dependencies,
       "Group source",
@@ -1544,7 +1544,7 @@ describe("hibernate archive", () => {
       "blue",
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8 })],
       harness.dependencies,
       "Target window",
@@ -1575,7 +1575,7 @@ describe("hibernate archive", () => {
       "purple",
       harness.dependencies,
     );
-    const session = await hibernateSession(
+    const session = await offloadsession(
       [[sourceTab({ id: 30, windowId: 9 })]],
       "Destination",
       harness.dependencies,
@@ -1600,7 +1600,7 @@ describe("hibernate archive", () => {
   });
 
   it("ungroups a nested tab when it is dropped on its containing window", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1 }),
@@ -1633,7 +1633,7 @@ describe("hibernate archive", () => {
   });
 
   it("preserves the current collapsed state when a group is dragged", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1 }),
@@ -1650,7 +1650,7 @@ describe("hibernate archive", () => {
       "purple",
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8 })],
       harness.dependencies,
       "Target window",
@@ -1680,12 +1680,12 @@ describe("hibernate archive", () => {
   });
 
   it("uses reciprocal hierarchy drops for sessions, windows, and groups", async () => {
-    const session = await hibernateSession(
+    const session = await offloadsession(
       [[sourceTab({ id: 10, windowId: 7 })]],
       "Destination session",
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8 })],
       harness.dependencies,
       "Loose window",
@@ -1701,7 +1701,7 @@ describe("hibernate archive", () => {
     snapshot = await getArchiveSnapshot(harness.dependencies);
     expect(snapshot.sessions[0]?.windows).toHaveLength(2);
 
-    await hibernateTabs(
+    await offloadTabs(
       [
         sourceTab({ id: 30, windowId: 9 }),
         sourceTab({ id: 31, windowId: 9, index: 1 }),
@@ -1732,7 +1732,7 @@ describe("hibernate archive", () => {
       ),
     ).toBe(true);
 
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 40, windowId: 10 })],
       harness.dependencies,
       "Receiving window",
@@ -1760,12 +1760,12 @@ describe("hibernate archive", () => {
   });
 
   it("pins archive entries and merges selected items into an existing parent", async () => {
-    const session = await hibernateSession(
+    const session = await offloadsession(
       [[sourceTab({ id: 10, windowId: 7 })]],
       "Pinned session",
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8 })],
       harness.dependencies,
       "Loose window",
@@ -1797,7 +1797,7 @@ describe("hibernate archive", () => {
   });
 
   it("duplicates named selections with fresh IDs and deletes them in bulk", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10, title: "Original" })],
       harness.dependencies,
       "Research",
@@ -1833,7 +1833,7 @@ describe("hibernate archive", () => {
   });
 
   it("plans selected restores without duplicating covered descendants", async () => {
-    const session = await hibernateSession(
+    const session = await offloadsession(
       [
         [
           sourceTab({ id: 10, windowId: 7 }),
@@ -1843,7 +1843,7 @@ describe("hibernate archive", () => {
       "Research session",
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, windowId: 8 })],
       harness.dependencies,
     );
@@ -1877,12 +1877,12 @@ describe("hibernate archive", () => {
   });
 
   it("merges dragged windows and sessions and cleans empty parents", async () => {
-    const first = await hibernateSession(
+    const first = await offloadsession(
       [[sourceTab({ id: 10, windowId: 7 })]],
       "First",
       harness.dependencies,
     );
-    const second = await hibernateSession(
+    const second = await offloadsession(
       [[sourceTab({ id: 20, windowId: 8 })]],
       "Second",
       harness.dependencies,
@@ -1910,12 +1910,12 @@ describe("hibernate archive", () => {
   });
 
   it("reorders top-level siblings without merging them", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10, title: "First" })],
       harness.dependencies,
     );
     harness.dependencies.now = () => new Date(NOW.getTime() + 1_000);
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, title: "Second" })],
       harness.dependencies,
     );
@@ -1937,11 +1937,11 @@ describe("hibernate archive", () => {
   });
 
   it("names a window created by dropping one standalone tab onto another", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10, title: "First" })],
       harness.dependencies,
     );
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 20, title: "Second" })],
       harness.dependencies,
     );
@@ -1959,7 +1959,7 @@ describe("hibernate archive", () => {
   });
 
   it("persists snapshot undo and redo and clears the redo branch", async () => {
-    await hibernateTabs([sourceTab({ id: 10 })], harness.dependencies);
+    await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
     await recordArchiveMutation(
       "Clear All",
       () => clearArchive(harness.dependencies),
@@ -1996,7 +1996,7 @@ describe("hibernate archive", () => {
   });
 
   it("stores structural undo deltas instead of duplicate archive snapshots", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       Array.from({ length: 100 }, (_, index) =>
         sourceTab({
           id: index + 1,
@@ -2027,7 +2027,7 @@ describe("hibernate archive", () => {
   });
 
   it("does not let bookmark reconciliation overwrite a queued mutation", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ id: 10 }), sourceTab({ id: 11, index: 1 })],
       harness.dependencies,
       "Original",
@@ -2071,7 +2071,7 @@ describe("hibernate archive", () => {
   });
 
   it("undoes and redoes bookmark toggles without duplicating bookmarks", async () => {
-    await hibernateTabs([sourceTab({ id: 10 })], harness.dependencies);
+    await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
     const tabId = (await getArchiveSnapshot(harness.dependencies)).tabs[0]!
       .bookmarkId;
     await recordArchiveBookmarkMutation(
@@ -2097,7 +2097,7 @@ describe("hibernate archive", () => {
   });
 
   it("removes a partially restored tab when group reconstruction fails", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ groupId: 44, id: 10 })],
       harness.dependencies,
     );
@@ -2115,7 +2115,7 @@ describe("hibernate archive", () => {
   });
 
   it("removes a partially restored window when reconstruction fails", async () => {
-    await hibernateTabs(
+    await offloadTabs(
       [sourceTab({ groupId: 44, id: 10 })],
       harness.dependencies,
       "Work",
@@ -2134,7 +2134,7 @@ describe("hibernate archive", () => {
   });
 
   it("bookmarks a selected hierarchy once and replays it as one history action", async () => {
-    const result = await hibernateSession(
+    const result = await offloadsession(
       [
         [sourceTab({ id: 10 }), sourceTab({ id: 11, index: 1 })],
         [sourceTab({ id: 20, windowId: 8 })],
@@ -2171,7 +2171,7 @@ describe("hibernate archive", () => {
   });
 
   it("preserves pre-existing bookmarks when undoing Bookmark Selected", async () => {
-    const result = await hibernateSession(
+    const result = await offloadsession(
       [
         [
           sourceTab({ id: 10 }),
@@ -2213,7 +2213,7 @@ describe("hibernate archive", () => {
   });
 
   it("invalidates stale history when a non-reversible archive action runs", async () => {
-    await hibernateTabs([sourceTab({ id: 10 })], harness.dependencies);
+    await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
     const tabId = (await getArchiveSnapshot(harness.dependencies)).tabs[0]!
       .bookmarkId;
     await recordArchiveMutation(
@@ -2222,7 +2222,7 @@ describe("hibernate archive", () => {
       harness.dependencies,
     );
     await runArchiveMutationWithoutHistory(
-      () => hibernateTabs([sourceTab({ id: 20 })], harness.dependencies),
+      () => offloadTabs([sourceTab({ id: 20 })], harness.dependencies),
       harness.dependencies,
     );
     await expect(

@@ -4,7 +4,7 @@ import type {
   ArchiveSessionView,
   ArchiveTabView,
   ArchiveWindowView,
-} from "../background/hibernate-archive";
+} from "../background/offload-archive";
 import { isBookmarkableUrl } from "../core/tab-url";
 import { GROUP_COLORS } from "./group-colors";
 import type { ArchiveDeleteSummary } from "./archive-delete-confirmation";
@@ -251,7 +251,7 @@ function createArchiveSession(
   rename.setAttribute("aria-label", "Rename session");
   rename.addEventListener("click", () => {
     const name = globalThis.prompt(
-      "Name this hibernated session",
+      "Name this offloaded session",
       session.name ?? "",
     );
     if (name === null) return;
@@ -449,9 +449,7 @@ function createArchiveWindow(
   );
   rename.addEventListener("click", () => {
     const name = globalThis.prompt(
-      isGroupEntry
-        ? "Name this hibernated group"
-        : "Name this hibernated window",
+      isGroupEntry ? "Name this offloaded group" : "Name this offloaded window",
       window.name ?? "",
     );
     if (name === null) return;
@@ -699,7 +697,7 @@ function createArchiveGroupRow(
     rename.setAttribute("aria-label", "Rename group");
     rename.addEventListener("click", () => {
       const next = globalThis.prompt(
-        "Name this hibernated group",
+        "Name this offloaded group",
         group.title ?? "",
       );
       if (next === null) return;
@@ -995,7 +993,7 @@ function createArchiveTab(
   const rename = actionButton("rename", "rename");
   rename.setAttribute("aria-label", `Rename ${tab.title}`);
   rename.addEventListener("click", () => {
-    const name = globalThis.prompt("Name this hibernated tab", tab.title);
+    const name = globalThis.prompt("Name this offloaded tab", tab.title);
     if (name === null) return;
     void runAction(rename, "Renaming…", "Rename tab", () =>
       actions.renameTab(tab.bookmarkId, name),
@@ -1253,7 +1251,7 @@ function readDraggedItem(
 
 function clearDropClasses(): void {
   document
-    .querySelector(".hibernated-shell")
+    .querySelector(".offloaded-shell")
     ?.classList.remove("is-page-drop-target");
   document
     .querySelectorAll(".drop-before, .drop-inside, .drop-after")

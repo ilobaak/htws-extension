@@ -12,8 +12,8 @@
   --archive-group-row-border: oklch(0.7 0.09 270);
   --archive-group-row-surface: oklch(0.95 0.035 270);
 
-  color: #14212b;
-  background: #edf3f6;
+  color: #211d5a;
+  background: #faf7f0;
   font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
   font-synthesis: none;
 }
@@ -27,7 +27,7 @@ body {
   height: 600px;
   margin: 0;
   overflow: hidden;
-  background: linear-gradient(90deg, #2c6eaa 0 5px, transparent 5px), #edf3f6;
+  background: linear-gradient(90deg, #ea6c13 0 5px, transparent 5px), #faf7f0;
 }
 
 button,
@@ -156,7 +156,7 @@ p {
 }
 
 .primary-action,
-.hibernate-controls > button {
+.offload-controls > button {
   width: 100%;
   min-height: 39px;
   border-radius: 4px;
@@ -216,7 +216,7 @@ p {
   accent-color: #205f95;
 }
 
-.hibernate-controls {
+.offload-controls {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -225,16 +225,16 @@ p {
   padding: 7px 9px;
 }
 
-.hibernate-controls[hidden] {
+.offload-controls[hidden] {
   display: none;
 }
 
-.current-tab-panel + .hibernate-controls,
-.hibernate-controls + .hibernate-controls {
+.current-tab-panel + .offload-controls,
+.offload-controls + .offload-controls {
   margin-top: 10px;
 }
 
-.hibernate-controls label {
+.offload-controls label {
   color: #38515e;
   font-size: 0.72rem;
   font-weight: 700;
@@ -265,7 +265,7 @@ p {
   font-weight: 700;
 }
 
-.hibernate-controls .ignore-protection-control {
+.offload-controls .ignore-protection-control {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -275,13 +275,13 @@ p {
   cursor: pointer;
 }
 
-.hibernate-controls .ignore-protection-control input {
+.offload-controls .ignore-protection-control input {
   width: 16px;
   min-height: 16px;
   margin: 0;
   accent-color: #a04b0d;
 }
-.hibernate-controls input {
+.offload-controls input {
   width: 100%;
   min-height: 26px;
   padding: 3px 7px;
@@ -289,7 +289,7 @@ p {
   border-radius: 4px;
   background: #f8fbfc;
 }
-.hibernate-controls > button {
+.offload-controls > button {
   grid-column: 2;
   min-height: 32px;
   padding: 4px 8px;
@@ -297,16 +297,16 @@ p {
   background: #f8fbfc;
   color: #205f95;
 }
-.hibernate-controls > button:hover:not(:disabled) {
+.offload-controls > button:hover:not(:disabled) {
   border-color: #205f95;
   background: #e3eef4;
 }
-.hibernate-controls > button:active:not(:disabled) {
+.offload-controls > button:active:not(:disabled) {
   transform: translateY(1px);
   background: #d2e4ee;
 }
 .primary-action:disabled,
-.hibernate-controls > button:disabled {
+.offload-controls > button:disabled {
   opacity: 0.6;
   cursor: progress;
 }
@@ -760,8 +760,8 @@ p {
 
 .primary-action:focus-visible,
 .site-protection-control:has(input:focus-visible),
-.hibernate-controls button:focus-visible,
-.hibernate-controls input:focus-visible,
+.offload-controls button:focus-visible,
+.offload-controls input:focus-visible,
 .settings-action:focus-visible {
   outline: 3px solid #f4a261;
   outline-offset: 2px;
@@ -769,7 +769,7 @@ p {
 
 @media (prefers-reduced-motion: reduce) {
   .primary-action,
-  .hibernate-controls > button,
+  .offload-controls > button,
   .meter-loaded {
     transition: none;
   }

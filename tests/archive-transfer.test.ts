@@ -4,7 +4,7 @@ import {
   createArchiveExport,
   mergeArchiveExport,
 } from "../src/background/archive-transfer";
-import type { ArchiveStore } from "../src/background/hibernate-archive";
+import type { ArchiveStore } from "../src/background/offload-archive";
 
 const STORE: ArchiveStore = {
   schemaVersion: 4,
@@ -103,7 +103,7 @@ describe("archive transfer", () => {
       },
       formatVersion: 2,
       kind: "htws-archive",
-      product: "Hibernate Tabs, Windows, and Sessions",
+      product: "Tab Offloader - RAM Saving Tab Manager",
     });
     expect(exported.archive.entries.map((entry) => entry.type)).toEqual([
       "session",
@@ -263,7 +263,7 @@ describe("archive transfer", () => {
         {
           ...legacy,
           kind: "htws-archive",
-          product: "Hibernate Tabs, Windows, and Sessions",
+          product: "Tab Offloader - RAM Saving Tab Manager",
         },
         createSequentialIdFactory(),
       ),

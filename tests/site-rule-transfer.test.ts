@@ -25,7 +25,7 @@ describe("site-rule transfer", () => {
     expect(exported).toMatchObject({
       formatVersion: 1,
       kind: "htws-site-rules",
-      product: "Hibernate Tabs, Windows, and Sessions",
+      product: "Tab Offloader - RAM Saving Tab Manager",
       rules: [
         {
           enabled: true,
@@ -44,7 +44,7 @@ describe("site-rule transfer", () => {
       {
         formatVersion: 1,
         kind: "htws-site-rules",
-        product: "Hibernate Tabs, Windows, and Sessions",
+        product: "Tab Offloader - RAM Saving Tab Manager",
         rules: [
           { enabled: false, matchType: "hostname", pattern: " NEWS.TEST. " },
           { enabled: true, matchType: "domain", pattern: "example.com" },
@@ -69,13 +69,13 @@ describe("site-rule transfer", () => {
 
   it("rejects unrelated and malformed files", () => {
     expect(() => mergeSiteRuleExport(current, { rules: [] })).toThrow(
-      "not a supported Hibernate Tabs, Windows, and Sessions site-rule export",
+      "not a supported Tab Offloader - RAM Saving Tab Manager site-rule export",
     );
     expect(() =>
       mergeSiteRuleExport(current, {
         formatVersion: 1,
         kind: "htws-site-rules",
-        product: "Hibernate Tabs, Windows, and Sessions",
+        product: "Tab Offloader - RAM Saving Tab Manager",
         rules: [{ enabled: true, matchType: "domain", pattern: "bad/path" }],
       }),
     ).toThrow("valid hostname, domain, or match pattern");

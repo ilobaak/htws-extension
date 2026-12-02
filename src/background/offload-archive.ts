@@ -12,7 +12,8 @@ const ARCHIVE_HISTORY_KEY = "hibernateArchiveHistory";
 const ARCHIVE_HISTORY_LIMIT = 50;
 const ARCHIVE_HISTORY_MAX_BYTES = 2_000_000;
 const ROOT_TITLE_PREFIX = "HTWS Archives";
-const SAVED_ROOT_TITLE = "HTWS Saved Bookmarks";
+const SAVED_ROOT_TITLE = "Tab Offloader Saved Bookmarks";
+const LEGACY_SAVED_ROOT_TITLE = "HTWS Saved Bookmarks";
 const TITLE_SEPARATOR = " - ";
 const NO_GROUP_ID = -1;
 let archiveMutationQueue: Promise<void> = Promise.resolve();
@@ -179,14 +180,14 @@ export interface BookmarkSelectionResult {
   changed: number;
 }
 
-export interface HibernateArchiveResult {
+export interface OffloadArchiveResult {
   archived: number;
   bookmarkIds: string[];
   folderId: string;
   name?: string;
 }
 
-export interface HibernateSessionResult {
+export interface OffloadsessionResult {
   archived: number;
   sessionId: string;
   windows: number;
@@ -283,7 +284,7 @@ export async function createArchiveGroup(
   const store = await loadStore(dependencies);
   const records = selectedTabRecords(store, new Set(tabIds));
   if (records.length !== new Set(tabIds).size || records.length === 0) {
-    throw new Error("Select at least one available hibernated tab.");
+    throw new Error("Select at least one available offloaded tab.");
   }
   const windowId = records[0]!.windowId;
   const sameWindow = records.every((record) => record.windowId === windowId);
@@ -377,13 +378,13 @@ export async function moveArchiveTabsToGroup(
   const store = await loadStore(dependencies);
   const window = store.windows[folderId];
   if (window === undefined)
-    throw new Error("That hibernated window no longer exists.");
+    throw new Error("That offloaded window no longer exists.");
   if (groupKey !== undefined && window.groups[groupKey] === undefined) {
     throw new Error("That archived group no longer exists.");
   }
   const records = selectedTabRecords(store, new Set(tabIds));
   if (records.length !== new Set(tabIds).size || records.length === 0) {
-    throw new Error("Select at least one available hibernated tab.");
+    throw new Error("Select at least one available offloaded tab.");
   }
   if (
     records.some(
@@ -1218,12 +1219,12 @@ export interface ArchiveDependencies {
   };
 }
 
-export async function hibernateTabs(
+export async function offloadTabs(
   tabs: chrome.tabs.Tab[],
   dependencies: ArchiveDependencies = getDefaultDependencies(),
   name?: string,
   entryType?: "group" | "tab" | "window",
-): Promise<HibernateArchiveResult> {
+): Promise<OffloadArchiveResult> {
   const eligibleTabs = tabs
     .map((tab) => {
       const url = tab.pendingUrl ?? tab.url;
@@ -1237,7 +1238,7 @@ export async function hibernateTabs(
     )
     .sort((left, right) => left.index - right.index);
   if (eligibleTabs.length === 0) {
-    throw new Error("No safe website tabs are available to hibernate.");
+    throw new Error("No safe website tabs are available to offload.");
   }
   const sourceWindowId = eligibleTabs[0]?.windowId;
   if (sourceWindowId === undefined) {
@@ -1251,7 +1252,7 @@ export async function hibernateTabs(
     )
   ) {
     throw new Error(
-      "A hibernated window cannot mix tabs from regular and private windows.",
+      "A offloaded window cannot mix tabs from regular and private windows.",
     );
   }
 
@@ -1322,17 +1323,17 @@ export async function hibernateTabs(
   };
 }
 
-export async function hibernateSession(
+export async function offloadsession(
   sessionWindows: chrome.tabs.Tab[][],
   name: string | undefined,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
-): Promise<HibernateSessionResult> {
+): Promise<OffloadsessionResult> {
   const windows = sessionWindows
     .map((tabs) => normalizeEligibleTabs(tabs))
     .filter((tabs) => tabs.length > 0);
   const allTabs = windows.flat();
   if (allTabs.length === 0) {
-    throw new Error("No safe website tabs are available to hibernate.");
+    throw new Error("No safe website tabs are available to offload.");
   }
   const store = await loadStore(dependencies);
   const createdAt = dependencies.now().getTime();
@@ -1709,7 +1710,7 @@ export async function deleteArchiveTab(
   const store = await loadStore(dependencies);
   const found = findArchivedTab(store, bookmarkId);
   if (found === undefined)
-    throw new Error("That hibernated tab no longer exists.");
+    throw new Error("That offloaded tab no longer exists.");
   delete found.windowMetadata.tabs[bookmarkId];
   if (Object.keys(found.windowMetadata.tabs).length === 0) {
     delete store.windows[found.entryId];
@@ -1727,7 +1728,7 @@ export async function deleteArchiveWindow(
   const metadata = store.windows[folderId];
   const deleted = Object.keys(metadata?.tabs ?? {}).length;
   if (deleted === 0) {
-    throw new Error("That hibernated window no longer exists.");
+    throw new Error("That offloaded window no longer exists.");
   }
   delete store.windows[folderId];
   removeWindowFromSession(store, folderId);
@@ -1742,12 +1743,12 @@ export async function restoreArchiveSession(
   const initial = await loadStore(dependencies);
   const session = initial.sessions[sessionId];
   if (session === undefined)
-    throw new Error("That hibernated session no longer exists.");
+    throw new Error("That offloaded session no longer exists.");
   const windowIds = session.windowIds.filter(
     (windowId) => initial.windows[windowId] !== undefined,
   );
   if (windowIds.length === 0)
-    throw new Error("That hibernated session has no windows to restore.");
+    throw new Error("That offloaded session has no windows to restore.");
   let restored = 0;
   for (const windowId of windowIds) {
     const result = await restoreArchiveWindow(windowId, dependencies);
@@ -1766,7 +1767,7 @@ export async function deleteArchiveSession(
   const store = await loadStore(dependencies);
   const session = store.sessions[sessionId];
   if (session === undefined)
-    throw new Error("That hibernated session no longer exists.");
+    throw new Error("That offloaded session no longer exists.");
   const deleted = session.windowIds.reduce(
     (total, windowId) =>
       total + Object.keys(store.windows[windowId]?.tabs ?? {}).length,
@@ -1789,7 +1790,7 @@ export async function renameArchiveSession(
   const store = await loadStore(dependencies);
   const session = store.sessions[sessionId];
   if (session === undefined)
-    throw new Error("That hibernated session no longer exists.");
+    throw new Error("That offloaded session no longer exists.");
   const conflict = Object.entries(store.sessions).find(
     ([candidateId, candidate]) =>
       candidateId !== sessionId && namesMatch(candidate.name, normalized),
@@ -1853,7 +1854,7 @@ export async function toggleArchiveSessionBookmark(
   const store = await loadStore(dependencies);
   const session = store.sessions[sessionId];
   if (session === undefined)
-    throw new Error("That hibernated session no longer exists.");
+    throw new Error("That offloaded session no longer exists.");
   const windows = session.windowIds.flatMap((windowId) => {
     const window = store.windows[windowId];
     return window === undefined ? [] : [{ id: windowId, metadata: window }];
@@ -1966,7 +1967,7 @@ export async function toggleArchiveTabBookmark(
   const store = await loadStore(dependencies);
   const found = findArchivedTab(store, bookmarkId);
   if (found === undefined) {
-    throw new Error("That hibernated tab no longer exists.");
+    throw new Error("That offloaded tab no longer exists.");
   }
   const { metadata, windowMetadata } = found;
   if (!isArchiveTabBookmarkable(metadata)) {
@@ -2027,7 +2028,7 @@ export async function toggleArchiveWindowBookmark(
   const store = await loadStore(dependencies);
   const metadata = store.windows[folderId];
   if (metadata === undefined) {
-    throw new Error("That hibernated window no longer exists.");
+    throw new Error("That offloaded window no longer exists.");
   }
   await reconcileSavedWindowChildren(metadata, dependencies);
   if (metadata.savedFolderId !== undefined) {
@@ -2080,7 +2081,7 @@ export async function toggleArchiveWindowBookmark(
     ...snapshot.sessions.flatMap((session) => session.windows),
   ].find((candidate) => candidate.folderId === folderId);
   if (window === undefined || window.tabs.length === 0) {
-    throw new Error("That hibernated window no longer exists.");
+    throw new Error("That offloaded window no longer exists.");
   }
   const bookmarkableTabs = window.tabs.filter(isArchiveTabBookmarkable);
   if (bookmarkableTabs.length === 0) {
@@ -2224,10 +2225,19 @@ async function reconcileSavedWindowChildren(
 async function ensureSavedBookmarksRoot(
   dependencies: ArchiveDependencies,
 ): Promise<string> {
-  const existing = (await dependencies.bookmarks.search(SAVED_ROOT_TITLE)).find(
-    (node) => node.url === undefined && node.title === SAVED_ROOT_TITLE,
+  const [existing] = await findSavedBookmarkRoots(
+    dependencies,
+    SAVED_ROOT_TITLE,
   );
   if (existing !== undefined) return existing.id;
+  const [legacy] = await findSavedBookmarkRoots(
+    dependencies,
+    LEGACY_SAVED_ROOT_TITLE,
+  );
+  if (legacy !== undefined) {
+    await dependencies.bookmarks.update(legacy.id, { title: SAVED_ROOT_TITLE });
+    return legacy.id;
+  }
   return (await dependencies.bookmarks.create({ title: SAVED_ROOT_TITLE })).id;
 }
 
@@ -2259,12 +2269,22 @@ async function normalizeSavedFolderTitleSeparators(
   );
 }
 
+async function findSavedBookmarkRoots(
+  dependencies: ArchiveDependencies,
+  title: string,
+): Promise<chrome.bookmarks.BookmarkTreeNode[]> {
+  return (await dependencies.bookmarks.search(title)).filter(
+    (node) => node.url === undefined && node.title === title,
+  );
+}
+
 async function removeSavedRootIfEmpty(
   dependencies: ArchiveDependencies,
 ): Promise<void> {
-  const roots = (await dependencies.bookmarks.search(SAVED_ROOT_TITLE)).filter(
-    (node) => node.url === undefined && node.title === SAVED_ROOT_TITLE,
-  );
+  const roots = [
+    ...(await findSavedBookmarkRoots(dependencies, SAVED_ROOT_TITLE)),
+    ...(await findSavedBookmarkRoots(dependencies, LEGACY_SAVED_ROOT_TITLE)),
+  ];
   for (const root of roots) {
     const [existingRoot] = await getExistingBookmarks([root.id], dependencies);
     if (existingRoot === undefined) continue;
@@ -2389,7 +2409,7 @@ export async function renameArchiveTab(
   const store = await loadStore(dependencies);
   const found = findArchivedTab(store, bookmarkId);
   if (found === undefined)
-    throw new Error("That hibernated tab no longer exists.");
+    throw new Error("That offloaded tab no longer exists.");
   const previousTitle = found.metadata.title;
   const savedBookmark = await getExistingBookmark(
     found.metadata.savedBookmarkId,
@@ -2822,11 +2842,11 @@ function moveTabIntoContainer(
   }
   const window = store.windows[container.id];
   if (window === undefined)
-    throw new Error("That hibernated container no longer exists.");
+    throw new Error("That offloaded container no longer exists.");
   if (archiveEntryType(window) === "group") {
     const groupKey = Object.keys(window.groups)[0];
     if (groupKey === undefined)
-      throw new Error("That hibernated group no longer exists.");
+      throw new Error("That offloaded group no longer exists.");
     moveTabToGroup(store, tabId, container.id, groupKey);
     return;
   }
@@ -2842,7 +2862,7 @@ function moveTabToGroup(
   const record = selectedTabRecords(store, new Set([tabId]))[0];
   const target = store.windows[windowId];
   if (record === undefined || target?.groups[groupKey] === undefined)
-    throw new Error("That hibernated tab or group no longer exists.");
+    throw new Error("That offloaded tab or group no longer exists.");
   if (record.windowId === windowId && record.tab.groupKey === groupKey) return;
   assertCompatibleWindow(target, record.tab);
   const moved = structuredClone(record.tab);
@@ -2880,7 +2900,7 @@ function moveGroupInside(
   if (target.type === "session") {
     const session = store.sessions[target.id];
     if (session === undefined)
-      throw new Error("That hibernated session no longer exists.");
+      throw new Error("That offloaded session no longer exists.");
     targetWindowId = createArchiveId("entry");
     store.windows[targetWindowId] = createEmptyWindowMetadata(
       uniqueWindowNameInSession(
@@ -2915,7 +2935,7 @@ function moveGroupRecordsToWindow(
 ): void {
   const target = store.windows[targetWindowId];
   if (target === undefined)
-    throw new Error("That hibernated window no longer exists.");
+    throw new Error("That offloaded window no longer exists.");
   records.forEach((record) => assertCompatibleWindow(target, record.tab));
   const groupKey = uniqueGroupKey(target, preferredKey);
   const moved = records.map((record) => structuredClone(record.tab));
@@ -2937,7 +2957,7 @@ function groupTabRecords(
 ): SelectedTabRecord[] {
   const window = store.windows[group.id];
   if (window?.groups[group.groupKey!] === undefined)
-    throw new Error("That hibernated group no longer exists.");
+    throw new Error("That offloaded group no longer exists.");
   return selectedTabRecords(
     store,
     new Set(
@@ -3046,7 +3066,7 @@ function detachGroupToRoot(
   const sourceWindow = store.windows[source.id];
   const group = sourceWindow?.groups[source.groupKey!];
   if (sourceWindow === undefined || group === undefined)
-    throw new Error("That hibernated group no longer exists.");
+    throw new Error("That offloaded group no longer exists.");
   const records = groupTabRecords(store, source);
   const movedTabs = records.map((record) => structuredClone(record.tab));
   removeTabRecords(store, records);
@@ -3086,7 +3106,7 @@ function moveItemBeside(
       throw new Error("Before and after drops must target a sibling group.");
     const window = store.windows[source.id];
     if (window === undefined)
-      throw new Error("That hibernated group no longer exists.");
+      throw new Error("That offloaded group no longer exists.");
     reorderGroup(window, source.groupKey!, target.groupKey!, placement);
     return;
   }
@@ -3164,7 +3184,7 @@ function reorderGroup(
     window.groups[sourceKey] === undefined ||
     window.groups[targetKey] === undefined
   )
-    throw new Error("That hibernated group no longer exists.");
+    throw new Error("That offloaded group no longer exists.");
   const keys = Object.keys(window.groups);
   insertBeside(keys, sourceKey, targetKey, placement);
   window.groups = Object.fromEntries(

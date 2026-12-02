@@ -4,7 +4,7 @@ import type {
   ArchivedTabMetadata,
   ArchivedWindowMetadata,
   ArchiveStore,
-} from "./hibernate-archive";
+} from "./offload-archive";
 import { isArchiveableUrl } from "../core/tab-url";
 import { normalizeGroupColor } from "../shared/group-colors";
 import { isSupportedProductName, PRODUCT_NAME } from "../shared/product";

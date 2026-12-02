@@ -3,10 +3,10 @@ direction: right
 browser: "Brave / Chromium" {
   popup: "Popup controls"
   context: "Tab context menu"
-  badge: "Toolbar hibernation badge"
+  badge: "Toolbar offloading badge"
 }
 
-ui: "Hibernated page" {
+ui: "Offloaded page" {
   filter: "Date, URL, saved-name, group-name/color filter + field highlighting"
   table: "Archive table renderer"
   expansion: "Session, window, and group open-state memory"
@@ -29,7 +29,7 @@ worker: "Extension service worker" {
 storage: "chrome.storage.local + unlimitedStorage" {
   store: "Sessions, windows, groups, tabs"
   activity: "Activity log"
-  badge_count: "Tabs hibernated since last archive view"
+  badge_count: "Tabs offloaded since last archive view"
   access: "Trusted extension contexts only"
 }
 
@@ -42,13 +42,13 @@ session: "chrome.storage.session" {
   page_safety: "Temporary media and form-safety signals"
 }
 
-browser.popup -> worker.messages: "hibernate / restore"
-browser.context -> worker.messages: "hibernate tab / group"
+browser.popup -> worker.messages: "offload / restore"
+browser.context -> worker.messages: "offload tab / group"
 worker.archive -> browser.badge: "increment by successfully archived tabs"
 worker.archive -> storage.badge_count: "persist durable count (capped at 100)"
 storage.badge_count -> browser.badge: "restore badge after worker or browser restart"
-browser.popup -> worker.messages: "clear hibernation badge on open"
-ui.table -> worker.messages: "clear hibernation badge on page visit"
+browser.popup -> worker.messages: "clear offloading badge on open"
+ui.table -> worker.messages: "clear offloading badge on page visit"
 ui.filter -> ui.table: "filtered snapshot + match IDs"
 ui.selection -> worker.messages: "restore / delete / duplicate / merge / regroup"
 ui.selection -> settings.deletion_warning: "gate Delete / Backspace and bulk deletion"
@@ -117,3 +117,7 @@ browser.badge -> edge_cases.badge_cap
 worker.archive -> edge_cases.stale_write
 worker.archive -> edge_cases.storage_failure
 worker.initialization -> edge_cases.queue_recovery
+
+compatibility: "Upgrade compatibility"
+worker -> compatibility: "Keeps storage keys and synchronized settings"
+ui -> compatibility: "Reads legacy exports and forwards the old archive URL"

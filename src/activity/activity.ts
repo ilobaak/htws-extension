@@ -80,7 +80,7 @@ function renderEntries(): void {
   empty.hidden = visible.length > 0;
   empty.textContent =
     entries.length === 0
-      ? "No hibernation activity yet."
+      ? "No offloading activity yet."
       : "No activity matches these filters.";
   clear.disabled = entries.length === 0;
   exportButton.disabled = entries.length === 0;
@@ -119,9 +119,9 @@ function createEntry(entry: ActivityLogEntry): HTMLLIElement {
   time.textContent = new Date(entry.occurredAt).toLocaleString();
   const actions = document.createElement("div");
   actions.className = "entry-actions";
-  const failedHibernation =
-    entry.action === "hibernate" && entry.outcome === "failure";
-  if (entry.tabs.length > 0 && !failedHibernation) {
+  const failedOffloading =
+    entry.action === "offload" && entry.outcome === "failure";
+  if (entry.tabs.length > 0 && !failedOffloading) {
     const restore = actionButton("Restore", `Restore this ${entry.target}`);
     restore.addEventListener("click", () => void recoverEntry(entry, restore));
     actions.append(restore);
@@ -172,7 +172,7 @@ async function recoverEntry(
       );
     }
     await refresh(
-      `${response.restored} tab${response.restored === 1 ? "" : "s"} restored${response.fallback ? " from logged URLs" : " from the hibernation archive"}.`,
+      `${response.restored} tab${response.restored === 1 ? "" : "s"} restored${response.fallback ? " from logged URLs" : " from the offloading archive"}.`,
     );
   } catch (error) {
     showStatus(
@@ -194,7 +194,7 @@ function setEntryBusy(entryId: string, busy: boolean): void {
 }
 
 async function clearLog(): Promise<void> {
-  if (!globalThis.confirm("Clear the entire hibernation activity log?")) return;
+  if (!globalThis.confirm("Clear the entire offloading activity log?")) return;
   await chrome.runtime.sendMessage({ type: "CLEAR_ACTIVITY_LOG" });
   await refresh("Activity log cleared.");
 }
@@ -212,7 +212,7 @@ function exportLog(): void {
     kind: "htws-activity",
     product: PRODUCT_NAME,
   };
-  downloadJson(payload, "htws-activity");
+  downloadJson(payload, "tab-offloader-activity");
   showStatus(`${entries.length} activity entries exported.`, false);
 }
 

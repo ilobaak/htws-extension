@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Hibernate Tabs, Windows, and Sessions",
-  "short_name": "HTWS",
-  "version": "1.0.1",
-  "description": "Hibernate tabs, windows, or full sessions to free memory, then restore them with order, groups, and pins intact.",
+  "name": "Tab Offloader - RAM Saving Tab Manager",
+  "short_name": "Tab Offloader",
+  "version": "1.1.0",
+  "description": "Save RAM by offloading tabs, groups, windows, and sessions locally. Restore your browsing workspace when you need it.",
   "incognito": "spanning",
   "minimum_chrome_version": "119",
   "permissions": [
@@ -33,7 +33,7 @@
       "32": "icons/icon-32.png"
     },
     "default_popup": "popup.html",
-    "default_title": "Hibernate Tabs, Windows, and Sessions"
+    "default_title": "Tab Offloader - RAM Saving Tab Manager"
   },
   "options_page": "options.html"
 }

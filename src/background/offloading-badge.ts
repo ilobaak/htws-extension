@@ -10,7 +10,7 @@ export function badgeTextForCount(count: number): string {
   return String(Math.floor(count));
 }
 
-export function initializeHibernationBadge(): Promise<void> {
+export function initializeOffloadingBadge(): Promise<void> {
   return enqueueBadgeMutation(async () => {
     const [persistedCount, legacySessionCount] = await Promise.all([
       loadBadgeCount(chrome.storage.local),
@@ -25,7 +25,7 @@ export function initializeHibernationBadge(): Promise<void> {
   });
 }
 
-export function incrementHibernationBadge(archived: number): Promise<void> {
+export function incrementOffloadingBadge(archived: number): Promise<void> {
   if (!Number.isFinite(archived) || archived <= 0) return Promise.resolve();
   return enqueueBadgeMutation(async () => {
     const current = await loadBadgeCount(chrome.storage.local);
@@ -35,7 +35,7 @@ export function incrementHibernationBadge(archived: number): Promise<void> {
   });
 }
 
-export function clearHibernationBadge(): Promise<void> {
+export function clearOffloadingBadge(): Promise<void> {
   return enqueueBadgeMutation(async () => {
     await Promise.all([
       chrome.storage.local.remove(BADGE_COUNT_KEY),

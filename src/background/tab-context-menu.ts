@@ -1,43 +1,43 @@
-export const HIBERNATE_TAB_MENU_ID = "htws-hibernate-tab";
-export const HIBERNATE_SELECTED_TABS_MENU_ID = "htws-hibernate-selected-tabs";
-export const HIBERNATE_GROUP_MENU_ID = "htws-hibernate-group";
-export const HIBERNATE_WINDOW_MENU_ID = "htws-hibernate-window";
-export const HIBERNATE_SESSION_MENU_ID = "htws-hibernate-session";
-export const NEVER_HIBERNATE_SITE_MENU_ID = "htws-never-hibernate-site";
+export const OFFLOAD_TAB_MENU_ID = "htws-offload-tab";
+export const OFFLOAD_SELECTED_TABS_MENU_ID = "htws-offload-selected-tabs";
+export const OFFLOAD_GROUP_MENU_ID = "htws-offload-group";
+export const OFFLOAD_WINDOW_MENU_ID = "htws-offload-window";
+export const OFFLOAD_SESSION_MENU_ID = "htws-offload-session";
+export const NEVER_OFFLOAD_SITE_MENU_ID = "htws-never-offload-site";
 
 const MENUS: chrome.contextMenus.CreateProperties[] = [
   {
     contexts: ["tab"],
-    id: HIBERNATE_TAB_MENU_ID,
-    title: "Hibernate this tab",
+    id: OFFLOAD_TAB_MENU_ID,
+    title: "Offload this tab",
   },
   {
     contexts: ["tab"],
-    id: HIBERNATE_SELECTED_TABS_MENU_ID,
-    title: "Hibernate selected tabs",
+    id: OFFLOAD_SELECTED_TABS_MENU_ID,
+    title: "Offload selected tabs",
     visible: false,
   },
   {
     contexts: ["tab"],
-    id: HIBERNATE_GROUP_MENU_ID,
-    title: "Hibernate this group",
+    id: OFFLOAD_GROUP_MENU_ID,
+    title: "Offload this group",
     visible: false,
   },
   {
     contexts: ["tab"],
-    id: HIBERNATE_WINDOW_MENU_ID,
-    title: "Hibernate this window",
+    id: OFFLOAD_WINDOW_MENU_ID,
+    title: "Offload this window",
   },
   {
     contexts: ["tab"],
-    id: HIBERNATE_SESSION_MENU_ID,
-    title: "Hibernate this session",
+    id: OFFLOAD_SESSION_MENU_ID,
+    title: "Offload this session",
   },
   {
     contexts: ["page", "tab"],
     documentUrlPatterns: ["http://*/*", "https://*/*"],
-    id: NEVER_HIBERNATE_SITE_MENU_ID,
-    title: "Never hibernate this site",
+    id: NEVER_OFFLOAD_SITE_MENU_ID,
+    title: "Never offload this site",
   },
 ];
 
@@ -63,15 +63,13 @@ export async function updateSelectedTabsContextMenu(
 ): Promise<void> {
   const multiple = selectedCount > 1;
   await Promise.all([
-    updateContextMenu(HIBERNATE_TAB_MENU_ID, { visible: !multiple }),
-    updateContextMenu(HIBERNATE_SELECTED_TABS_MENU_ID, { visible: multiple }),
-    updateContextMenu(HIBERNATE_GROUP_MENU_ID, {
+    updateContextMenu(OFFLOAD_TAB_MENU_ID, { visible: !multiple }),
+    updateContextMenu(OFFLOAD_SELECTED_TABS_MENU_ID, { visible: multiple }),
+    updateContextMenu(OFFLOAD_GROUP_MENU_ID, {
       visible: activeTabIsGrouped,
     }),
-    updateContextMenu(NEVER_HIBERNATE_SITE_MENU_ID, {
-      title: multiple
-        ? "Never hibernate these sites"
-        : "Never hibernate this site",
+    updateContextMenu(NEVER_OFFLOAD_SITE_MENU_ID, {
+      title: multiple ? "Never offload these sites" : "Never offload this site",
     }),
   ]);
 }

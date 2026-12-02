@@ -1,10 +1,10 @@
-import "./hibernated.css";
+import "./offloaded.css";
 import "../shared/archive-manager.css";
 import type {
   ArchiveSnapshot,
   ArchiveTabView,
   ArchiveWindowView,
-} from "../background/hibernate-archive";
+} from "../background/offload-archive";
 import {
   reconcileArchiveEntryOrder,
   renderArchiveManager,
@@ -14,7 +14,7 @@ import {
 import { downloadJson, readJsonFile } from "../shared/json-file";
 import { GROUP_COLORS } from "../shared/group-colors";
 import { isSupportedProductName } from "../shared/product";
-import { acknowledgeHibernationBadge } from "../shared/hibernation-badge-client";
+import { acknowledgeOffloadingBadge } from "../shared/offloading-badge-client";
 import {
   confirmArchiveDeletion,
   type ArchiveDeleteSummary,
@@ -188,21 +188,21 @@ document.addEventListener("dragover", (event) => {
   if (!isArchiveDrag(event.dataTransfer)) return;
   event.preventDefault();
   document
-    .querySelector(".hibernated-shell")
+    .querySelector(".offloaded-shell")
     ?.classList.add("is-page-drop-target");
   if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
 });
 document.addEventListener("dragleave", (event) => {
   if (event.relatedTarget === null)
     document
-      .querySelector(".hibernated-shell")
+      .querySelector(".offloaded-shell")
       ?.classList.remove("is-page-drop-target");
 });
 document.addEventListener("drop", (event) => {
   if (!isArchiveDrag(event.dataTransfer)) return;
   event.preventDefault();
   document
-    .querySelector(".hibernated-shell")
+    .querySelector(".offloaded-shell")
     ?.classList.remove("is-page-drop-target");
   const source = readDraggedItem(event.dataTransfer);
   if (source !== undefined) void dragMove(source, undefined, "inside");
@@ -232,7 +232,7 @@ sortButtons.forEach((button) => {
 });
 
 updateSortHeaders();
-void acknowledgeHibernationBadge();
+void acknowledgeOffloadingBadge();
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && changes.hibernateArchiveStore !== undefined) {
@@ -250,7 +250,7 @@ const actions: ArchiveManagerActions = {
       { folderId, groupKey, type: "DELETE_ARCHIVE_GROUP" },
       "deleted",
     );
-    await refresh("Hibernated group erased.");
+    await refresh("Offloaded group erased.");
   },
   async toggleBookmarkSession(sessionId) {
     const result = await toggleBookmark({
@@ -260,7 +260,7 @@ const actions: ArchiveManagerActions = {
     await refresh(
       result.bookmarked
         ? `${result.changed} session bookmark${result.changed === 1 ? "" : "s"} saved.`
-        : "Saved session bookmarks removed; hibernation entry remains.",
+        : "Saved session bookmarks removed; offloading entry remains.",
     );
   },
   async toggleBookmarkTab(bookmarkId) {
@@ -271,7 +271,7 @@ const actions: ArchiveManagerActions = {
     await refresh(
       result.bookmarked
         ? "Bookmark saved."
-        : "Saved bookmark removed; hibernation entry remains.",
+        : "Saved bookmark removed; offloading entry remains.",
     );
   },
   async toggleBookmarkWindow(folderId) {
@@ -282,7 +282,7 @@ const actions: ArchiveManagerActions = {
     await refresh(
       result.bookmarked
         ? `${result.changed} bookmark${result.changed === 1 ? "" : "s"} saved.`
-        : "Saved window bookmarks removed; hibernation entry remains.",
+        : "Saved window bookmarks removed; offloading entry remains.",
     );
   },
   async togglePin(item) {
@@ -297,18 +297,18 @@ const actions: ArchiveManagerActions = {
   },
   async deleteTab(bookmarkId) {
     await requireCount({ bookmarkId, type: "DELETE_ARCHIVE_TAB" }, "deleted");
-    await refresh("Hibernated tab erased.");
+    await refresh("Offloaded tab erased.");
   },
   async deleteSession(sessionId) {
     await requireCount(
       { sessionId, type: "DELETE_ARCHIVE_SESSION" },
       "deleted",
     );
-    await refresh("Hibernated session erased.");
+    await refresh("Offloaded session erased.");
   },
   async deleteWindow(folderId) {
     await requireCount({ folderId, type: "DELETE_ARCHIVE_WINDOW" }, "deleted");
-    await refresh("Hibernated window erased.");
+    await refresh("Offloaded window erased.");
   },
   async renameTab(bookmarkId, name) {
     const response = (await chrome.runtime.sendMessage({
@@ -441,7 +441,7 @@ async function refresh(message?: string): Promise<void> {
     empty.hidden = false;
     empty.textContent = errorMessage(
       error,
-      "The hibernation archive could not be loaded.",
+      "The offloading archive could not be loaded.",
     );
   }
 }
@@ -451,7 +451,7 @@ async function clearAllArchives(): Promise<void> {
   if (count === 0) return;
   if (
     !globalThis.confirm(
-      `Erase all ${count} hibernated tab${count === 1 ? "" : "s"}? You can undo this archive change. Saved browser bookmark copies will remain.`,
+      `Erase all ${count} offloaded tab${count === 1 ? "" : "s"}? You can undo this archive change. Saved browser bookmark copies will remain.`,
     )
   )
     return;
@@ -468,7 +468,7 @@ async function clearAllArchives(): Promise<void> {
     openWindowIds.clear();
     groupOpenState.clear();
     await refresh(
-      `Erased ${response.deleted} hibernated tab${response.deleted === 1 ? "" : "s"}.`,
+      `Erased ${response.deleted} offloaded tab${response.deleted === 1 ? "" : "s"}.`,
     );
   } catch (error) {
     showStatus(errorMessage(error, "The archive could not be cleared."), true);
@@ -488,7 +488,7 @@ async function restoreEveryArchive(): Promise<void> {
     );
   if (
     !globalThis.confirm(
-      `Restore all ${snapshot.tabCount} hibernated tab${snapshot.tabCount === 1 ? "" : "s"} across ${windowCount} window${windowCount === 1 ? "" : "s"}? The archive entries will be consumed as they are restored.`,
+      `Restore all ${snapshot.tabCount} offloaded tab${snapshot.tabCount === 1 ? "" : "s"} across ${windowCount} window${windowCount === 1 ? "" : "s"}? The archive entries will be consumed as they are restored.`,
     )
   )
     return;
@@ -675,7 +675,7 @@ async function ungroupSelectedTabs(): Promise<void> {
   const tabs = selectedArchiveTabs();
   const folderId = tabs[0]?.folderId;
   if (folderId === undefined || tabs.some((tab) => tab.folderId !== folderId)) {
-    showStatus("Select grouped tabs from one hibernated window.", true);
+    showStatus("Select grouped tabs from one offloaded window.", true);
     return;
   }
   await runGroupAction(
@@ -895,8 +895,8 @@ async function exportArchiveJson(): Promise<void> {
     ) {
       throw new Error(response?.error ?? "The archive could not be exported.");
     }
-    downloadJson(response, "htws-archives");
-    showStatus("Hibernation archive exported.", false);
+    downloadJson(response, "tab-offloader-archives");
+    showStatus("Offloading archive exported.", false);
   } catch (error) {
     showStatus(errorMessage(error, "The archive export failed."), true);
   } finally {
@@ -965,8 +965,8 @@ function renderSnapshot(snapshot: ArchiveSnapshot): void {
   empty.hidden = filtered.snapshot.tabCount > 0;
   empty.textContent =
     snapshot.tabCount === 0
-      ? "Nothing is hibernated. Use the popup or tab-strip menu to save tabs for later."
-      : "No hibernated entries match this filter.";
+      ? "Nothing is offloaded. Use the popup or tab-strip menu to save tabs for later."
+      : "No offloaded entries match this filter.";
   filterResults.textContent =
     textFilter.value.trim() === ""
       ? `${filtered.totalEntries} ${filtered.totalEntries === 1 ? "entry" : "entries"}`
@@ -1682,7 +1682,7 @@ async function getArchives(): Promise<ArchiveSnapshot> {
   ) {
     throw new Error(
       (response as { error?: string } | undefined)?.error ??
-        "The hibernation archive could not be loaded.",
+        "The offloading archive could not be loaded.",
     );
   }
   return response as ArchiveSnapshot;

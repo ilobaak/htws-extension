@@ -1,6 +1,6 @@
 import "./popup.css";
 import "../shared/archive-manager.css";
-import type { ArchiveSnapshot } from "../background/hibernate-archive";
+import type { ArchiveSnapshot } from "../background/offload-archive";
 import {
   renderArchiveManager,
   type ArchiveManagerActions,
@@ -9,7 +9,7 @@ import { downloadJson, readJsonFile } from "../shared/json-file";
 import type { ExtensionStatus } from "../shared/messages";
 import { PRODUCT_NAME } from "../shared/product";
 import { confirmArchiveDeletion } from "../shared/archive-delete-confirmation";
-import { acknowledgeHibernationBadge } from "../shared/hibernation-badge-client";
+import { acknowledgeOffloadingBadge } from "../shared/offloading-badge-client";
 
 const el = {
   action: get<HTMLParagraphElement>("action-note"),
@@ -22,13 +22,13 @@ const el = {
   currentTitle: get<HTMLElement>("current-tab-title"),
   currentUrl: get<HTMLElement>("current-tab-url"),
   currentGroupName: get<HTMLElement>("current-group-name"),
-  hibernate: get<HTMLButtonElement>("hibernate-current"),
-  groupSection: get<HTMLElement>("hibernate-group-section"),
-  hibernateGroup: get<HTMLButtonElement>("hibernate-group"),
-  hibernatedCount: get<HTMLSpanElement>("hibernated-count"),
+  offload: get<HTMLButtonElement>("offload-current"),
+  groupSection: get<HTMLElement>("offload-group-section"),
+  offloadGroup: get<HTMLButtonElement>("offload-group"),
+  offloadedCount: get<HTMLSpanElement>("offloaded-count"),
   exportArchives: get<HTMLButtonElement>("export-archives"),
-  hibernateWindow: get<HTMLButtonElement>("hibernate-window"),
-  hibernateSession: get<HTMLButtonElement>("hibernate-session"),
+  offloadWindow: get<HTMLButtonElement>("offload-window"),
+  offloadsession: get<HTMLButtonElement>("offload-session"),
   ignoreGroupProtection: get<HTMLInputElement>("ignore-group-protection"),
   ignoreSessionProtection: get<HTMLInputElement>("ignore-session-protection"),
   ignoreWindowProtection: get<HTMLInputElement>("ignore-window-protection"),
@@ -36,8 +36,8 @@ const el = {
   meterOpen: get<HTMLSpanElement>("meter-open"),
   openActivity: get<HTMLButtonElement>("open-activity"),
   openCount: get<HTMLElement>("open-count"),
-  openHibernated: get<HTMLButtonElement>("open-hibernated"),
-  openHibernatedFooter: get<HTMLButtonElement>("open-hibernated-footer"),
+  openOffloaded: get<HTMLButtonElement>("open-offloaded"),
+  openOffloadedFooter: get<HTMLButtonElement>("open-offloaded-footer"),
   openOptions: get<HTMLButtonElement>("open-options"),
   protection: get<HTMLParagraphElement>("protection-line"),
   protect: get<HTMLInputElement>("protect-site"),
@@ -59,18 +59,18 @@ el.openOptions.addEventListener(
   () => void chrome.runtime.openOptionsPage(),
 );
 el.openActivity.addEventListener("click", () => void openPage("activity.html"));
-el.openHibernated.addEventListener(
+el.openOffloaded.addEventListener(
   "click",
-  () => void openPage("hibernated.html"),
+  () => void openPage("offloaded.html"),
 );
-el.openHibernatedFooter.addEventListener(
+el.openOffloadedFooter.addEventListener(
   "click",
-  () => void openPage("hibernated.html"),
+  () => void openPage("offloaded.html"),
 );
-el.hibernate.addEventListener("click", () => void hibernateTab());
-el.hibernateGroup.addEventListener("click", () => void hibernateGroup());
-el.hibernateWindow.addEventListener("click", () => void hibernateWindow());
-el.hibernateSession.addEventListener("click", () => void hibernateSession());
+el.offload.addEventListener("click", () => void offloadTab());
+el.offloadGroup.addEventListener("click", () => void offloadGroup());
+el.offloadWindow.addEventListener("click", () => void offloadWindow());
+el.offloadsession.addEventListener("click", () => void offloadsession());
 el.exportArchives.addEventListener("click", () => void exportArchiveJson());
 el.importArchives.addEventListener("click", () => el.archiveImportFile.click());
 el.archiveImportFile.addEventListener("change", () => void importArchiveJson());
@@ -79,7 +79,7 @@ el.activityProtection.addEventListener(
   "change",
   () => void toggleActivityProtection(),
 );
-void acknowledgeHibernationBadge();
+void acknowledgeOffloadingBadge();
 void initialize();
 
 async function initialize(): Promise<void> {
@@ -105,10 +105,10 @@ async function initialize(): Promise<void> {
   if (currentTab?.id === undefined) {
     setCurrentTabTitle("No active tab found");
     setCurrentTabUrl("No URL available");
-    el.hibernate.disabled = true;
-    el.hibernateGroup.disabled = true;
-    el.hibernateWindow.disabled = true;
-    el.hibernateSession.disabled = true;
+    el.offload.disabled = true;
+    el.offloadGroup.disabled = true;
+    el.offloadWindow.disabled = true;
+    el.offloadsession.disabled = true;
     return;
   }
   renderCurrentSelection();
@@ -124,14 +124,11 @@ async function initialize(): Promise<void> {
   } catch (error) {
     el.protection.textContent = "Protection status unavailable";
     showAction(
-      errorMessage(
-        error,
-        "The tab can still be checked when you hibernate it.",
-      ),
+      errorMessage(error, "The tab can still be checked when you offload it."),
     );
-    el.hibernate.disabled = false;
-    el.hibernateWindow.disabled = false;
-    el.hibernateSession.disabled = false;
+    el.offload.disabled = false;
+    el.offloadWindow.disabled = false;
+    el.offloadsession.disabled = false;
   }
 }
 
@@ -145,7 +142,7 @@ async function renderCurrentGroup(
   try {
     const group = await chrome.tabGroups.get(currentGroupId);
     el.currentGroupName.textContent = `"${group.title?.trim() || "Unnamed group"}"`;
-    el.hibernateGroup.disabled = false;
+    el.offloadGroup.disabled = false;
   } catch {
     currentGroupId = chrome.tabGroups.TAB_GROUP_ID_NONE;
     el.groupSection.hidden = true;
@@ -169,7 +166,7 @@ async function getArchives(): Promise<ArchiveSnapshot> {
   ) {
     throw new Error(
       (response as { error?: string } | undefined)?.error ??
-        "The hibernation archive could not be loaded.",
+        "The offloading archive could not be loaded.",
     );
   }
   return response as ArchiveSnapshot;
@@ -207,8 +204,8 @@ async function exportArchiveJson(): Promise<void> {
     ) {
       throw new Error(response?.error ?? "The archive could not be exported.");
     }
-    downloadJson(response, "htws-archives");
-    showAction("Hibernation archive exported.");
+    downloadJson(response, "tab-offloader-archives");
+    showAction("Offloading archive exported.");
   } catch (error) {
     showAction(errorMessage(error, "The archive export failed."));
   } finally {
@@ -258,14 +255,14 @@ function setArchiveTransferBusy(busy: boolean): void {
   el.importArchives.disabled = archiveTransferBusy;
 }
 
-async function hibernateTab(): Promise<void> {
+async function offloadTab(): Promise<void> {
   if (currentTab?.id === undefined) return;
   const tabIds = selectedTabs.flatMap((tab) =>
     tab.id === undefined ? [] : [tab.id],
   );
   const multiple = tabIds.length > 1;
-  el.hibernate.disabled = true;
-  el.hibernate.textContent = multiple ? "Hibernating tabs…" : "Hibernating…";
+  el.offload.disabled = true;
+  el.offload.textContent = multiple ? "Offloading tabs…" : "Offloading…";
   showAction(
     multiple
       ? "Saving the selected tabs before closing them…"
@@ -274,71 +271,71 @@ async function hibernateTab(): Promise<void> {
   try {
     const response = (await chrome.runtime.sendMessage(
       multiple
-        ? { tabIds, type: "HIBERNATE_TABS" }
-        : { tabId: currentTab.id, type: "HIBERNATE_TAB" },
+        ? { tabIds, type: "OFFLOAD_TABS" }
+        : { tabId: currentTab.id, type: "OFFLOAD_TAB" },
     )) as { archived?: number; error?: string } | undefined;
     if (response?.archived !== undefined) return;
     throw new Error(
       response?.error ??
         (multiple
-          ? "The selected tabs could not be hibernated."
-          : "This tab could not be hibernated."),
+          ? "The selected tabs could not be offloaded."
+          : "This tab could not be offloaded."),
     );
   } catch (error) {
-    el.hibernate.disabled = false;
-    el.hibernate.textContent = multiple ? "Hibernate tabs" : "Hibernate tab";
+    el.offload.disabled = false;
+    el.offload.textContent = multiple ? "Offload tabs" : "Offload tab";
     showAction(
       errorMessage(
         error,
         multiple
-          ? "The selected tabs could not be hibernated."
-          : "This tab could not be hibernated.",
+          ? "The selected tabs could not be offloaded."
+          : "This tab could not be offloaded.",
       ),
     );
   }
 }
 
-async function hibernateGroup(): Promise<void> {
+async function offloadGroup(): Promise<void> {
   if (currentGroupId === chrome.tabGroups.TAB_GROUP_ID_NONE) return;
-  el.hibernateGroup.disabled = true;
-  el.hibernateGroup.textContent = "Hibernating…";
+  el.offloadGroup.disabled = true;
+  el.offloadGroup.textContent = "Offloading…";
   showAction("Saving the complete group before closing it…");
   try {
     const response = (await chrome.runtime.sendMessage({
       groupId: currentGroupId,
       ignoreProtection: el.ignoreGroupProtection.checked,
-      type: "HIBERNATE_GROUP",
+      type: "OFFLOAD_GROUP",
     })) as
       { archived?: number; error?: string; skipped?: unknown[] } | undefined;
     if (response?.archived === undefined) {
-      throw new Error(response?.error ?? "This group could not be hibernated.");
+      throw new Error(response?.error ?? "This group could not be offloaded.");
     }
     if (response.archived === 0) {
-      el.hibernateGroup.disabled = false;
-      el.hibernateGroup.textContent = "Hibernate group";
+      el.offloadGroup.disabled = false;
+      el.offloadGroup.textContent = "Offload group";
       showAction(
-        "The group stayed open because at least one tab is protected. Select Ignore protection to hibernate it anyway.",
+        "The group stayed open because at least one tab is protected. Select Ignore protection to offload it anyway.",
       );
       return;
     }
-    showAction(`${response.archived} group tabs hibernated.`);
+    showAction(`${response.archived} group tabs offloaded.`);
   } catch (error) {
-    el.hibernateGroup.disabled = false;
-    el.hibernateGroup.textContent = "Hibernate group";
-    showAction(errorMessage(error, "This group could not be hibernated."));
+    el.offloadGroup.disabled = false;
+    el.offloadGroup.textContent = "Offload group";
+    showAction(errorMessage(error, "This group could not be offloaded."));
   }
 }
 
-async function hibernateWindow(): Promise<void> {
+async function offloadWindow(): Promise<void> {
   if (currentTab?.windowId === undefined) return;
-  el.hibernateWindow.disabled = true;
-  el.hibernateWindow.textContent = "Hibernating…";
+  el.offloadWindow.disabled = true;
+  el.offloadWindow.textContent = "Offloading…";
   showAction("Saving safe tabs before closing them…");
   try {
     const response = (await chrome.runtime.sendMessage({
       ignoreProtection: el.ignoreWindowProtection.checked,
       name: el.windowName.value,
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: currentTab.windowId,
     })) as
       | {
@@ -349,34 +346,32 @@ async function hibernateWindow(): Promise<void> {
         }
       | undefined;
     if (response?.archived === undefined) {
-      throw new Error(
-        response?.error ?? "This window could not be hibernated.",
-      );
+      throw new Error(response?.error ?? "This window could not be offloaded.");
     }
-    el.hibernateWindow.disabled = false;
-    el.hibernateWindow.textContent = "Hibernate this window";
+    el.offloadWindow.disabled = false;
+    el.offloadWindow.textContent = "Offload this window";
     await initialize();
     showAction(
       response.skipped?.length
-        ? `${response.archived} hibernated. ${response.detail ?? `${response.skipped.length} tab(s) left open.`}`
-        : `${response.archived} tab${response.archived === 1 ? "" : "s"} hibernated.`,
+        ? `${response.archived} offloaded. ${response.detail ?? `${response.skipped.length} tab(s) left open.`}`
+        : `${response.archived} tab${response.archived === 1 ? "" : "s"} offloaded.`,
     );
   } catch (error) {
-    el.hibernateWindow.disabled = false;
-    el.hibernateWindow.textContent = "Hibernate this window";
-    showAction(errorMessage(error, "This window could not be hibernated."));
+    el.offloadWindow.disabled = false;
+    el.offloadWindow.textContent = "Offload this window";
+    showAction(errorMessage(error, "This window could not be offloaded."));
   }
 }
 
-async function hibernateSession(): Promise<void> {
-  el.hibernateSession.disabled = true;
-  el.hibernateSession.textContent = "Hibernating…";
+async function offloadsession(): Promise<void> {
+  el.offloadsession.disabled = true;
+  el.offloadsession.textContent = "Offloading…";
   showAction("Saving the session locally…");
   try {
     const response = (await chrome.runtime.sendMessage({
       ignoreProtection: el.ignoreSessionProtection.checked,
       name: el.sessionName.value,
-      type: "HIBERNATE_SESSION",
+      type: "OFFLOAD_SESSION",
     })) as
       | {
           archived?: number;
@@ -388,28 +383,28 @@ async function hibernateSession(): Promise<void> {
       | undefined;
     if (response?.archived === undefined) {
       throw new Error(
-        response?.error ?? "This session could not be hibernated.",
+        response?.error ?? "This session could not be offloaded.",
       );
     }
-    el.hibernateSession.disabled = false;
-    el.hibernateSession.textContent = "Hibernate session";
+    el.offloadsession.disabled = false;
+    el.offloadsession.textContent = "Offload session";
     await initialize();
     showAction(
       response.skipped?.length
-        ? `${response.archived} hibernated across ${response.windows} window(s). ${response.detail ?? `${response.skipped.length} tab(s) left open.`}`
-        : `${response.archived} tabs hibernated across ${response.windows} window(s).`,
+        ? `${response.archived} offloaded across ${response.windows} window(s). ${response.detail ?? `${response.skipped.length} tab(s) left open.`}`
+        : `${response.archived} tabs offloaded across ${response.windows} window(s).`,
     );
   } catch (error) {
-    el.hibernateSession.disabled = false;
-    el.hibernateSession.textContent = "Hibernate session";
-    showAction(errorMessage(error, "This session could not be hibernated."));
+    el.offloadsession.disabled = false;
+    el.offloadsession.textContent = "Offload session";
+    showAction(errorMessage(error, "This session could not be offloaded."));
   }
 }
 
-function renderTabMeter(openCount: number, hibernatedCount: number): void {
-  const total = openCount + hibernatedCount;
+function renderTabMeter(openCount: number, offloadedCount: number): void {
+  const total = openCount + offloadedCount;
   el.openCount.textContent = String(openCount);
-  el.hibernatedCount.textContent = `${hibernatedCount} hibernated`;
+  el.offloadedCount.textContent = `${offloadedCount} offloaded`;
   el.meterOpen.style.width = `${total === 0 ? 0 : (openCount / total) * 100}%`;
 }
 
@@ -428,10 +423,10 @@ function renderArchiveError(error: unknown, openCount: number): void {
   el.archiveEmpty.hidden = false;
   el.archiveEmpty.textContent = errorMessage(
     error,
-    "The hibernation archive could not be loaded.",
+    "The offloading archive could not be loaded.",
   );
   el.openCount.textContent = String(openCount);
-  el.hibernatedCount.textContent = "Unavailable";
+  el.offloadedCount.textContent = "Unavailable";
   el.meterOpen.style.width = "100%";
 }
 
@@ -446,7 +441,7 @@ const archiveActions: ArchiveManagerActions = {
     showAction(
       result.bookmarked
         ? `${result.changed} session bookmarks saved.`
-        : "Saved session bookmarks removed; hibernation entry remains.",
+        : "Saved session bookmarks removed; offloading entry remains.",
     );
   },
   async toggleBookmarkTab(bookmarkId) {
@@ -458,7 +453,7 @@ const archiveActions: ArchiveManagerActions = {
     showAction(
       result.bookmarked
         ? "Bookmark saved."
-        : "Saved bookmark removed; hibernation entry remains.",
+        : "Saved bookmark removed; offloading entry remains.",
     );
   },
   async toggleBookmarkWindow(folderId) {
@@ -470,7 +465,7 @@ const archiveActions: ArchiveManagerActions = {
     showAction(
       result.bookmarked
         ? `${result.changed} bookmark${result.changed === 1 ? "" : "s"} saved.`
-        : "Saved window bookmarks removed; hibernation entry remains.",
+        : "Saved window bookmarks removed; offloading entry remains.",
     );
   },
   async deleteTab(bookmarkId) {
@@ -479,7 +474,7 @@ const archiveActions: ArchiveManagerActions = {
       "deleted",
     );
     await refreshArchives();
-    showAction("Hibernated tab erased.");
+    showAction("Offloaded tab erased.");
   },
   async deleteSession(sessionId) {
     await requireWorkerCount(
@@ -487,7 +482,7 @@ const archiveActions: ArchiveManagerActions = {
       "deleted",
     );
     await refreshArchives();
-    showAction("Hibernated session erased.");
+    showAction("Offloaded session erased.");
   },
   async deleteWindow(folderId) {
     await requireWorkerCount(
@@ -495,7 +490,7 @@ const archiveActions: ArchiveManagerActions = {
       "deleted",
     );
     await refreshArchives();
-    showAction("Hibernated window erased.");
+    showAction("Offloaded window erased.");
   },
   async renameTab(bookmarkId, name) {
     const response = (await chrome.runtime.sendMessage({
@@ -605,23 +600,23 @@ function renderStatus(status: ExtensionStatus): void {
   el.protectLabel.textContent =
     siteMode === "broader"
       ? "Manage site exclusion"
-      : "Never hibernate this site";
+      : "Never offload this site";
   el.protectRow.title =
     siteMode === "broader"
-      ? "Open Settings to manage this site's never-hibernate rule"
-      : "Prevents this site from being hibernated";
+      ? "Open Settings to manage this site's never-offload rule"
+      : "Prevents this site from being offloaded";
   el.activityProtection.checked = status.hostAccess !== "none";
   el.activityProtection.disabled = status.hostAccess === "all";
   el.activityProtectionRow.title =
     status.hostAccess === "all"
       ? "Enabled for all sites in Settings. Tabs stay open while media is playing, a stream or Picture-in-Picture is active, or a form has unsaved changes."
-      : "Prevents hibernation on this site while audio or video is playing, a stream or Picture-in-Picture is active, or a form has unsaved changes. Requires site access.";
-  el.hibernate.disabled = false;
+      : "Prevents offloading on this site while audio or video is playing, a stream or Picture-in-Picture is active, or a form has unsaved changes. Requires site access.";
+  el.offload.disabled = false;
   if (selectedTabs.length === 1 && reason === "incognito-kept-open") {
-    el.hibernate.disabled = true;
+    el.offload.disabled = true;
   }
-  el.hibernateWindow.disabled = false;
-  el.hibernateSession.disabled = false;
+  el.offloadWindow.disabled = false;
+  el.offloadsession.disabled = false;
 }
 
 function renderCurrentSelection(): void {
@@ -630,10 +625,10 @@ function renderCurrentSelection(): void {
   el.currentUrl.hidden = multiple;
   el.protectRow.hidden = multiple;
   el.activityProtectionRow.hidden = multiple;
-  el.hibernate.textContent = multiple ? "Hibernate tabs" : "Hibernate tab";
-  el.hibernate.title = multiple
-    ? "Hibernate the selected tabs that are not protected"
-    : "Hibernate the current tab when it is not protected";
+  el.offload.textContent = multiple ? "Offload tabs" : "Offload tab";
+  el.offload.title = multiple
+    ? "Offload the selected tabs that are not protected"
+    : "Offload the current tab when it is not protected";
   if (!multiple) {
     setCurrentTabTitle(currentTab?.title ?? "Untitled tab");
     setCurrentTabUrl(

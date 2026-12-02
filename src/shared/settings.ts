@@ -1,18 +1,18 @@
 export type ActivityRetentionDays = number;
-export type AutoHibernateMinutes = number | null;
-export type AutoHibernateGroupedTabs = "individually" | "together";
-export type AutoHibernateUnit = "minutes" | "hours" | "days";
+export type AutoOffloadMinutes = number | null;
+export type AutoOffloadGroupedTabs = "individually" | "together";
+export type AutoOffloadUnit = "minutes" | "hours" | "days";
 export type TabBehavior = "archive" | "close-and-log" | "keep-open";
 export type InternalPageBehavior = TabBehavior;
 export type IncognitoBehavior = TabBehavior;
 
 export interface Settings {
   activityRetentionDays: ActivityRetentionDays;
-  autoHibernateGroupedTabs: AutoHibernateGroupedTabs;
-  autoHibernateIncludeIncognito: boolean;
-  autoHibernateIncludeInternalPages: boolean;
-  autoHibernateMinutes: AutoHibernateMinutes;
-  autoHibernateUnit: AutoHibernateUnit;
+  autoOffloadGroupedTabs: AutoOffloadGroupedTabs;
+  autoOffloadIncludeIncognito: boolean;
+  autoOffloadIncludeInternalPages: boolean;
+  autoOffloadMinutes: AutoOffloadMinutes;
+  autoOffloadUnit: AutoOffloadUnit;
   confirmSelectedDeletion: boolean;
   incognitoBehavior: IncognitoBehavior;
   internalPageBehavior: InternalPageBehavior;
@@ -25,11 +25,11 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   activityRetentionDays: 90,
-  autoHibernateGroupedTabs: "together",
-  autoHibernateIncludeIncognito: false,
-  autoHibernateIncludeInternalPages: false,
-  autoHibernateMinutes: 60,
-  autoHibernateUnit: "minutes",
+  autoOffloadGroupedTabs: "together",
+  autoOffloadIncludeIncognito: false,
+  autoOffloadIncludeInternalPages: false,
+  autoOffloadMinutes: 60,
+  autoOffloadUnit: "minutes",
   confirmSelectedDeletion: true,
   incognitoBehavior: "keep-open",
   internalPageBehavior: "archive",
@@ -50,39 +50,71 @@ export async function loadSettings(): Promise<Settings> {
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
-  await chrome.storage.sync.set({ [SETTINGS_KEY]: sanitizeSettings(settings) });
+  const {
+    autoOffloadGroupedTabs,
+    autoOffloadIncludeIncognito,
+    autoOffloadIncludeInternalPages,
+    autoOffloadMinutes,
+    autoOffloadUnit,
+    ...shared
+  } = sanitizeSettings(settings);
+  // Keep synchronized settings readable by older installations.
+  await chrome.storage.sync.set({
+    [SETTINGS_KEY]: {
+      ...shared,
+      autoHibernateGroupedTabs: autoOffloadGroupedTabs,
+      autoHibernateIncludeIncognito: autoOffloadIncludeIncognito,
+      autoHibernateIncludeInternalPages: autoOffloadIncludeInternalPages,
+      autoHibernateMinutes: autoOffloadMinutes,
+      autoHibernateUnit: autoOffloadUnit,
+    },
+  });
 }
 
 export function sanitizeSettings(value: unknown): Settings {
-  const candidate =
+  const raw =
     typeof value === "object" && value !== null
-      ? (value as Partial<Settings>)
+      ? (value as Record<string, unknown>)
       : {};
+  const candidate = {
+    ...raw,
+    autoOffloadGroupedTabs:
+      raw.autoOffloadGroupedTabs ?? raw.autoHibernateGroupedTabs,
+    autoOffloadIncludeIncognito:
+      raw.autoOffloadIncludeIncognito ?? raw.autoHibernateIncludeIncognito,
+    autoOffloadIncludeInternalPages:
+      raw.autoOffloadIncludeInternalPages ??
+      raw.autoHibernateIncludeInternalPages,
+    autoOffloadMinutes: Object.hasOwn(raw, "autoOffloadMinutes")
+      ? raw.autoOffloadMinutes
+      : raw.autoHibernateMinutes,
+    autoOffloadUnit: raw.autoOffloadUnit ?? raw.autoHibernateUnit,
+  } as Partial<Settings>;
   return {
     activityRetentionDays: retentionOrDefault(
       candidate.activityRetentionDays,
       DEFAULT_SETTINGS.activityRetentionDays,
     ),
-    autoHibernateGroupedTabs:
-      candidate.autoHibernateGroupedTabs === "individually" ||
-      candidate.autoHibernateGroupedTabs === "together"
-        ? candidate.autoHibernateGroupedTabs
-        : DEFAULT_SETTINGS.autoHibernateGroupedTabs,
-    autoHibernateIncludeIncognito: booleanOrDefault(
-      candidate.autoHibernateIncludeIncognito,
-      DEFAULT_SETTINGS.autoHibernateIncludeIncognito,
+    autoOffloadGroupedTabs:
+      candidate.autoOffloadGroupedTabs === "individually" ||
+      candidate.autoOffloadGroupedTabs === "together"
+        ? candidate.autoOffloadGroupedTabs
+        : DEFAULT_SETTINGS.autoOffloadGroupedTabs,
+    autoOffloadIncludeIncognito: booleanOrDefault(
+      candidate.autoOffloadIncludeIncognito,
+      DEFAULT_SETTINGS.autoOffloadIncludeIncognito,
     ),
-    autoHibernateIncludeInternalPages: booleanOrDefault(
-      candidate.autoHibernateIncludeInternalPages,
-      DEFAULT_SETTINGS.autoHibernateIncludeInternalPages,
+    autoOffloadIncludeInternalPages: booleanOrDefault(
+      candidate.autoOffloadIncludeInternalPages,
+      DEFAULT_SETTINGS.autoOffloadIncludeInternalPages,
     ),
-    autoHibernateMinutes: autoHibernateMinutesOrDefault(
-      candidate.autoHibernateMinutes,
-      DEFAULT_SETTINGS.autoHibernateMinutes,
+    autoOffloadMinutes: autoOffloadMinutesOrDefault(
+      candidate.autoOffloadMinutes,
+      DEFAULT_SETTINGS.autoOffloadMinutes,
     ),
-    autoHibernateUnit: autoHibernateUnitOrDefault(
-      candidate.autoHibernateUnit,
-      DEFAULT_SETTINGS.autoHibernateUnit,
+    autoOffloadUnit: autoOffloadUnitOrDefault(
+      candidate.autoOffloadUnit,
+      DEFAULT_SETTINGS.autoOffloadUnit,
     ),
     confirmSelectedDeletion: booleanOrDefault(
       candidate.confirmSelectedDeletion,
@@ -116,25 +148,25 @@ export function sanitizeSettings(value: unknown): Settings {
   };
 }
 
-function autoHibernateMinutesOrDefault(
+function autoOffloadMinutesOrDefault(
   value: unknown,
-  fallback: AutoHibernateMinutes,
-): AutoHibernateMinutes {
-  return isAutoHibernateMinutes(value) ? value : fallback;
+  fallback: AutoOffloadMinutes,
+): AutoOffloadMinutes {
+  return isAutoOffloadMinutes(value) ? value : fallback;
 }
 
-function autoHibernateUnitOrDefault(
+function autoOffloadUnitOrDefault(
   value: unknown,
-  fallback: AutoHibernateUnit,
-): AutoHibernateUnit {
+  fallback: AutoOffloadUnit,
+): AutoOffloadUnit {
   return value === "minutes" || value === "hours" || value === "days"
     ? value
     : fallback;
 }
 
-export function isAutoHibernateMinutes(
+export function isAutoOffloadMinutes(
   value: unknown,
-): value is AutoHibernateMinutes {
+): value is AutoOffloadMinutes {
   return (
     value === null ||
     (typeof value === "number" &&

@@ -2,19 +2,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ensureTabContextMenu,
-  HIBERNATE_GROUP_MENU_ID,
-  HIBERNATE_SELECTED_TABS_MENU_ID,
-  HIBERNATE_SESSION_MENU_ID,
-  HIBERNATE_TAB_MENU_ID,
-  HIBERNATE_WINDOW_MENU_ID,
-  NEVER_HIBERNATE_SITE_MENU_ID,
+  OFFLOAD_GROUP_MENU_ID,
+  OFFLOAD_SELECTED_TABS_MENU_ID,
+  OFFLOAD_SESSION_MENU_ID,
+  OFFLOAD_TAB_MENU_ID,
+  OFFLOAD_WINDOW_MENU_ID,
+  NEVER_OFFLOAD_SITE_MENU_ID,
   updateSelectedTabsContextMenu,
 } from "../src/background/tab-context-menu";
 
 describe("tab context menus", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("registers tab, window, and session hibernation actions", async () => {
+  it("registers tab, window, and session offloading actions", async () => {
     const create = vi.fn((_: unknown, callback: () => void) => callback());
     const removeAll = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("chrome", {
@@ -28,35 +28,35 @@ describe("tab context menus", () => {
     await ensureTabContextMenu();
 
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Hibernate this tab" }),
+      expect.objectContaining({ title: "Offload this tab" }),
       expect.any(Function),
     );
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: "Hibernate selected tabs",
+        title: "Offload selected tabs",
         visible: false,
       }),
       expect.any(Function),
     );
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: "Hibernate this group",
+        title: "Offload this group",
         visible: false,
       }),
       expect.any(Function),
     );
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Hibernate this window" }),
+      expect.objectContaining({ title: "Offload this window" }),
       expect.any(Function),
     );
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Hibernate this session" }),
+      expect.objectContaining({ title: "Offload this session" }),
       expect.any(Function),
     );
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         contexts: ["page", "tab"],
-        title: "Never hibernate this site",
+        title: "Never offload this site",
       }),
       expect.any(Function),
     );
@@ -66,12 +66,12 @@ describe("tab context menus", () => {
       ([item]) => (item as chrome.contextMenus.CreateProperties).id,
     );
     expect([
-      HIBERNATE_TAB_MENU_ID,
-      HIBERNATE_SELECTED_TABS_MENU_ID,
-      HIBERNATE_GROUP_MENU_ID,
-      HIBERNATE_WINDOW_MENU_ID,
-      HIBERNATE_SESSION_MENU_ID,
-      NEVER_HIBERNATE_SITE_MENU_ID,
+      OFFLOAD_TAB_MENU_ID,
+      OFFLOAD_SELECTED_TABS_MENU_ID,
+      OFFLOAD_GROUP_MENU_ID,
+      OFFLOAD_WINDOW_MENU_ID,
+      OFFLOAD_SESSION_MENU_ID,
+      NEVER_OFFLOAD_SITE_MENU_ID,
     ]).toEqual(expect.arrayContaining(createdIds));
   });
 
@@ -88,18 +88,18 @@ describe("tab context menus", () => {
 
     expect(update).toHaveBeenCalledTimes(4);
     expect(update).toHaveBeenCalledWith(
-      HIBERNATE_TAB_MENU_ID,
+      OFFLOAD_TAB_MENU_ID,
       { visible: false },
       expect.any(Function),
     );
     expect(update).toHaveBeenCalledWith(
-      HIBERNATE_SELECTED_TABS_MENU_ID,
+      OFFLOAD_SELECTED_TABS_MENU_ID,
       { visible: true },
       expect.any(Function),
     );
     expect(update).toHaveBeenCalledWith(
-      NEVER_HIBERNATE_SITE_MENU_ID,
-      { title: "Never hibernate these sites" },
+      NEVER_OFFLOAD_SITE_MENU_ID,
+      { title: "Never offload these sites" },
       expect.any(Function),
     );
   });
@@ -116,7 +116,7 @@ describe("tab context menus", () => {
     await updateSelectedTabsContextMenu(1, true);
 
     expect(update).toHaveBeenCalledWith(
-      HIBERNATE_GROUP_MENU_ID,
+      OFFLOAD_GROUP_MENU_ID,
       { visible: true },
       expect.any(Function),
     );
@@ -134,18 +134,18 @@ describe("tab context menus", () => {
     await updateSelectedTabsContextMenu(1);
 
     expect(update).toHaveBeenCalledWith(
-      HIBERNATE_TAB_MENU_ID,
+      OFFLOAD_TAB_MENU_ID,
       { visible: true },
       expect.any(Function),
     );
     expect(update).toHaveBeenCalledWith(
-      HIBERNATE_SELECTED_TABS_MENU_ID,
+      OFFLOAD_SELECTED_TABS_MENU_ID,
       { visible: false },
       expect.any(Function),
     );
     expect(update).toHaveBeenCalledWith(
-      NEVER_HIBERNATE_SITE_MENU_ID,
-      { title: "Never hibernate this site" },
+      NEVER_OFFLOAD_SITE_MENU_ID,
+      { title: "Never offload this site" },
       expect.any(Function),
     );
   });

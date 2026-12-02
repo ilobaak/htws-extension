@@ -1,15 +1,15 @@
-# Hibernate Tabs, Windows, and Sessions Archive Format
+# Tab Offloader - RAM Saving Tab Manager Archive Format
 
-Hibernate Tabs, Windows, and Sessions exports hibernated tabs, windows, and
+Tab Offloader - RAM Saving Tab Manager exports offloaded tabs, windows, and
 sessions as a portable JSON document. The current interchange format is
 version 2.
 
 ## Compatibility Policy
 
 - New exports use the latest format version.
-- Imports support only the current HTWS product identity and format version 2.
-  Files produced under the deprecated product identity or older format versions
-  are intentionally rejected.
+- Imports support format version 2 under the Tab Offloader name and under the
+  name used by earlier releases. Files produced under the deprecated product
+  identity or older format versions are intentionally rejected.
 - Readers must ignore unknown object fields within a supported version. This
   permits additive metadata in future extension releases.
 - Readers must reject an unknown `formatVersion` instead of guessing. The file
@@ -27,10 +27,10 @@ The document root identifies the product and format:
 ```json
 {
   "kind": "htws-archive",
-  "product": "Hibernate Tabs, Windows, and Sessions",
+  "product": "Tab Offloader - RAM Saving Tab Manager",
   "formatVersion": 2,
   "exportedAt": "2026-11-11T20:00:00.000Z",
-  "description": "Portable Hibernate Tabs, Windows, and Sessions archive...",
+  "description": "Portable Tab Offloader - RAM Saving Tab Manager archive...",
   "formatNotes": {},
   "archive": {
     "summary": { "sessions": 1, "windows": 1, "tabs": 2 },
@@ -65,9 +65,9 @@ arrays. A private window has `private: true`, and every contained tab also has
 A top-level window-shaped entry may include `kind: "group"`. Its tabs belong to
 one preserved browser tab group, and their shared `group` metadata carries the
 group name, color, collapsed state, membership, and order. Import retains that
-entry as a first-class group on the Hibernated page. The field is additive
-within format version 2, so readers following the compatibility policy may treat
-it as an ordinary window while still preserving the nested group data.
+entry as a first-class group on the Offloaded page. The field is additive within
+format version 2, so readers following the compatibility policy may treat it as
+an ordinary window while still preserving the nested group data.
 
 ## Reconstruction algorithm
 

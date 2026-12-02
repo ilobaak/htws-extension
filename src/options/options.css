@@ -1,6 +1,6 @@
 :root {
-  color: #14212b;
-  background: #edf3f6;
+  color: #211d5a;
+  background: #faf7f0;
   font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
   font-synthesis: none;
 }
@@ -12,7 +12,7 @@
 body {
   min-height: 100vh;
   margin: 0;
-  background: linear-gradient(90deg, #2c6eaa 0 8px, transparent 8px), #edf3f6;
+  background: linear-gradient(90deg, #ea6c13 0 8px, transparent 8px), #faf7f0;
 }
 
 button,
@@ -173,7 +173,7 @@ input[type="number"] {
   border: 1px solid #8ca0ab;
   border-radius: 4px;
   background: #fff;
-  color: #14212b;
+  color: #211d5a;
 }
 
 input[type="text"],
@@ -183,7 +183,7 @@ select {
   border: 1px solid #8ca0ab;
   border-radius: 4px;
   background: #fff;
-  color: #14212b;
+  color: #211d5a;
 }
 
 fieldset {
@@ -219,14 +219,14 @@ legend {
   padding: 17px 24px;
 }
 
-.auto-hibernate-section {
+.auto-offload-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(330px, 0.7fr);
   gap: 36px;
   padding: 24px;
 }
 
-.auto-hibernate-copy p {
+.auto-offload-copy p {
   max-width: 680px;
   margin: 7px 0 0;
   color: #526874;
@@ -234,7 +234,7 @@ legend {
   line-height: 1.45;
 }
 
-.auto-hibernate-group-setting {
+.auto-offload-group-setting {
   display: grid;
   gap: 7px;
   margin-top: 22px;
@@ -243,25 +243,25 @@ legend {
   font-weight: 700;
 }
 
-.auto-hibernate-group-setting select {
+.auto-offload-group-setting select {
   width: 100%;
 }
 
-.auto-hibernate-group-setting small,
-.auto-hibernate-custom-control small {
+.auto-offload-group-setting small,
+.auto-offload-custom-control small {
   color: #5a6a75;
   font-size: 0.88rem;
   font-weight: 500;
   line-height: 1.4;
 }
 
-.auto-hibernate-controls {
+.auto-offload-controls {
   display: grid;
   gap: 14px;
 }
 
-.auto-hibernate-schedule,
-.auto-hibernate-custom-control {
+.auto-offload-schedule,
+.auto-offload-custom-control {
   display: grid;
   gap: 7px;
   color: #405864;
@@ -269,42 +269,42 @@ legend {
   font-weight: 700;
 }
 
-.auto-hibernate-schedule small {
+.auto-offload-schedule small {
   color: #5a6a75;
   font-size: 0.88rem;
   font-weight: 500;
   line-height: 1.4;
 }
 
-.auto-hibernate-custom-control[hidden] {
+.auto-offload-custom-control[hidden] {
   display: none;
 }
 
-.auto-hibernate-custom-control > div {
+.auto-offload-custom-control > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 130px;
   gap: 8px;
 }
 
-.auto-hibernate-custom-control input {
+.auto-offload-custom-control input {
   width: 100%;
 }
 
-.auto-hibernate-scope {
+.auto-offload-scope {
   display: grid;
   gap: 8px;
   padding-top: 14px;
   border-top: 1px solid #c5d1d7;
 }
 
-.auto-hibernate-scope > p {
+.auto-offload-scope > p {
   margin: 0;
   color: #405864;
   font-size: 0.95rem;
   font-weight: 750;
 }
 
-.auto-hibernate-scope > label {
+.auto-offload-scope > label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -313,7 +313,7 @@ legend {
   cursor: pointer;
 }
 
-.auto-hibernate-scope strong {
+.auto-offload-scope strong {
   font-size: 0.95rem;
 }
 
@@ -643,7 +643,7 @@ button:focus-visible {
     flex-direction: column;
   }
 
-  .auto-hibernate-section {
+  .auto-offload-section {
     grid-template-columns: 1fr;
   }
 

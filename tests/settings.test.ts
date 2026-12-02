@@ -12,6 +12,24 @@ describe("settings migration", () => {
     });
   });
 
+  it("retains legacy automatic offload settings, including Never", () => {
+    expect(
+      sanitizeSettings({
+        autoHibernateMinutes: null,
+        autoHibernateUnit: "hours",
+        autoHibernateGroupedTabs: "individually",
+        autoHibernateIncludeIncognito: true,
+        autoHibernateIncludeInternalPages: true,
+      }),
+    ).toMatchObject({
+      autoOffloadMinutes: null,
+      autoOffloadUnit: "hours",
+      autoOffloadGroupedTabs: "individually",
+      autoOffloadIncludeIncognito: true,
+      autoOffloadIncludeInternalPages: true,
+    });
+  });
+
   it("falls back when stored values are malformed", () => {
     expect(
       sanitizeSettings({
@@ -61,42 +79,42 @@ describe("settings migration", () => {
   );
 
   it.each([null, 1, 15, 60, 120, 1440, 525_600] as const)(
-    "retains the valid automatic hibernation value %s",
-    (autoHibernateMinutes) => {
-      expect(sanitizeSettings({ autoHibernateMinutes })).toMatchObject({
-        autoHibernateMinutes,
+    "retains the valid automatic offloading value %s",
+    (autoOffloadMinutes) => {
+      expect(sanitizeSettings({ autoOffloadMinutes })).toMatchObject({
+        autoOffloadMinutes,
         schemaVersion: 9,
       });
     },
   );
 
   it.each(["minutes", "hours", "days"] as const)(
-    "retains the %s automatic hibernation display unit",
-    (autoHibernateUnit) => {
-      expect(sanitizeSettings({ autoHibernateUnit })).toMatchObject({
-        autoHibernateUnit,
+    "retains the %s automatic offloading display unit",
+    (autoOffloadUnit) => {
+      expect(sanitizeSettings({ autoOffloadUnit })).toMatchObject({
+        autoOffloadUnit,
         schemaVersion: 9,
       });
     },
   );
 
-  it("retains automatic hibernation page-type scope", () => {
+  it("retains automatic offloading page-type scope", () => {
     expect(
       sanitizeSettings({
-        autoHibernateIncludeIncognito: true,
-        autoHibernateIncludeInternalPages: true,
+        autoOffloadIncludeIncognito: true,
+        autoOffloadIncludeInternalPages: true,
       }),
     ).toMatchObject({
-      autoHibernateIncludeIncognito: true,
-      autoHibernateIncludeInternalPages: true,
+      autoOffloadIncludeIncognito: true,
+      autoOffloadIncludeInternalPages: true,
     });
   });
 
   it.each(["together", "individually"] as const)(
     "retains the %s grouped-tab automatic behavior",
-    (autoHibernateGroupedTabs) => {
-      expect(sanitizeSettings({ autoHibernateGroupedTabs })).toMatchObject({
-        autoHibernateGroupedTabs,
+    (autoOffloadGroupedTabs) => {
+      expect(sanitizeSettings({ autoOffloadGroupedTabs })).toMatchObject({
+        autoOffloadGroupedTabs,
         schemaVersion: 9,
       });
     },
@@ -104,8 +122,8 @@ describe("settings migration", () => {
 
   it("defaults invalid grouped-tab behavior to together", () => {
     expect(
-      sanitizeSettings({ autoHibernateGroupedTabs: "sometimes" }),
-    ).toMatchObject({ autoHibernateGroupedTabs: "together" });
+      sanitizeSettings({ autoOffloadGroupedTabs: "sometimes" }),
+    ).toMatchObject({ autoOffloadGroupedTabs: "together" });
   });
 
   it.each([true, false])(
@@ -119,9 +137,9 @@ describe("settings migration", () => {
   );
 
   it.each([0, -1, 1.5, 525_601, "60", Number.NaN])(
-    "rejects the invalid automatic hibernation value %s",
-    (autoHibernateMinutes) => {
-      expect(sanitizeSettings({ autoHibernateMinutes })).toEqual(
+    "rejects the invalid automatic offloading value %s",
+    (autoOffloadMinutes) => {
+      expect(sanitizeSettings({ autoOffloadMinutes })).toEqual(
         DEFAULT_SETTINGS,
       );
     },

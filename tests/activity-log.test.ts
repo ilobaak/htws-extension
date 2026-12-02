@@ -13,7 +13,7 @@ const NOW = new Date("2026-11-07T12:00:00Z").getTime();
 
 function entry(id: string, ageInDays: number): ActivityLogEntry {
   return {
-    action: "hibernate",
+    action: "offload",
     id,
     occurredAt: NOW - ageInDays * 24 * 60 * 60 * 1000,
     outcome: "success",
@@ -39,7 +39,7 @@ describe("activity retention", () => {
     ).toEqual(["boundary", "recent"]);
   });
 
-  it("imports valid activity exports and skips duplicate IDs", async () => {
+  it("imports legacy activity exports and skips duplicate IDs", async () => {
     const storage: Record<string, unknown> = {};
     vi.stubGlobal("chrome", {
       storage: {
@@ -56,7 +56,7 @@ describe("activity retention", () => {
     const exported = {
       entries: [
         {
-          action: "restore",
+          action: "hibernate",
           id: "imported-entry",
           occurredAt: Date.now(),
           outcome: "success",
@@ -74,6 +74,9 @@ describe("activity retention", () => {
       retained: 1,
       skippedDuplicates: 0,
     });
+    await expect(getActivityLog()).resolves.toMatchObject([
+      { action: "offload" },
+    ]);
     await expect(importActivityLog(exported)).resolves.toMatchObject({
       imported: 0,
       retained: 1,
@@ -107,7 +110,7 @@ describe("activity retention", () => {
         ],
         formatVersion: 1,
         kind: "htws-activity",
-        product: "Hibernate Tabs, Windows, and Sessions",
+        product: "Tab Offloader - RAM Saving Tab Manager",
       }),
     ).resolves.toMatchObject({ imported: 1, retained: 1 });
   });
@@ -133,7 +136,7 @@ describe("activity retention", () => {
         ],
         formatVersion: 1,
         kind: "htws-activity",
-        product: "Hibernate Tabs, Windows, and Sessions",
+        product: "Tab Offloader - RAM Saving Tab Manager",
       }),
     ).rejects.toThrow("invalid URL");
   });
@@ -166,7 +169,7 @@ describe("activity retention", () => {
     });
 
     const append = appendActivityLog({
-      action: "hibernate",
+      action: "offload",
       outcome: "success",
       tabs: [{ title: "Example", url: "https://example.com/" }],
       target: "tab",
@@ -197,7 +200,7 @@ describe("activity retention", () => {
       },
     });
     const item = {
-      action: "hibernate" as const,
+      action: "offload" as const,
       outcome: "success" as const,
       tabs: [{ title: "Example", url: "https://example.com/" }],
       target: "tab" as const,

@@ -1,6 +1,6 @@
 :root {
-  color: #14212b;
-  background: #edf3f6;
+  color: #211d5a;
+  background: #faf7f0;
   font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
 }
 * {
@@ -131,7 +131,7 @@ header p {
   border: 1px solid #8ca0ab;
   border-radius: 5px;
   background: #f8fbfc;
-  color: #14212b;
+  color: #211d5a;
   font: inherit;
   font-size: 0.88rem;
   font-weight: 500;

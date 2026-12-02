@@ -12,7 +12,7 @@ def package_path() -> Path:
     version = manifest.get("version")
     if not isinstance(version, str) or not version:
         raise SystemExit("Built manifest has no valid version.")
-    return ROOT / "release" / f"htws-{version}.zip"
+    return ROOT / "release" / f"tab-offloader-{version}.zip"
 
 
 def main() -> None:

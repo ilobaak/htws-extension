@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hibernate Tabs, Windows, and Sessions Settings</title>
+    <title>Tab Offloader - RAM Saving Tab Manager Settings</title>
   </head>
   <body>
     <main class="options-shell">
       <header>
-        <p class="product-name">Hibernate Tabs, Windows, and Sessions</p>
+        <p class="product-name">Tab Offloader - RAM Saving Tab Manager</p>
         <h1>Settings</h1>
         <p class="intro">
-          Choose when inactive tabs hibernate, what must stay open, and how
-          deeply the extension may inspect page activity. Nothing is sent to us.
-          Chrome may sync scalar settings through your browser profile.
+          Choose when inactive tabs offload, what must stay open, and how deeply
+          the extension may inspect page activity. Nothing is sent to us. Chrome
+          may sync scalar settings through your browser profile.
         </p>
       </header>
 
@@ -21,9 +21,9 @@
         <h2 id="data-use-title">What the Extension Reads</h2>
         <p>
           Tab URLs, titles, and activity state are evaluated inside your browser
-          to apply exclusions and decide when a tab is safe to hibernate.
-          Optional website protection adds only yes-or-no signals for playing
-          media and modified fields. It never reads form values or page text.
+          to apply exclusions and decide when a tab is safe to offload. Optional
+          website protection adds only yes-or-no signals for playing media and
+          modified fields. It never reads form values or page text.
         </p>
       </section>
 
@@ -39,7 +39,7 @@
           <button
             id="grant-access"
             type="button"
-            title="Allow Hibernate Tabs, Windows, and Sessions to detect protected media and unsaved forms on websites"
+            title="Allow Tab Offloader - RAM Saving Tab Manager to detect protected media and unsaved forms on websites"
           >
             Enable full protection
           </button>
@@ -56,35 +56,35 @@
 
       <section id="settings-form" aria-label="Protection preferences">
         <section
-          class="settings-section settings-panel auto-hibernate-section"
-          aria-labelledby="auto-hibernate-title"
+          class="settings-section settings-panel auto-offload-section"
+          aria-labelledby="auto-offload-title"
         >
-          <div class="auto-hibernate-copy">
-            <h2 id="auto-hibernate-title">Automatic Hibernation</h2>
+          <div class="auto-offload-copy">
+            <h2 id="auto-offload-title">Automatic Offloading</h2>
             <p>
               Archive inactive tabs after they have stayed in the background for
               the selected time. Active and protected tabs stay open.
             </p>
             <label
-              class="auto-hibernate-group-setting"
-              for="auto-hibernate-grouped-tabs"
+              class="auto-offload-group-setting"
+              for="auto-offload-grouped-tabs"
             >
               Grouped tabs
-              <select id="auto-hibernate-grouped-tabs">
+              <select id="auto-offload-grouped-tabs">
                 <option value="together" selected>
-                  Hibernate the whole group together
+                  Offload the whole group together
                 </option>
                 <option value="individually">
-                  Hibernate eligible tabs individually
+                  Offload eligible tabs individually
                 </option>
               </select>
-              <small id="auto-hibernate-grouped-tabs-help"></small>
+              <small id="auto-offload-grouped-tabs-help"></small>
             </label>
           </div>
-          <div class="auto-hibernate-controls">
-            <label class="auto-hibernate-schedule" for="auto-hibernate-delay">
-              Hibernate inactive tabs after
-              <select id="auto-hibernate-delay">
+          <div class="auto-offload-controls">
+            <label class="auto-offload-schedule" for="auto-offload-delay">
+              Offload inactive tabs after
+              <select id="auto-offload-delay">
                 <option value="never">Never</option>
                 <option value="15">15 minutes</option>
                 <option value="30">30 minutes</option>
@@ -95,14 +95,14 @@
               </select>
             </label>
             <div
-              id="auto-hibernate-custom-control"
-              class="auto-hibernate-custom-control"
+              id="auto-offload-custom-control"
+              class="auto-offload-custom-control"
               hidden
             >
-              <label for="auto-hibernate-custom">Custom time</label>
+              <label for="auto-offload-custom">Custom time</label>
               <div>
                 <input
-                  id="auto-hibernate-custom"
+                  id="auto-offload-custom"
                   type="number"
                   min="1"
                   step="1"
@@ -110,8 +110,8 @@
                   disabled
                 />
                 <select
-                  id="auto-hibernate-unit"
-                  aria-label="Automatic hibernation time unit"
+                  id="auto-offload-unit"
+                  aria-label="Automatic offloading time unit"
                   disabled
                 >
                   <option value="minutes">Minutes</option>
@@ -121,22 +121,22 @@
               </div>
               <small>Minimum: 1 minute.</small>
             </div>
-            <div class="auto-hibernate-scope">
-              <p>Include in hibernation:</p>
+            <div class="auto-offload-scope">
+              <p>Include in offloading:</p>
               <label>
                 <strong>Internal browser pages</strong>
-                <input id="auto-hibernate-internal" type="checkbox" />
+                <input id="auto-offload-internal" type="checkbox" />
               </label>
               <label>
                 <strong>Private and incognito tabs</strong>
-                <input id="auto-hibernate-incognito" type="checkbox" />
+                <input id="auto-offload-incognito" type="checkbox" />
               </label>
             </div>
           </div>
         </section>
 
         <fieldset class="settings-section settings-panel protection-settings">
-          <legend>Do Not Hibernate These Tabs</legend>
+          <legend>Do Not Offload These Tabs</legend>
           <div class="protection-options">
             <label class="toggle-row">
               <span
@@ -179,7 +179,7 @@
             <h2 id="internal-pages-title">Internal Browser Pages</h2>
             <p>
               Choose what happens to pages such as Bookmarks and Settings during
-              window or session hibernation.
+              window or session offloading.
             </p>
           </div>
           <label for="internal-page-behavior">
@@ -229,7 +229,7 @@
           <div>
             <h2 id="deletion-warning-title">Deletion Warning</h2>
             <p>
-              Control whether deleting hibernated entries requires confirmation.
+              Control whether deleting offloaded entries requires confirmation.
             </p>
           </div>
           <label class="delete-warning-toggle" for="confirm-selected-deletion">
@@ -299,7 +299,7 @@
       >
         <div class="section-heading">
           <div>
-            <h2 id="rules-title">Never-Hibernate Sites</h2>
+            <h2 id="rules-title">Never-Offload Sites</h2>
             <p>
               Hostname rules match one host. Domain rules include subdomains.
             </p>
@@ -308,7 +308,7 @@
             <button
               id="export-site-rules"
               type="button"
-              title="Download never-hibernate site rules as a JSON backup"
+              title="Download never-offload site rules as a JSON backup"
             >
               <svg
                 class="transfer-action-icon"
@@ -324,7 +324,7 @@
             <button
               id="import-site-rules"
               type="button"
-              title="Import never-hibernate site rules from a JSON backup"
+              title="Import never-offload site rules from a JSON backup"
             >
               <svg
                 class="transfer-action-icon"
@@ -358,10 +358,7 @@
             <option value="hostname">Exact hostname</option>
             <option value="match-pattern">Advanced pattern</option>
           </select>
-          <button
-            type="submit"
-            title="Add this site to the never-hibernate list"
-          >
+          <button type="submit" title="Add this site to the never-offload list">
             Add site
           </button>
         </form>

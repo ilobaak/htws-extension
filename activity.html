@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Activity - Hibernate Tabs, Windows, and Sessions</title>
+    <title>Activity - Tab Offloader - RAM Saving Tab Manager</title>
   </head>
   <body>
     <main class="activity-shell">
       <header>
         <div>
-          <p class="product-name">Hibernate Tabs, Windows, and Sessions</p>
+          <p class="product-name">Tab Offloader - RAM Saving Tab Manager</p>
           <h1>Activity</h1>
           <p>
-            Local history of hibernated and restored tabs, including the URLs
+            Local history of offloaded and restored tabs, including the URLs
             needed for recovery.
           </p>
           <p id="retention-summary" class="retention-summary"></p>
@@ -25,7 +25,7 @@
             <select id="activity-type-filter">
               <option value="all">All entries</option>
               <option value="restore">Restore</option>
-              <option value="hibernate">Hibernate</option>
+              <option value="offload">Offload</option>
               <option value="session">Session</option>
               <option value="tab">Tab</option>
               <option value="window">Window</option>
@@ -111,7 +111,7 @@
         </div>
       </div>
       <p id="activity-status" class="activity-status" role="status"></p>
-      <p id="empty-log" class="empty" hidden>No hibernation activity yet.</p>
+      <p id="empty-log" class="empty" hidden>No offloading activity yet.</p>
       <ol id="activity-list"></ol>
     </main>
     <script type="module" src="/src/activity/activity.ts"></script>

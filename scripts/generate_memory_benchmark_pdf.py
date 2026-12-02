@@ -127,7 +127,7 @@ def build_pdf(
     key_results = [
         f"HTWS median working set reduction rose from {htws[0]['saved_mib_median']:.0f} MiB at 10 tabs to {htws[-1]['saved_mib_median']:.0f} MiB at 100 tabs.",
         f"HTWS released a median {htws[0]['saved_pct_median']:.1f}% to {htws[-1]['saved_pct_median']:.1f}% of the active working set. Native discard released 5.1% to 7.3% at the same checkpoint.",
-        "Native discard retained the same median process count before and after every scenario. HTWS reduced the median Brave process tree to eight processes after hibernation.",
+        "Native discard retained the same median process count before and after every scenario. HTWS reduced the median Brave process tree to eight processes after offloading.",
         "All requested tabs transitioned successfully in all 24 runs. HTWS left no workload tabs open; native discard retained tabs in the tab strip by design.",
     ]
     story.extend(bullet(item, styles) for item in key_results)
@@ -165,7 +165,7 @@ def build_pdf(
             PageBreak(),
             Paragraph("Memory remaining after the action", styles["Heading1"]),
             Paragraph(
-                "After HTWS hibernation, the median Brave working set stayed between "
+                "After HTWS offloading, the median Brave working set stayed between "
                 "roughly 479 MiB and 576 MiB because only the controller and extension "
                 "processes remained. After native discard, the median footprint grew "
                 "with the workload from about 1.17 GiB to 7.40 GiB in this test.",
@@ -194,7 +194,7 @@ def build_pdf(
         "Four scenarios: 10 tabs in 1 window, 30 tabs in 3 windows, 60 tabs in 6 windows, and 100 tabs in 10 windows.",
         "Three independent repetitions per scenario and method, for 24 fresh temporary Brave profiles. Method order alternated by repetition.",
         "Each local workload page allocated and touched 4 MiB of JavaScript memory, drew a 512 by 512 canvas, and created 750 DOM paragraphs.",
-        "Both conditions loaded the same HTWS build. Native runs called the Chromium tabs discard API; HTWS runs sent the production session-hibernation command.",
+        "Both conditions loaded the same HTWS build. Native runs called the Chromium tabs discard API; HTWS runs sent the production session-offloading command.",
         "The active baseline and post-action reading each used the median of five Windows process-tree samples taken 400 milliseconds apart.",
         "Post-action measurements began after a 10 second stabilization period. Working set includes the Brave root process and all descendants.",
     ]
@@ -205,7 +205,7 @@ def build_pdf(
         "Windows working set is resident process memory, not a stable per-tab measurement. It includes browser, renderer, GPU, utility, and extension processes in the isolated Brave tree.",
         "The native condition deliberately invoked Chromium discard. It did not wait for Brave's normal Memory Saver scheduler or simulate hours of inactivity.",
         "The report measures memory 10 seconds after each action. Native discard may release additional memory later or under stronger operating-system memory pressure.",
-        "HTWS removes hibernated tabs from the tab strip and requires restoration through its archive. Native discard retains tab-strip entries and transparently reloads them.",
+        "HTWS removes offloaded tabs from the tab strip and requires restoration through its archive. Native discard retains tab-strip entries and transparently reloads them.",
         "Three repetitions reveal large effects and one native-discard outlier, but a larger sample and multiple machines would be required for broad performance claims.",
     ]
     story.extend(bullet(item, styles) for item in limitations)
@@ -217,7 +217,7 @@ def build_pdf(
                 "of relying only on browser tab discard. In a controlled Brave benchmark "
                 "on Windows, HTWS released substantially more process working set than "
                 "native discard across 10 to 100 tabs. Actual savings vary by website, "
-                "browser version, system, and time after hibernation.",
+                "browser version, system, and time after offloading.",
                 styles["Body"],
             ),
             Paragraph("Sources and reproducibility", styles["Heading1"]),

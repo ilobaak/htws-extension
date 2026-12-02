@@ -11,7 +11,7 @@ export interface ActivityLogTab {
   windowKey?: string;
 }
 export interface ActivityLogEntry {
-  action: "hibernate" | "restore";
+  action: "offload" | "restore";
   archiveId?: string;
   detail?: string;
   id: string;
@@ -53,8 +53,18 @@ async function loadRetainedActivityEntries(): Promise<ActivityLogEntry[]> {
     chrome.storage.local.get(LOG_KEY),
     loadSettings(),
   ]);
-  const entries = Array.isArray(stored[LOG_KEY])
-    ? (stored[LOG_KEY] as ActivityLogEntry[])
+  const storedEntries = stored[LOG_KEY];
+  const entries = Array.isArray(storedEntries)
+    ? (
+        storedEntries as Array<
+          Omit<ActivityLogEntry, "action"> & {
+            action: ActivityLogEntry["action"] | "hibernate";
+          }
+        >
+      ).map((entry): ActivityLogEntry => ({
+        ...entry,
+        action: entry.action === "hibernate" ? "offload" : entry.action,
+      }))
     : [];
   const retained = pruneActivityEntries(
     entries,
@@ -141,7 +151,11 @@ function parseActivityExport(value: unknown): ActivityLogEntry[] {
 
 function parseActivityEntry(value: unknown): ActivityLogEntry {
   const raw = asRecord(value, "An imported activity entry is invalid.");
-  if (raw.action !== "hibernate" && raw.action !== "restore") {
+  if (
+    raw.action !== "offload" &&
+    raw.action !== "hibernate" &&
+    raw.action !== "restore"
+  ) {
     throw new Error("An imported activity entry has an invalid action.");
   }
   if (
@@ -180,7 +194,7 @@ function parseActivityEntry(value: unknown): ActivityLogEntry {
   const detail = optionalText(raw.detail, 2_000);
   const windowName = optionalText(raw.windowName, 500);
   return {
-    action: raw.action,
+    action: raw.action === "hibernate" ? "offload" : raw.action,
     ...(archiveId === undefined ? {} : { archiveId }),
     ...(detail === undefined ? {} : { detail }),
     id: raw.id,

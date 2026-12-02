@@ -4,7 +4,7 @@ import type {
   ArchiveSnapshot,
   ArchiveTabView,
   ArchiveWindowView,
-} from "../background/hibernate-archive";
+} from "../background/offload-archive";
 
 export interface ArchiveFilterResult {
   matches: ArchiveFilterMatches;

@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   badgeTextForCount,
-  clearHibernationBadge,
-  incrementHibernationBadge,
-  initializeHibernationBadge,
-} from "../src/background/hibernation-badge";
+  clearOffloadingBadge,
+  incrementOffloadingBadge,
+  initializeOffloadingBadge,
+} from "../src/background/offloading-badge";
 
-describe("hibernation toolbar badge", () => {
+describe("offloading toolbar badge", () => {
   let badgeText = "";
   let legacySessionCount: number | undefined;
   let storedCount: number | undefined;
@@ -65,46 +65,46 @@ describe("hibernation toolbar badge", () => {
   });
 
   it("accumulates successful archived tabs and caps overflow", async () => {
-    await incrementHibernationBadge(4);
-    await incrementHibernationBadge(95);
+    await incrementOffloadingBadge(4);
+    await incrementOffloadingBadge(95);
     expect(storedCount).toBe(99);
     expect(badgeText).toBe("99");
 
-    await incrementHibernationBadge(1);
+    await incrementOffloadingBadge(1);
     expect(storedCount).toBe(100);
     expect(badgeText).toBe("99+");
 
-    await incrementHibernationBadge(50);
+    await incrementOffloadingBadge(50);
     expect(storedCount).toBe(100);
     expect(badgeText).toBe("99+");
   });
 
   it("does not count failed or empty archive results", async () => {
-    await incrementHibernationBadge(0);
-    await incrementHibernationBadge(-1);
-    await incrementHibernationBadge(Number.NaN);
+    await incrementOffloadingBadge(0);
+    await incrementOffloadingBadge(-1);
+    await incrementOffloadingBadge(Number.NaN);
     expect(storedCount).toBeUndefined();
     expect(badgeText).toBe("");
   });
 
   it("restores the durable count after a browser restart", async () => {
     storedCount = 12;
-    await initializeHibernationBadge();
+    await initializeOffloadingBadge();
     expect(badgeText).toBe("12");
   });
 
   it("migrates the former session-only count to durable storage", async () => {
     legacySessionCount = 7;
-    await initializeHibernationBadge();
+    await initializeOffloadingBadge();
     expect(storedCount).toBe(7);
     expect(legacySessionCount).toBeUndefined();
     expect(badgeText).toBe("7");
   });
 
   it("clears the durable count, legacy count, and toolbar badge", async () => {
-    await incrementHibernationBadge(8);
+    await incrementOffloadingBadge(8);
     legacySessionCount = 3;
-    await clearHibernationBadge();
+    await clearOffloadingBadge();
     expect(storedCount).toBeUndefined();
     expect(legacySessionCount).toBeUndefined();
     expect(badgeText).toBe("");

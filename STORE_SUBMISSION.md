@@ -7,17 +7,16 @@
    `https://ilobaak.github.io/htws-extension-site/privacy.html`. Confirm the
    store listing contains a monitored developer support contact and the public
    support page links to `https://github.com/ilobaak/htws-extension/issues`.
-4. In the Chrome Web Store developer dashboard, verify two-step verification is
-   enabled and upload `release/htws-1.0.1.zip`.
-5. Copy the listing text, disclosure, permission justifications, and data-type
-   selections from `STORE_LISTING.md`. This update adds the `unlimitedStorage`
-   permission; include its documented local-archive quota justification in the
-   dashboard.
+4. Open the existing Chrome Web Store item in the developer dashboard. Under
+   **Package**, upload `release/tab-offloader-1.1.0.zip`. The package manifest
+   supplies the new listing name.
+5. Update the listing text, disclosure, permission justifications, and data-type
+   selections from `STORE_LISTING.md`. Confirm the dashboard includes the
+   documented `unlimitedStorage` justification for the local archive.
 6. Upload the 128-pixel icon, four 1280-by-800 screenshots, 440-by-280 small
    promotional tile, and 1400-by-560 marquee image listed in `STORE_LISTING.md`,
    preserving the documented screenshot order.
-7. Choose private or unlisted visibility for a limited reviewer test, or public
-   visibility for launch. Confirm the selected regions and pricing.
+7. Confirm the existing listing visibility, regions, and pricing.
 8. Preview the listing at desktop and narrow widths. Confirm that the prominent
    data-use disclosure is visible without relying only on the privacy-policy
    link.

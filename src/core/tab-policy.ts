@@ -103,8 +103,8 @@ export function evaluateTab(
   if (tab.active && options.ignoreActive !== true) return reject("active");
   if (
     options.ignoreInactivity !== true &&
-    settings.autoHibernateMinutes !== null &&
-    inactiveForMs < settings.autoHibernateMinutes * 60_000
+    settings.autoOffloadMinutes !== null &&
+    inactiveForMs < settings.autoOffloadMinutes * 60_000
   ) {
     return reject("recently-active");
   }

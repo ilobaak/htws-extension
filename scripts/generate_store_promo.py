@@ -1,23 +1,23 @@
 from pathlib import Path
 from tempfile import gettempdir
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "store-assets"
 ICON = ROOT / "public" / "icons" / "icon-128.png"
-POPUP = Path(gettempdir()) / "htws-store-popup-source.png"
+POPUP = Path(gettempdir()) / "tab-offloader-store-popup-source.png"
 SITE_ICON = ROOT / "store-site" / "assets" / "icon-128.png"
 FONT_ROOT = Path("C:/Windows/Fonts")
 
-INK = "#142a3b"
-DEEP_BLUE = "#173a55"
-SOFT_BLUE = "#e7f0f3"
+INK = "#211d5a"
+DEEP_BLUE = "#211d5a"
+SOFT_BLUE = "#f9eddd"
 PAPER = "#f8faf9"
 TEAL = "#42a99e"
-ORANGE = "#ed9a4a"
-YELLOW = "#f1c44f"
+ORANGE = "#ea6c13"
+YELLOW = "#fddea1"
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -44,17 +44,17 @@ def build_small_promo(icon: Image.Image) -> None:
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((20, 22, 148, 258), radius=30, fill=DEEP_BLUE)
     image.paste(icon.resize((112, 112)), (28, 72), icon.resize((112, 112)))
-    draw.text((174, 50), "HTWS", font=font("segoeuib.ttf", 44), fill=INK)
+    draw.text((174, 50), "Tab Offloader", font=font("segoeuib.ttf", 35), fill=INK)
     draw.multiline_text(
         (174, 111),
-        "Hibernate Tabs,\nWindows, and Sessions",
+        "RAM Saving\nTab Manager",
         font=font("segoeuib.ttf", 22),
         fill=DEEP_BLUE,
         spacing=5,
     )
     draw.text(
         (174, 202),
-        "Save structure. Restore when ready.",
+        "Pick up where you left off.",
         font=font("segoeui.ttf", 15),
         fill="#4b6472",
     )
@@ -63,33 +63,19 @@ def build_small_promo(icon: Image.Image) -> None:
 
 def build_marquee(icon: Image.Image) -> None:
     image = Image.new("RGB", (1400, 560), DEEP_BLUE)
+    with Image.open(ROOT / "store-site" / "assets" / "tab-offloader-warehouse.png") as warehouse:
+        image.paste(ImageOps.contain(warehouse, (1020, 560)), (380, 41))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((1010, -90, 1450, 350), radius=110, fill="#24506d")
-    draw.rounded_rectangle((1110, 300, 1460, 650), radius=95, fill="#285d73")
-    draw.rounded_rectangle((950, 365, 1125, 540), radius=50, fill=ORANGE)
-    draw.rounded_rectangle((1138, 365, 1313, 540), radius=50, fill=TEAL)
-    image.paste(icon.resize((286, 286)), (1000, 74), icon.resize((286, 286)))
-    draw.text((86, 74), "HTWS", font=font("segoeuib.ttf", 32), fill=YELLOW)
+    draw.rectangle((372, 41, 379, 518), fill=ORANGE)
+    image.paste(icon.resize((112, 112)), (24, 71), icon.resize((112, 112)))
+    draw.text((34, 207), "Tab Offloader", font=font("segoeuib.ttf", 46), fill=PAPER)
+    draw.text((36, 267), "RAM Saving Tab Manager", font=font("segoeuib.ttf", 24), fill=YELLOW)
     draw.multiline_text(
-        (84, 128),
-        "Hibernate Tabs, Windows,\nand Sessions",
-        font=font("segoeuib.ttf", 58),
-        fill=PAPER,
-        spacing=7,
-    )
-    draw.multiline_text(
-        (88, 300),
-        "Put whole browsing sessions away without losing their order,\n"
-        "groups, pins, names, or recovery history.",
+        (36, 353),
+        "Offload tabs.\nPick up where you left off.",
         font=font("segoeui.ttf", 25),
-        fill="#d3e3e8",
+        fill=PAPER,
         spacing=8,
-    )
-    draw.text(
-        (88, 438),
-        "LOCAL ARCHIVE  •  STRUCTURED RESTORE  •  PRIVATE BY DEFAULT",
-        font=font("segoeuib.ttf", 17),
-        fill="#a9c8d3",
     )
     image.save(OUTPUT / "marquee-1400x560.png", optimize=True)
 
@@ -102,11 +88,11 @@ def build_popup_screenshot(icon: Image.Image) -> None:
     draw.rounded_rectangle((0, 0, 525, 800), radius=0, fill=DEEP_BLUE)
     draw.rounded_rectangle((52, 56, 166, 170), radius=28, fill="#244e68")
     image.alpha_composite(icon.resize((96, 96)), (61, 65))
-    draw.text((54, 215), "A calmer browser,", font=font("segoeuib.ttf", 43), fill=PAPER)
-    draw.text((54, 268), "ready when you are.", font=font("segoeuib.ttf", 43), fill=YELLOW)
+    draw.text((54, 215), "Offload tabs.", font=font("segoeuib.ttf", 43), fill=PAPER)
+    draw.text((54, 268), "Pick up where you left off.", font=font("segoeuib.ttf", 33), fill=YELLOW)
     draw.multiline_text(
         (57, 350),
-        "Hibernate one tab, a complete window,\n"
+        "Offload one tab, a complete window,\n"
         "or the whole session. Restore the same\n"
         "structure later from a local archive.",
         font=font("segoeui.ttf", 23),

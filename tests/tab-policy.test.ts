@@ -52,7 +52,7 @@ describe("evaluateTab", () => {
     ).toMatchObject({ decisionReason: "eligible", eligible: true });
   });
 
-  it("allows a recently accessed tab because hibernation is explicit", () => {
+  it("allows a recently accessed tab because offloading is explicit", () => {
     const result = evaluateTab(
       tab({ lastAccessed: NOW - 10_000 }),
       DEFAULT_SETTINGS,
@@ -61,7 +61,7 @@ describe("evaluateTab", () => {
     expect(result.decisionReason).toBe("eligible");
   });
 
-  it("protects a recently active tab during automatic hibernation", () => {
+  it("protects a recently active tab during automatic offloading", () => {
     const result = evaluateTab(
       tab({ lastAccessed: NOW - 59 * 60_000 }),
       DEFAULT_SETTINGS,
@@ -74,7 +74,7 @@ describe("evaluateTab", () => {
     });
   });
 
-  it("allows a tab once the automatic hibernation delay has elapsed", () => {
+  it("allows a tab once the automatic offloading delay has elapsed", () => {
     const result = evaluateTab(
       tab({ lastAccessed: NOW - 60 * 60_000 }),
       DEFAULT_SETTINGS,
@@ -103,7 +103,7 @@ describe("evaluateTab", () => {
     expect(pinned.decisionReason).toBe("pinned");
   });
 
-  it("lets explicit hibernation include the active tab", () => {
+  it("lets explicit offloading include the active tab", () => {
     const result = evaluateTab(tab({ active: true }), DEFAULT_SETTINGS, {
       ignoreActive: true,
       ignoreInactivity: true,
@@ -115,7 +115,7 @@ describe("evaluateTab", () => {
     });
   });
 
-  it("does not let explicit hibernation bypass content safety", () => {
+  it("does not let explicit offloading bypass content safety", () => {
     const result = evaluateTab(tab({ audible: true }), DEFAULT_SETTINGS, {
       ignoreActive: true,
       ignoreInactivity: true,

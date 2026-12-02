@@ -135,32 +135,32 @@ export interface RestoreActivityEntryMessage {
   entryId: string;
   type: "RESTORE_ACTIVITY_ENTRY";
 }
-export interface HibernateTabMessage {
+export interface OffloadTabMessage {
   tabId: number;
-  type: "HIBERNATE_TAB";
+  type: "OFFLOAD_TAB";
 }
-export interface HibernateTabsMessage {
+export interface OffloadTabsMessage {
   tabIds: number[];
-  type: "HIBERNATE_TABS";
+  type: "OFFLOAD_TABS";
 }
-export interface HibernateGroupMessage {
+export interface OffloadGroupMessage {
   groupId: number;
   ignoreProtection?: boolean;
-  type: "HIBERNATE_GROUP";
+  type: "OFFLOAD_GROUP";
 }
-export interface HibernateWindowMessage {
+export interface OffloadWindowMessage {
   ignoreProtection?: boolean;
   name?: string;
   windowId: number;
-  type: "HIBERNATE_WINDOW";
+  type: "OFFLOAD_WINDOW";
 }
-export interface HibernateSessionMessage {
+export interface OffloadsessionMessage {
   ignoreProtection?: boolean;
   name?: string;
-  type: "HIBERNATE_SESSION";
+  type: "OFFLOAD_SESSION";
 }
-export interface ClearHibernationBadgeMessage {
-  type: "CLEAR_HIBERNATION_BADGE";
+export interface ClearOffloadingBadgeMessage {
+  type: "CLEAR_OFFLOADING_BADGE";
 }
 export interface RestoreArchiveTabMessage {
   bookmarkId: string;
@@ -248,12 +248,12 @@ export type WorkerMessage =
   | ImportArchivesMessage
   | PruneActivityLogMessage
   | RestoreActivityEntryMessage
-  | HibernateTabMessage
-  | HibernateTabsMessage
-  | HibernateGroupMessage
-  | HibernateWindowMessage
-  | HibernateSessionMessage
-  | ClearHibernationBadgeMessage
+  | OffloadTabMessage
+  | OffloadTabsMessage
+  | OffloadGroupMessage
+  | OffloadWindowMessage
+  | OffloadsessionMessage
+  | ClearOffloadingBadgeMessage
   | RestoreArchiveTabMessage
   | RestoreArchiveWindowMessage
   | RenameArchiveTabMessage
@@ -302,7 +302,7 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
     c.type === "CLEAR_ACTIVITY_LOG" ||
     c.type === "EXPORT_ARCHIVES" ||
     c.type === "PRUNE_ACTIVITY_LOG" ||
-    c.type === "CLEAR_HIBERNATION_BADGE"
+    c.type === "CLEAR_OFFLOADING_BADGE"
   )
     return true;
   if (c.type === "IMPORT_ARCHIVES" || c.type === "IMPORT_ACTIVITY_LOG")
@@ -362,29 +362,29 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
     );
   if (c.type === "TOGGLE_ARCHIVE_PIN") return isArchiveItem(c.item);
   if (c.type === "RESTORE_ACTIVITY_ENTRY") return isNonEmptyString(c.entryId);
-  if (c.type === "HIBERNATE_TAB") return isInteger(c.tabId);
-  if (c.type === "HIBERNATE_TABS")
+  if (c.type === "OFFLOAD_TAB") return isInteger(c.tabId);
+  if (c.type === "OFFLOAD_TABS")
     return (
       Array.isArray(c.tabIds) &&
       c.tabIds.length > 1 &&
       c.tabIds.every(isInteger) &&
       new Set(c.tabIds).size === c.tabIds.length
     );
-  if (c.type === "HIBERNATE_GROUP")
+  if (c.type === "OFFLOAD_GROUP")
     return (
       isInteger(c.groupId) &&
       c.groupId >= 0 &&
       (c.ignoreProtection === undefined ||
         typeof c.ignoreProtection === "boolean")
     );
-  if (c.type === "HIBERNATE_WINDOW")
+  if (c.type === "OFFLOAD_WINDOW")
     return (
       isInteger(c.windowId) &&
       (c.name === undefined || typeof c.name === "string") &&
       (c.ignoreProtection === undefined ||
         typeof c.ignoreProtection === "boolean")
     );
-  if (c.type === "HIBERNATE_SESSION")
+  if (c.type === "OFFLOAD_SESSION")
     return (
       (c.name === undefined || typeof c.name === "string") &&
       (c.ignoreProtection === undefined ||

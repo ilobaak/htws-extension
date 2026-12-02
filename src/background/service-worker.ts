@@ -1,8 +1,8 @@
 import { evaluateTab, snapshotTab } from "../core/tab-policy";
 import {
-  planAutoHibernateBatches,
+  planAutoOffloadBatches,
   resolveLastAccessed,
-} from "../core/auto-hibernate";
+} from "../core/auto-offload";
 import {
   classifyTabUrl,
   isArchiveableUrl,
@@ -46,8 +46,8 @@ import {
   exportArchiveData,
   getArchiveSnapshot,
   getArchiveHistoryStatus,
-  hibernateSession,
-  hibernateTabs,
+  offloadsession,
+  offloadTabs,
   importArchiveData,
   mergeArchiveSelection,
   mergeArchiveItems,
@@ -74,7 +74,7 @@ import {
   updateArchiveGroup,
   undoArchiveChange,
   type ArchiveWindowView,
-} from "./hibernate-archive";
+} from "./offload-archive";
 import {
   classifyHostAccess,
   getGrantedOrigins,
@@ -90,26 +90,26 @@ import {
 } from "./page-state-manager";
 import {
   ensureTabContextMenu,
-  HIBERNATE_GROUP_MENU_ID,
-  HIBERNATE_SELECTED_TABS_MENU_ID,
-  HIBERNATE_SESSION_MENU_ID,
-  HIBERNATE_TAB_MENU_ID,
-  HIBERNATE_WINDOW_MENU_ID,
-  NEVER_HIBERNATE_SITE_MENU_ID,
+  OFFLOAD_GROUP_MENU_ID,
+  OFFLOAD_SELECTED_TABS_MENU_ID,
+  OFFLOAD_SESSION_MENU_ID,
+  OFFLOAD_TAB_MENU_ID,
+  OFFLOAD_WINDOW_MENU_ID,
+  NEVER_OFFLOAD_SITE_MENU_ID,
   updateSelectedTabsContextMenu,
 } from "./tab-context-menu";
 import {
-  clearHibernationBadge,
-  incrementHibernationBadge,
-  initializeHibernationBadge,
-} from "./hibernation-badge";
+  clearOffloadingBadge,
+  incrementOffloadingBadge,
+  initializeOffloadingBadge,
+} from "./offloading-badge";
 
-const AUTO_HIBERNATE_ALARM = "htws-auto-hibernate";
+const AUTO_OFFLOAD_ALARM = "htws-auto-hibernate";
 const TAB_ACCESS_STORE_KEY = "autoHibernateTabAccess";
 type TabAccessStore = Record<string, number>;
 let tabAccessMutation = Promise.resolve();
 let runtimeInitialization: Promise<void> | undefined;
-let autoHibernateRunning = false;
+let autoOffloadRunning = false;
 const activeTabByWindow = new Map<number, number>();
 
 chrome.runtime.onInstalled.addListener(() =>
@@ -119,7 +119,7 @@ chrome.runtime.onStartup.addListener(() =>
   runSafely(ensureRuntimeInitialized()),
 );
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === AUTO_HIBERNATE_ALARM) runSafely(runAutoHibernate());
+  if (alarm.name === AUTO_OFFLOAD_ALARM) runSafely(runAutoOffload());
 });
 
 chrome.runtime.onMessage.addListener(
@@ -155,25 +155,25 @@ chrome.runtime.onMessage.addListener(
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (tab?.id === undefined) return;
-  if (info.menuItemId === HIBERNATE_TAB_MENU_ID) {
-    runSafely(handleHibernateTabs([tab], undefined, "tab"));
-  } else if (info.menuItemId === HIBERNATE_SELECTED_TABS_MENU_ID) {
+  if (info.menuItemId === OFFLOAD_TAB_MENU_ID) {
+    runSafely(handleOffloadTabs([tab], undefined, "tab"));
+  } else if (info.menuItemId === OFFLOAD_SELECTED_TABS_MENU_ID) {
     runSafely(
       chrome.tabs
         .query({ highlighted: true, windowId: tab.windowId })
-        .then((tabs) => handleHibernateTabs(tabs, undefined, "tab")),
+        .then((tabs) => handleOffloadTabs(tabs, undefined, "tab")),
     );
-  } else if (info.menuItemId === HIBERNATE_GROUP_MENU_ID) {
-    runSafely(handleHibernateGroup(tab.groupId));
-  } else if (info.menuItemId === HIBERNATE_WINDOW_MENU_ID) {
+  } else if (info.menuItemId === OFFLOAD_GROUP_MENU_ID) {
+    runSafely(handleOffloadGroup(tab.groupId));
+  } else if (info.menuItemId === OFFLOAD_WINDOW_MENU_ID) {
     runSafely(
       chrome.tabs
         .query({ windowId: tab.windowId })
-        .then((tabs) => handleHibernateTabs(tabs, undefined, "window")),
+        .then((tabs) => handleOffloadTabs(tabs, undefined, "window")),
     );
-  } else if (info.menuItemId === HIBERNATE_SESSION_MENU_ID) {
-    runSafely(handleHibernateSession(undefined));
-  } else if (info.menuItemId === NEVER_HIBERNATE_SITE_MENU_ID) {
+  } else if (info.menuItemId === OFFLOAD_SESSION_MENU_ID) {
+    runSafely(handleOffloadsession(undefined));
+  } else if (info.menuItemId === NEVER_OFFLOAD_SITE_MENU_ID) {
     runSafely(
       chrome.tabs
         .query({ highlighted: true, windowId: tab.windowId })
@@ -224,7 +224,7 @@ chrome.tabs.onReplaced.addListener((addedTabId, removedTabId) =>
 );
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "sync" && changes.settings !== undefined) {
-    runSafely(syncAutoHibernateAlarm());
+    runSafely(syncAutoOffloadAlarm());
   }
 });
 chrome.permissions.onAdded.addListener(() =>
@@ -252,9 +252,9 @@ async function initializeRuntime(): Promise<void> {
   await Promise.all([
     initializeTabAccessStore(),
     syncObserverRegistration(),
-    syncAutoHibernateAlarm(),
+    syncAutoOffloadAlarm(),
     pruneActivityLog(),
-    initializeHibernationBadge(),
+    initializeOffloadingBadge(),
     chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }),
   ]);
 }
@@ -274,24 +274,24 @@ async function syncTabContextMenus(windowId?: number): Promise<void> {
   );
 }
 
-async function syncAutoHibernateAlarm(): Promise<void> {
+async function syncAutoOffloadAlarm(): Promise<void> {
   const settings = await loadSettings();
-  if (settings.autoHibernateMinutes === null) {
-    await chrome.alarms.clear(AUTO_HIBERNATE_ALARM);
+  if (settings.autoOffloadMinutes === null) {
+    await chrome.alarms.clear(AUTO_OFFLOAD_ALARM);
     return;
   }
-  await chrome.alarms.create(AUTO_HIBERNATE_ALARM, {
+  await chrome.alarms.create(AUTO_OFFLOAD_ALARM, {
     delayInMinutes: 1,
     periodInMinutes: 1,
   });
 }
 
-async function runAutoHibernate(): Promise<void> {
-  if (autoHibernateRunning) return;
-  autoHibernateRunning = true;
+async function runAutoOffload(): Promise<void> {
+  if (autoOffloadRunning) return;
+  autoOffloadRunning = true;
   try {
     const settings = await loadSettings();
-    if (settings.autoHibernateMinutes === null) return;
+    if (settings.autoOffloadMinutes === null) return;
     const [tabs, accessStore] = await Promise.all([
       chrome.tabs.query({}),
       loadTabAccessStore(),
@@ -305,10 +305,10 @@ async function runAutoHibernate(): Promise<void> {
         now,
       ),
     }));
-    const batches = planAutoHibernateBatches(resolvedTabs, settings, now);
+    const batches = planAutoOffloadBatches(resolvedTabs, settings, now);
     for (const batchTabs of batches) {
       const grouped =
-        settings.autoHibernateGroupedTabs === "together" &&
+        settings.autoOffloadGroupedTabs === "together" &&
         batchTabs[0]?.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
       const groupId = grouped ? batchTabs[0]?.groupId : undefined;
       const group =
@@ -316,7 +316,7 @@ async function runAutoHibernate(): Promise<void> {
           ? undefined
           : await chrome.tabGroups.get(groupId).catch(() => undefined);
       try {
-        await handleHibernateTabs(
+        await handleOffloadTabs(
           batchTabs,
           group?.title?.trim() || undefined,
           grouped ? "window" : "tab",
@@ -330,7 +330,7 @@ async function runAutoHibernate(): Promise<void> {
       }
     }
   } finally {
-    autoHibernateRunning = false;
+    autoOffloadRunning = false;
   }
 }
 
@@ -529,33 +529,33 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
       return pruneActivityLog();
     case "RESTORE_ACTIVITY_ENTRY":
       return restoreActivityEntry(message.entryId);
-    case "HIBERNATE_TAB":
-      return handleHibernateTabs(
+    case "OFFLOAD_TAB":
+      return handleOffloadTabs(
         [await chrome.tabs.get(message.tabId)],
         undefined,
         "tab",
       );
-    case "HIBERNATE_TABS":
-      return handleHibernateTabs(
+    case "OFFLOAD_TABS":
+      return handleOffloadTabs(
         await Promise.all(
           message.tabIds.map((tabId) => chrome.tabs.get(tabId)),
         ),
         undefined,
         "tab",
       );
-    case "HIBERNATE_GROUP":
-      return handleHibernateGroup(message.groupId, message.ignoreProtection);
-    case "HIBERNATE_WINDOW":
-      return handleHibernateTabs(
+    case "OFFLOAD_GROUP":
+      return handleOffloadGroup(message.groupId, message.ignoreProtection);
+    case "OFFLOAD_WINDOW":
+      return handleOffloadTabs(
         await chrome.tabs.query({ windowId: message.windowId }),
         message.name,
         "window",
         message.ignoreProtection,
       );
-    case "HIBERNATE_SESSION":
-      return handleHibernateSession(message.name, message.ignoreProtection);
-    case "CLEAR_HIBERNATION_BADGE":
-      await clearHibernationBadge();
+    case "OFFLOAD_SESSION":
+      return handleOffloadsession(message.name, message.ignoreProtection);
+    case "CLEAR_OFFLOADING_BADGE":
+      await clearOffloadingBadge();
       return { ok: true };
     case "RENAME_ARCHIVE_TAB":
       return recordArchiveMutation("Rename Tab", () =>
@@ -620,7 +620,7 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
   }
 }
 
-async function handleHibernateSession(
+async function handleOffloadsession(
   name: string | undefined,
   ignoreProtection = false,
 ) {
@@ -649,14 +649,14 @@ async function handleHibernateSession(
     const result =
       eligible.length > 0
         ? await runArchiveMutationWithoutHistory(() =>
-            hibernateSession(grouped, name),
+            offloadsession(grouped, name),
           )
         : { archived: 0, windows: 0 };
-    await incrementHibernationBadge(result.archived).catch(() => undefined);
+    await incrementOffloadingBadge(result.archived).catch(() => undefined);
     await closeTabsWithoutArchive(closeOnly);
-    const detail = hibernationDetail(ignoreProtection, skipped, closeOnly);
+    const detail = offloadingDetail(ignoreProtection, skipped, closeOnly);
     await appendActivityLogSafely({
-      action: "hibernate",
+      action: "offload",
       ...("sessionId" in result ? { archiveId: result.sessionId } : {}),
       ...(detail ? { detail } : {}),
       outcome: skipped.length ? "partial" : "success",
@@ -667,8 +667,8 @@ async function handleHibernateSession(
     return { ...result, ...(detail ? { detail } : {}), skipped };
   } catch (error) {
     await appendActivityLogSafely({
-      action: "hibernate",
-      detail: error instanceof Error ? error.message : "Hibernation failed.",
+      action: "offload",
+      detail: error instanceof Error ? error.message : "Offloading failed.",
       outcome: "failure",
       tabs: logTabs,
       target: "session",
@@ -678,7 +678,7 @@ async function handleHibernateSession(
   }
 }
 
-async function handleHibernateTabs(
+async function handleOffloadTabs(
   tabs: chrome.tabs.Tab[],
   name: string | undefined,
   target: "tab" | "window",
@@ -708,10 +708,10 @@ async function handleHibernateTabs(
     const result =
       eligible.length > 0
         ? await runArchiveMutationWithoutHistory(() =>
-            hibernateTabs(eligible, undefined, name, entryType),
+            offloadTabs(eligible, undefined, name, entryType),
           )
         : { archived: 0, bookmarkIds: [] };
-    await incrementHibernationBadge(result.archived).catch(() => undefined);
+    await incrementOffloadingBadge(result.archived).catch(() => undefined);
     await closeTabsWithoutArchive(closeOnly);
     const activityName =
       ("name" in result ? result.name : undefined) ?? name?.trim();
@@ -721,14 +721,14 @@ async function handleHibernateTabs(
         : "folderId" in result
           ? result.folderId
           : undefined;
-    const baseDetail = hibernationDetail(ignoreProtection, skipped, closeOnly);
+    const baseDetail = offloadingDetail(ignoreProtection, skipped, closeOnly);
     const detail = automatic
-      ? ["Automatically hibernated after inactivity.", baseDetail]
+      ? ["Automatically offloaded after inactivity.", baseDetail]
           .filter((part): part is string => part !== undefined)
           .join(" ")
       : baseDetail;
     await appendActivityLogSafely({
-      action: "hibernate",
+      action: "offload",
       ...(archiveId === undefined ? {} : { archiveId }),
       ...(detail ? { detail } : {}),
       outcome: skipped.length ? "partial" : "success",
@@ -739,8 +739,8 @@ async function handleHibernateTabs(
     return { ...result, ...(detail ? { detail } : {}), skipped };
   } catch (error) {
     await appendActivityLogSafely({
-      action: "hibernate",
-      detail: error instanceof Error ? error.message : "Hibernation failed.",
+      action: "offload",
+      detail: error instanceof Error ? error.message : "Offloading failed.",
       outcome: "failure",
       tabs: logTabs,
       target,
@@ -750,7 +750,7 @@ async function handleHibernateTabs(
   }
 }
 
-async function handleHibernateGroup(
+async function handleOffloadGroup(
   groupId: number,
   ignoreProtection = false,
 ): Promise<unknown> {
@@ -762,7 +762,7 @@ async function handleHibernateGroup(
     chrome.tabGroups.get(groupId),
   ]);
   if (tabs.length === 0) throw new Error("This tab group is empty.");
-  return handleHibernateTabs(
+  return handleOffloadTabs(
     tabs,
     group.title?.trim() || "Group",
     "window",
@@ -800,17 +800,17 @@ async function selectEligibleTabs(
     const inactiveForMs = Math.max(0, Date.now() - tab.lastAccessed);
     if (
       automatic &&
-      ((tab.incognito && !settings.autoHibernateIncludeIncognito) ||
+      ((tab.incognito && !settings.autoOffloadIncludeIncognito) ||
         (classification === "internal" &&
-          !settings.autoHibernateIncludeInternalPages))
+          !settings.autoOffloadIncludeInternalPages))
     ) {
       skip("auto-scope-excluded");
     } else if (automatic && tab.active) {
       skip("active");
     } else if (
       automatic &&
-      settings.autoHibernateMinutes !== null &&
-      inactiveForMs < settings.autoHibernateMinutes * 60_000
+      settings.autoOffloadMinutes !== null &&
+      inactiveForMs < settings.autoOffloadMinutes * 60_000
     ) {
       skip("recently-active");
     } else if (automatic && tab.mutedInfo?.reason === "capture") {
@@ -920,21 +920,21 @@ function noEligibleTabsMessage(skipped: Array<{ reason: string }>): string {
   ).length;
   const protectedTabs = skipped.length - unsupported - incognito - keptOpen;
   if (unsupported === skipped.length && unsupported > 0) {
-    return "No tabs were hibernated because every tab uses a prohibited URL type. Ignore Protection does not override prohibited URL types.";
+    return "No tabs were offloaded because every tab uses a prohibited URL type. Ignore Protection does not override prohibited URL types.";
   }
   if (incognito === skipped.length && incognito > 0) {
-    return "No tabs were hibernated because Settings is configured to keep private tabs open.";
+    return "No tabs were offloaded because Settings is configured to keep private tabs open.";
   }
   if (keptOpen === skipped.length && keptOpen > 0) {
-    return "No tabs were hibernated because Settings is configured to keep internal browser pages open.";
+    return "No tabs were offloaded because Settings is configured to keep internal browser pages open.";
   }
   if (skipped.length === 0) {
-    return "No tabs with readable URLs were available to hibernate.";
+    return "No tabs with readable URLs were available to offload.";
   }
-  return `No tabs were hibernated. ${capitalize(skippedSummary(unsupported, incognito, keptOpen, protectedTabs))} ${skipped.length === 1 ? "was" : "were"} left open.`;
+  return `No tabs were offloaded. ${capitalize(skippedSummary(unsupported, incognito, keptOpen, protectedTabs))} ${skipped.length === 1 ? "was" : "were"} left open.`;
 }
 
-function hibernationDetail(
+function offloadingDetail(
   ignoreProtection: boolean,
   skipped: Array<{ reason: string }>,
   closedWithoutArchive: chrome.tabs.Tab[],
@@ -1227,15 +1227,15 @@ async function restoreActivityEntry(
     (candidate) => candidate.id === entryId,
   );
   if (entry === undefined) throw new Error("That activity entry has expired.");
-  if (entry.action === "hibernate" && entry.outcome === "failure") {
-    throw new Error("Nothing was hibernated by this failed action.");
+  if (entry.action === "offload" && entry.outcome === "failure") {
+    throw new Error("Nothing was offloaded by this failed action.");
   }
   if (entry.tabs.length === 0) {
     throw new Error("This activity entry has no recorded tabs to restore.");
   }
 
   if (
-    entry.action === "hibernate" &&
+    entry.action === "offload" &&
     entry.archiveId !== undefined &&
     (await activityArchiveExists(entry))
   ) {

@@ -13,30 +13,30 @@ export function resolveLastAccessed(
   return Math.max(native, tracked ?? 0) || now;
 }
 
-export function shouldCheckAutoHibernateTab(
+export function shouldCheckAutoOffloadTab(
   tab: chrome.tabs.Tab,
   settings: Settings,
   lastAccessed: number,
   now: number,
 ): boolean {
-  if (settings.autoHibernateMinutes === null || tab.id === undefined) {
+  if (settings.autoOffloadMinutes === null || tab.id === undefined) {
     return false;
   }
   const url = tab.pendingUrl ?? tab.url;
   if (tab.active || typeof url !== "string" || !isArchiveableUrl(url)) {
     return false;
   }
-  if (tab.incognito && !settings.autoHibernateIncludeIncognito) return false;
+  if (tab.incognito && !settings.autoOffloadIncludeIncognito) return false;
   if (
     classifyTabUrl(url) === "internal" &&
-    !settings.autoHibernateIncludeInternalPages
+    !settings.autoOffloadIncludeInternalPages
   ) {
     return false;
   }
-  return now - lastAccessed >= settings.autoHibernateMinutes * 60_000;
+  return now - lastAccessed >= settings.autoOffloadMinutes * 60_000;
 }
 
-export function planAutoHibernateBatches(
+export function planAutoOffloadBatches(
   tabs: chrome.tabs.Tab[],
   settings: Settings,
   now: number,
@@ -44,16 +44,13 @@ export function planAutoHibernateBatches(
   const batches: chrome.tabs.Tab[][] = [];
   const grouped = new Map<string, chrome.tabs.Tab[]>();
   for (const tab of tabs) {
-    if (
-      settings.autoHibernateGroupedTabs === "together" &&
-      tab.groupId !== -1
-    ) {
+    if (settings.autoOffloadGroupedTabs === "together" && tab.groupId !== -1) {
       const key = `${tab.windowId}:${tab.groupId}`;
       const members = grouped.get(key) ?? [];
       members.push(tab);
       grouped.set(key, members);
     } else if (
-      shouldCheckAutoHibernateTab(tab, settings, tab.lastAccessed, now)
+      shouldCheckAutoOffloadTab(tab, settings, tab.lastAccessed, now)
     ) {
       batches.push([tab]);
     }
@@ -61,7 +58,7 @@ export function planAutoHibernateBatches(
   for (const members of grouped.values()) {
     if (
       members.every((tab) =>
-        shouldCheckAutoHibernateTab(tab, settings, tab.lastAccessed, now),
+        shouldCheckAutoOffloadTab(tab, settings, tab.lastAccessed, now),
       )
     ) {
       batches.push(members);

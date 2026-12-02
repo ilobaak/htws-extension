@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { ArchiveSnapshot } from "../src/background/hibernate-archive";
-import { filterArchiveSnapshot } from "../src/hibernated/archive-filter";
+import type { ArchiveSnapshot } from "../src/background/offload-archive";
+import { filterArchiveSnapshot } from "../src/offloaded/archive-filter";
 
 const snapshot: ArchiveSnapshot = {
   sessions: [

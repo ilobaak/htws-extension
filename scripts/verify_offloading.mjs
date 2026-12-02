@@ -68,26 +68,26 @@ try {
       visit(tree);
       return count;
     };
-    await chrome.contextMenus.update("htws-hibernate-tab", {
-      title: "Hibernate this tab",
+    await chrome.contextMenus.update("htws-offload-tab", {
+      title: "Offload this tab",
     });
-    await chrome.contextMenus.update("htws-hibernate-window", {
-      title: "Hibernate this window",
+    await chrome.contextMenus.update("htws-offload-window", {
+      title: "Offload this window",
     });
-    await chrome.contextMenus.update("htws-hibernate-session", {
-      title: "Hibernate this session",
+    await chrome.contextMenus.update("htws-offload-session", {
+      title: "Offload this session",
     });
-    await chrome.contextMenus.update("htws-never-hibernate-site", {
-      title: "Never hibernate this site",
+    await chrome.contextMenus.update("htws-never-offload-site", {
+      title: "Never offload this site",
     });
     await chrome.storage.sync.set({
       settings: {
         activityRetentionDays: 90,
-        autoHibernateGroupedTabs: "together",
-        autoHibernateIncludeIncognito: false,
-        autoHibernateIncludeInternalPages: false,
-        autoHibernateMinutes: null,
-        autoHibernateUnit: "minutes",
+        autoOffloadGroupedTabs: "together",
+        autoOffloadIncludeIncognito: false,
+        autoOffloadIncludeInternalPages: false,
+        autoOffloadMinutes: null,
+        autoOffloadUnit: "minutes",
         incognitoBehavior: "keep-open",
         internalPageBehavior: "archive",
         protectAudible: true,
@@ -122,14 +122,14 @@ try {
     });
     await chrome.tabs.update(tabs[1].id, { active: true });
 
-    const hibernated = await chrome.runtime.sendMessage({
+    const offloaded = await chrome.runtime.sendMessage({
       name: "Acceptance window",
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: sourceWindow.id,
     });
-    if (hibernated.archived !== 3) {
+    if (offloaded.archived !== 3) {
       throw new Error(
-        `Expected three archived tabs: ${JSON.stringify(hibernated)}`,
+        `Expected three archived tabs: ${JSON.stringify(offloaded)}`,
       );
     }
     let archive;
@@ -161,7 +161,7 @@ try {
     }
     for (const url of urls) {
       if ((await countBookmarksByUrl(url)) !== 0) {
-        throw new Error(`Hibernation leaked ${url} into browser bookmarks.`);
+        throw new Error(`Offloading leaked ${url} into browser bookmarks.`);
       }
     }
 
@@ -194,7 +194,7 @@ try {
       throw new Error("The persistence-test tab did not finish loading.");
     }
     const persisted = await chrome.runtime.sendMessage({
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: survivalWindow.id,
     });
     if (persisted.archived !== 1) {
@@ -257,7 +257,7 @@ try {
     if (deleteWindow.id === undefined)
       throw new Error("Delete-test window missing ID.");
     const deletionArchive = await chrome.runtime.sendMessage({
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: deleteWindow.id,
     });
     let deletionSnapshot;
@@ -288,9 +288,13 @@ try {
     if (bookmarkedTab.bookmarked !== true || bookmarkedTab.changed !== 1) {
       throw new Error("Archived tab bookmark copy failed.");
     }
-    const savedRoots = await chrome.bookmarks.search("HTWS Saved Bookmarks");
+    const savedRoots = await chrome.bookmarks.search(
+      "Tab Offloader Saved Bookmarks",
+    );
     const savedRoot = savedRoots.find(
-      (node) => node.url === undefined && node.title === "HTWS Saved Bookmarks",
+      (node) =>
+        node.url === undefined &&
+        node.title === "Tab Offloader Saved Bookmarks",
     );
     if (savedRoot === undefined) {
       throw new Error("The permanent bookmark folder was not created.");
@@ -353,9 +357,11 @@ try {
       );
     }
     const currentSavedRoot = (
-      await chrome.bookmarks.search("HTWS Saved Bookmarks")
+      await chrome.bookmarks.search("Tab Offloader Saved Bookmarks")
     ).find(
-      (node) => node.url === undefined && node.title === "HTWS Saved Bookmarks",
+      (node) =>
+        node.url === undefined &&
+        node.title === "Tab Offloader Saved Bookmarks",
     );
     if (currentSavedRoot === undefined) {
       throw new Error("The permanent bookmark folder was not recreated.");
@@ -453,7 +459,7 @@ try {
     });
     const standaloneArchive = await chrome.runtime.sendMessage({
       tabId: standaloneTab.id,
-      type: "HIBERNATE_TAB",
+      type: "OFFLOAD_TAB",
     });
     const standaloneSnapshot = await chrome.runtime.sendMessage({
       type: "GET_ARCHIVES",
@@ -463,7 +469,7 @@ try {
       !standaloneSnapshot.tabs.some((tab) => tab.url === `${base}/standalone`)
     ) {
       throw new Error(
-        `Individual hibernation was not exposed as a top-level tab: ${JSON.stringify(standaloneSnapshot)}`,
+        `Individual offloading was not exposed as a top-level tab: ${JSON.stringify(standaloneSnapshot)}`,
       );
     }
     await chrome.windows.create({
@@ -477,7 +483,7 @@ try {
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 300));
     const sessionResult = await chrome.runtime.sendMessage({
       name: "Acceptance session",
-      type: "HIBERNATE_SESSION",
+      type: "OFFLOAD_SESSION",
     });
     const sessionSnapshot = await chrome.runtime.sendMessage({
       type: "GET_ARCHIVES",
@@ -492,7 +498,7 @@ try {
       archivedSession.windows.length !== sessionResult.windows
     ) {
       throw new Error(
-        `Session hibernation failed: ${JSON.stringify({ sessionResult, archivedSession })}`,
+        `Session offloading failed: ${JSON.stringify({ sessionResult, archivedSession })}`,
       );
     }
     const automaticSessionBookmark = (
@@ -500,7 +506,7 @@ try {
     ).find((node) => node.url === undefined);
     if (automaticSessionBookmark !== undefined) {
       throw new Error(
-        "Session hibernation created bookmarks without an explicit action.",
+        "Session offloading created bookmarks without an explicit action.",
       );
     }
     const bookmarkedSession = await chrome.runtime.sendMessage({
@@ -576,7 +582,7 @@ try {
     result.archiveConsumed !== true ||
     typeof result.sessionBookmarkUrl !== "string"
   ) {
-    throw new Error(`Hibernation contract failed: ${JSON.stringify(result)}`);
+    throw new Error(`Offloading contract failed: ${JSON.stringify(result)}`);
   }
 
   const newFeatureContract = await extensionPage.evaluate(async (base) => {
@@ -615,13 +621,13 @@ try {
     await chrome.tabs.update(sourceTabs[0].id, { pinned: true });
     const protectedResult = await chrome.runtime.sendMessage({
       name: "Protected acceptance",
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: sourceWindow.id,
     });
     const forcedResult = await chrome.runtime.sendMessage({
       ignoreProtection: true,
       name: "Forced acceptance",
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: sourceWindow.id,
     });
     const archive = await chrome.runtime.sendMessage({ type: "GET_ARCHIVES" });
@@ -694,7 +700,7 @@ try {
     chrome.action.getBadgeText({}),
   );
   if (badgeBeforePopup === "") {
-    throw new Error("Successful hibernation did not set the toolbar badge.");
+    throw new Error("Successful offloading did not set the toolbar badge.");
   }
 
   const popupContractPage = await browser.newPage();
@@ -730,7 +736,7 @@ try {
             .querySelector(selector)
             ?.closest("label")
             ?.getAttribute("title") ===
-          "Forces hibernation ignoring any protection settings.",
+          "Forces offloading ignoring any protection settings.",
       ),
       protectionCopy:
         document.querySelector("#protect-activity-row span")?.textContent ===
@@ -795,7 +801,7 @@ try {
   }
   await popupContractPage.close();
 
-  const badgeBeforeHibernatedPage = await extensionPage.evaluate(
+  const badgeBeforeOffloadedPage = await extensionPage.evaluate(
     async (base) => {
       const tab = await chrome.tabs.create({
         active: false,
@@ -804,12 +810,12 @@ try {
       if (tab.id === undefined) throw new Error("Badge-test tab has no ID.");
       const result = await chrome.runtime.sendMessage({
         tabId: tab.id,
-        type: "HIBERNATE_TAB",
+        type: "OFFLOAD_TAB",
       });
       const bookmarkId = result?.bookmarkIds?.[0];
       if (result?.archived !== 1 || typeof bookmarkId !== "string") {
         throw new Error(
-          `Badge-test hibernation failed: ${JSON.stringify(result)}`,
+          `Badge-test offloading failed: ${JSON.stringify(result)}`,
         );
       }
       await chrome.runtime.sendMessage({
@@ -820,29 +826,28 @@ try {
     },
     baseUrl,
   );
-  if (badgeBeforeHibernatedPage !== "1") {
+  if (badgeBeforeOffloadedPage !== "1") {
     throw new Error(
-      `Expected one newly hibernated tab in badge, got ${badgeBeforeHibernatedPage}.`,
+      `Expected one newly offloaded tab in badge, got ${badgeBeforeOffloadedPage}.`,
     );
   }
 
-  const hibernatedPage = await browser.newPage();
-  await hibernatedPage.goto(
-    `chrome-extension://${extensionId}/hibernated.html`,
-    { waitUntil: "networkidle0" },
-  );
-  await hibernatedPage.waitForFunction(
+  const offloadedPage = await browser.newPage();
+  await offloadedPage.goto(`chrome-extension://${extensionId}/offloaded.html`, {
+    waitUntil: "networkidle0",
+  });
+  await offloadedPage.waitForFunction(
     'document.querySelector("#archive-summary")?.textContent !== "Checking"',
   );
-  const badgeAfterHibernatedPage = await hibernatedPage.evaluate(() =>
+  const badgeAfterOffloadedPage = await offloadedPage.evaluate(() =>
     chrome.action.getBadgeText({}),
   );
-  if (badgeAfterHibernatedPage !== "") {
+  if (badgeAfterOffloadedPage !== "") {
     throw new Error(
-      `Opening the Hibernated page did not clear badge ${badgeAfterHibernatedPage}.`,
+      `Opening the Offloaded page did not clear badge ${badgeAfterOffloadedPage}.`,
     );
   }
-  const archiveUi = await hibernatedPage.evaluate(() => ({
+  const archiveUi = await offloadedPage.evaluate(() => ({
     bookmarkActions: document.querySelectorAll(".bookmark-action").length,
     mainTitleMatches:
       Number.parseFloat(
@@ -1276,7 +1281,7 @@ try {
       ),
     ].every((actions) => getComputedStyle(actions).borderLeftStyle === "solid"),
   }));
-  const disclosureClick = await hibernatedPage.evaluate(() => {
+  const disclosureClick = await offloadedPage.evaluate(() => {
     const control = document.querySelector(".archive-chevron");
     const details = control?.closest("details");
     if (!(control instanceof HTMLButtonElement) || details === null)
@@ -1287,9 +1292,9 @@ try {
     control.click();
     return toggled && details.open === initialState;
   });
-  await hibernatedPage.hover(".archive-chevron");
+  await offloadedPage.hover(".archive-chevron");
   await new Promise((resolveDelay) => setTimeout(resolveDelay, 200));
-  const disclosureHover = await hibernatedPage.evaluate(() => {
+  const disclosureHover = await offloadedPage.evaluate(() => {
     const control = document.querySelector(".archive-chevron");
     if (control === null) return false;
     const style = getComputedStyle(control);
@@ -1356,10 +1361,10 @@ try {
     !archiveUi.actionDividers
   ) {
     throw new Error(
-      `Hibernated table controls are incomplete: ${JSON.stringify(archiveUi)}`,
+      `Offloaded table controls are incomplete: ${JSON.stringify(archiveUi)}`,
     );
   }
-  const rowSelectionClickContract = await hibernatedPage.evaluate(async () => {
+  const rowSelectionClickContract = await offloadedPage.evaluate(async () => {
     document.querySelector("#clear-selection")?.click();
     const first = document.querySelector(".archive-tab--standalone");
     const bookmarkId = first?.getAttribute("data-bookmark-id");
@@ -1420,7 +1425,7 @@ try {
       `Row click selection failed: ${JSON.stringify(rowSelectionClickContract)}`,
     );
   }
-  const hierarchicalSelection = await hibernatedPage.evaluate(() => {
+  const hierarchicalSelection = await offloadedPage.evaluate(() => {
     const session = document.querySelector(".archive-session");
     const checkbox = session?.querySelector(
       ":scope > summary .archive-selection-cell input",
@@ -1459,7 +1464,7 @@ try {
       `Hierarchical selection failed: ${JSON.stringify(hierarchicalSelection)}`,
     );
   }
-  const rangeSelection = await hibernatedPage.evaluate(() => {
+  const rangeSelection = await offloadedPage.evaluate(() => {
     const visibleCheckboxes = () =>
       [
         ...document.querySelectorAll(
@@ -1510,7 +1515,7 @@ try {
       `Shift-click range selection failed: ${JSON.stringify(rangeSelection)}`,
     );
   }
-  const deletionShortcutContract = await hibernatedPage.evaluate(async () => {
+  const deletionShortcutContract = await offloadedPage.evaluate(async () => {
     const stored = await chrome.storage.sync.get("settings");
     await chrome.storage.sync.set({
       settings: { ...stored.settings, confirmSelectedDeletion: true },
@@ -1571,7 +1576,7 @@ try {
       `Deletion keyboard shortcut contract failed: ${JSON.stringify(deletionShortcutContract)}`,
     );
   }
-  const sharedDeletionDialog = await hibernatedPage.evaluate(async () => {
+  const sharedDeletionDialog = await offloadedPage.evaluate(async () => {
     const waitForDialog = async () => {
       const deadline = Date.now() + 2_000;
       while (Date.now() < deadline) {
@@ -1763,7 +1768,7 @@ try {
       `Shared deletion dialog failed: ${JSON.stringify(sharedDeletionDialog)}`,
     );
   }
-  const deletionWarningSuppression = await hibernatedPage.evaluate(async () => {
+  const deletionWarningSuppression = await offloadedPage.evaluate(async () => {
     const waitFor = async (predicate, timeout = 5_000) => {
       const deadline = Date.now() + timeout;
       while (Date.now() < deadline) {
@@ -1866,7 +1871,7 @@ try {
       `Deletion warning suppression failed: ${JSON.stringify(deletionWarningSuppression)}`,
     );
   }
-  const restoreAllWarning = await hibernatedPage.evaluate(async () => {
+  const restoreAllWarning = await offloadedPage.evaluate(async () => {
     const before = (await chrome.runtime.sendMessage({ type: "GET_ARCHIVES" }))
       .tabCount;
     let warning = "";
@@ -1889,7 +1894,7 @@ try {
       `Restore All warning contract failed: ${JSON.stringify(restoreAllWarning)}`,
     );
   }
-  const clearAllWarning = await hibernatedPage.evaluate(async () => {
+  const clearAllWarning = await offloadedPage.evaluate(async () => {
     const before = (await chrome.runtime.sendMessage({ type: "GET_ARCHIVES" }))
       .tabCount;
     let warning = "";
@@ -1913,7 +1918,7 @@ try {
       `Clear All warning contract failed: ${JSON.stringify(clearAllWarning)}`,
     );
   }
-  const historyContract = await hibernatedPage.evaluate(async () => {
+  const historyContract = await offloadedPage.evaluate(async () => {
     const allTabs = (snapshot) => [
       ...snapshot.tabs,
       ...snapshot.windows.flatMap((window) => window.tabs),
@@ -1966,7 +1971,7 @@ try {
       `Archive history contract failed: ${JSON.stringify(historyContract)}`,
     );
   }
-  const nestedUngroupContract = await hibernatedPage.evaluate(async () => {
+  const nestedUngroupContract = await offloadedPage.evaluate(async () => {
     const before = await chrome.runtime.sendMessage({ type: "GET_ARCHIVES" });
     const windows = [
       ...before.windows,
@@ -2027,7 +2032,7 @@ try {
       `Nested drag ungroup contract failed: ${JSON.stringify(nestedUngroupContract)}`,
     );
   }
-  const pageDropContract = await hibernatedPage.evaluate(async () => {
+  const pageDropContract = await offloadedPage.evaluate(async () => {
     const before = await chrome.runtime.sendMessage({ type: "GET_ARCHIVES" });
     const nestedTab =
       before.windows[0]?.tabs[0] ?? before.sessions[0]?.windows[0]?.tabs[0];
@@ -2081,7 +2086,7 @@ try {
       `Page-wide drag detach contract failed: ${JSON.stringify(pageDropContract)}`,
     );
   }
-  const archiveTransferContract = await hibernatedPage.evaluate(async () => {
+  const archiveTransferContract = await offloadedPage.evaluate(async () => {
     let exportedBlob;
     let exportedName;
     URL.createObjectURL = (blob) => {
@@ -2129,12 +2134,12 @@ try {
       `Archive transfer failed: ${JSON.stringify(archiveTransferContract)}`,
     );
   }
-  await hibernatedPage.reload({ waitUntil: "networkidle0" });
-  await hibernatedPage.waitForFunction(
+  await offloadedPage.reload({ waitUntil: "networkidle0" });
+  await offloadedPage.waitForFunction(
     'document.querySelector("#archive-summary")?.textContent !== "Checking"',
   );
-  await hibernatedPage.hover('[data-sort-key="name"]');
-  const nameHoverWorks = await hibernatedPage.evaluate(() => {
+  await offloadedPage.hover('[data-sort-key="name"]');
+  const nameHoverWorks = await offloadedPage.evaluate(() => {
     const nameHeader = document.querySelector('[data-sort-key="name"]');
     const actionsHeader = document.querySelector(".actions-heading");
     const tableHeader = document.querySelector(".archive-table-head");
@@ -2148,8 +2153,8 @@ try {
   if (!nameHoverWorks) {
     throw new Error("Name hover did not include the Actions column.");
   }
-  await hibernatedPage.click('[data-sort-key="name"]');
-  const nameSortWorks = await hibernatedPage.evaluate(() => {
+  await offloadedPage.click('[data-sort-key="name"]');
+  const nameSortWorks = await offloadedPage.evaluate(() => {
     const names = [...document.querySelectorAll("#archive-list > *")].map(
       (entry) => entry.getAttribute("data-name") ?? "",
     );
@@ -2171,8 +2176,8 @@ try {
   });
   if (!nameSortWorks)
     throw new Error("Name sorting did not reorder the table.");
-  await hibernatedPage.click('[data-sort-key="type"]');
-  const typeSortWorks = await hibernatedPage.evaluate(() => {
+  await offloadedPage.click('[data-sort-key="type"]');
+  const typeSortWorks = await offloadedPage.evaluate(() => {
     const types = [...document.querySelectorAll("#archive-list > *")].map(
       (entry) => entry.getAttribute("data-type") ?? "",
     );
@@ -2204,8 +2209,8 @@ try {
       `Type sorting did not cycle the archive rows: ${JSON.stringify(typeSortWorks)}`,
     );
   }
-  await hibernatedPage.click('[data-sort-key="type"]');
-  const windowFirstSortWorks = await hibernatedPage.evaluate(() => {
+  await offloadedPage.click('[data-sort-key="type"]');
+  const windowFirstSortWorks = await offloadedPage.evaluate(() => {
     const types = [...document.querySelectorAll("#archive-list > *")].map(
       (entry) => entry.getAttribute("data-type") ?? "",
     );
@@ -2220,8 +2225,8 @@ try {
       types,
     };
   });
-  await hibernatedPage.click('[data-sort-key="type"]');
-  const tabFirstSortWorks = await hibernatedPage.evaluate(() => {
+  await offloadedPage.click('[data-sort-key="type"]');
+  const tabFirstSortWorks = await offloadedPage.evaluate(() => {
     const types = [...document.querySelectorAll("#archive-list > *")].map(
       (entry) => entry.getAttribute("data-type") ?? "",
     );
@@ -2246,8 +2251,8 @@ try {
       `Type sorting did not cycle through all three priorities: ${JSON.stringify({ tabFirstSortWorks, windowFirstSortWorks })}`,
     );
   }
-  await hibernatedPage.click('[data-sort-key="bookmarked"]');
-  const bookmarkedSortState = await hibernatedPage.evaluate(() => {
+  await offloadedPage.click('[data-sort-key="bookmarked"]');
+  const bookmarkedSortState = await offloadedPage.evaluate(() => {
     const header = document.querySelector('[data-sort-key="bookmarked"]');
     return {
       background: header ? getComputedStyle(header).backgroundColor : "",
@@ -2275,8 +2280,8 @@ try {
       `Bookmarked sort state is incomplete: ${JSON.stringify(bookmarkedSortState)}`,
     );
   }
-  await hibernatedPage.click('[data-sort-key="bookmarked"]');
-  const bookmarkedReverseState = await hibernatedPage.evaluate(() => {
+  await offloadedPage.click('[data-sort-key="bookmarked"]');
+  const bookmarkedReverseState = await offloadedPage.evaluate(() => {
     const header = document.querySelector('[data-sort-key="bookmarked"]');
     return {
       ariaSort: header?.getAttribute("aria-sort"),
@@ -2302,7 +2307,7 @@ try {
       `Bookmarked reverse sort stayed highlighted: ${JSON.stringify(bookmarkedReverseState)}`,
     );
   }
-  const archiveFilterContract = await hibernatedPage.evaluate(() => {
+  const archiveFilterContract = await offloadedPage.evaluate(() => {
     const filter = document.querySelector("#archive-text-filter");
     if (!(filter instanceof HTMLInputElement)) return undefined;
     filter.value = "127.0.0.1";
@@ -2321,8 +2326,8 @@ try {
       `Archive filtering failed: ${JSON.stringify(archiveFilterContract)}`,
     );
   }
-  await hibernatedPage.click("#select-matched");
-  const matchedSelected = await hibernatedPage.evaluate(() => ({
+  await offloadedPage.click("#select-matched");
+  const matchedSelected = await offloadedPage.evaluate(() => ({
     pressed:
       document
         .querySelector("#select-matched")
@@ -2331,27 +2336,27 @@ try {
       ".archive-tab .archive-selection-cell input:checked",
     ).length,
   }));
-  await hibernatedPage.evaluate(() => {
+  await offloadedPage.evaluate(() => {
     const checkbox = document.querySelector(
       ".archive-tab .archive-selection-cell input:checked",
     );
     if (checkbox instanceof HTMLInputElement) checkbox.click();
   });
-  const manuallyDeselected = await hibernatedPage.evaluate(
+  const manuallyDeselected = await offloadedPage.evaluate(
     () =>
       document
         .querySelector("#select-matched")
         ?.getAttribute("aria-pressed") === "false",
   );
-  await hibernatedPage.click("#select-matched");
-  const reselected = await hibernatedPage.evaluate(
+  await offloadedPage.click("#select-matched");
+  const reselected = await offloadedPage.evaluate(
     () =>
       document
         .querySelector("#select-matched")
         ?.getAttribute("aria-pressed") === "true",
   );
-  await hibernatedPage.click("#select-matched");
-  const deselected = await hibernatedPage.evaluate(() => ({
+  await offloadedPage.click("#select-matched");
+  const deselected = await offloadedPage.evaluate(() => ({
     pressed:
       document
         .querySelector("#select-matched")
@@ -2372,17 +2377,17 @@ try {
       `Select Matched toggle failed: ${JSON.stringify({ deselected, manuallyDeselected, matchedSelected, reselected })}`,
     );
   }
-  await hibernatedPage.evaluate(() => {
+  await offloadedPage.evaluate(() => {
     const filter = document.querySelector("#archive-text-filter");
     if (!(filter instanceof HTMLInputElement)) return;
     filter.value = "";
     filter.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await hibernatedPage.evaluate(() => {
+  await offloadedPage.evaluate(() => {
     const row = document.querySelector(".archive-list > .archive-window");
     if (row && "open" in row) row.open = true;
   });
-  const orderBeforeBookmark = await hibernatedPage.$$eval(
+  const orderBeforeBookmark = await offloadedPage.$$eval(
     "#archive-list > *",
     (entries) =>
       entries.map(
@@ -2392,20 +2397,20 @@ try {
           entry.getAttribute("data-bookmark-id"),
       ),
   );
-  const windowBookmark = await hibernatedPage.$(
+  const windowBookmark = await offloadedPage.$(
     ".archive-list > .archive-window > summary .bookmark-action",
   );
   if (windowBookmark === null) {
     throw new Error("The window bookmark action is missing from its row.");
   }
   await windowBookmark.click();
-  await hibernatedPage.waitForFunction(() => {
+  await offloadedPage.waitForFunction(() => {
     const button = document.querySelector(
       ".archive-list > .archive-window > summary .bookmark-action",
     );
     return button instanceof HTMLButtonElement && !button.disabled;
   });
-  const bookmarkUiState = await hibernatedPage.evaluate(() => {
+  const bookmarkUiState = await offloadedPage.evaluate(() => {
     const row = document.querySelector(".archive-list > .archive-window");
     const button = row?.querySelector(":scope > summary .bookmark-action");
     return {
@@ -2433,7 +2438,7 @@ try {
       `A bookmarked window did not retain its row and saved state: ${JSON.stringify(bookmarkUiState)}`,
     );
   }
-  const renamedWindowBookmark = await hibernatedPage.evaluate(async () => {
+  const renamedWindowBookmark = await offloadedPage.evaluate(async () => {
     const row = document.querySelector(".archive-list > .archive-window");
     const folderId = row?.getAttribute("data-folder-id");
     if (!folderId) return { ok: false, title: undefined };
@@ -2458,14 +2463,14 @@ try {
       `Renaming a window did not rename its bookmark folder: ${JSON.stringify(renamedWindowBookmark)}`,
     );
   }
-  const removeWindowBookmark = await hibernatedPage.$(
+  const removeWindowBookmark = await offloadedPage.$(
     ".archive-list > .archive-window > summary .bookmark-action",
   );
   if (removeWindowBookmark === null) {
     throw new Error("The bookmarked window lost its bookmark action.");
   }
   await removeWindowBookmark.click();
-  await hibernatedPage.waitForFunction(() => {
+  await offloadedPage.waitForFunction(() => {
     const button = document.querySelector(
       ".archive-list > .archive-window > summary .bookmark-action",
     );
@@ -2476,7 +2481,7 @@ try {
     );
   });
 
-  const selectableUrlContract = await hibernatedPage.evaluate(() => {
+  const selectableUrlContract = await offloadedPage.evaluate(() => {
     const url = document.querySelector(".archive-tab-url");
     const item = url?.closest(".archive-tab");
     if (
@@ -2509,10 +2514,10 @@ try {
     );
   });
   if (!selectableUrlContract) {
-    throw new Error("Hibernated URLs are not selectable full-URL text.");
+    throw new Error("Offloaded URLs are not selectable full-URL text.");
   }
 
-  const selectableDateContract = await hibernatedPage.evaluate(() => {
+  const selectableDateContract = await offloadedPage.evaluate(() => {
     const time = document.querySelector(".archive-date");
     const item = time?.closest(".archive-tab, summary");
     if (
@@ -2544,7 +2549,7 @@ try {
     );
   });
   if (!selectableDateContract) {
-    throw new Error("Hibernated dates are not selectable text.");
+    throw new Error("Offloaded dates are not selectable text.");
   }
 
   const popupPage = await browser.newPage();
@@ -2561,9 +2566,9 @@ try {
     const tabActions = document.querySelector(".archive-tab-actions");
     const iconNames = ["restore", "bookmark", "erase"];
     return {
-      checkboxBelowHibernate:
+      checkboxBelowOffload:
         document
-          .querySelector("#hibernate-current")
+          .querySelector("#offload-current")
           ?.compareDocumentPosition(
             document.querySelector("#protect-site-row"),
           ) === Node.DOCUMENT_POSITION_FOLLOWING,
@@ -2644,10 +2649,10 @@ try {
       titlesPresent: [
         ...document.querySelectorAll(".archive-window-actions button"),
       ].every((button) => button.getAttribute("title")?.trim()),
-      hibernateHelpPresent: ["hibernate-window", "hibernate-session"].every(
-        (id) => document.getElementById(id)?.getAttribute("title")?.trim(),
+      offloadHelpPresent: ["offload-window", "offload-session"].every((id) =>
+        document.getElementById(id)?.getAttribute("title")?.trim(),
       ),
-      hibernateButtonsCompact: ["hibernate-window", "hibernate-session"].every(
+      offloadButtonsCompact: ["offload-window", "offload-session"].every(
         (id) =>
           document.getElementById(id)?.getBoundingClientRect().height <= 34,
       ),
@@ -2726,7 +2731,7 @@ try {
     );
   });
   if (
-    !popupUi.checkboxBelowHibernate ||
+    !popupUi.checkboxBelowOffload ||
     !popupUi.activityCheckboxBelowSiteCheckbox ||
     !popupUi.iconSetComplete ||
     !popupUi.renameActionsRemoved ||
@@ -2738,8 +2743,8 @@ try {
     !popupUi.standaloneTabPresent ||
     !popupUi.tabActionsRightAligned ||
     !popupUi.titlesPresent ||
-    !popupUi.hibernateHelpPresent ||
-    !popupUi.hibernateButtonsCompact ||
+    !popupUi.offloadHelpPresent ||
+    !popupUi.offloadButtonsCompact ||
     !popupUi.archiveTransferControls ||
     !popupUi.popupDisclosure ||
     !popupUi.popupHierarchyBridge ||
@@ -2854,7 +2859,7 @@ try {
     };
   });
   if (
-    recentEvent.text !== "Saved bookmark removed; hibernation entry remains." ||
+    recentEvent.text !== "Saved bookmark removed; offloading entry remains." ||
     recentEvent.title !== recentEvent.text
   ) {
     throw new Error(
@@ -2862,14 +2867,14 @@ try {
     );
   }
 
-  const failedProtectedImport = await hibernatedPage.evaluate(async () =>
+  const failedProtectedImport = await offloadedPage.evaluate(async () =>
     chrome.runtime.sendMessage({
       data: {
         entries: [
           {
-            action: "hibernate",
+            action: "offload",
             detail: "Skipped because the tab was protected.",
-            id: "acceptance-protected-hibernation-failure",
+            id: "acceptance-protected-offloading-failure",
             occurredAt: Date.now(),
             outcome: "failure",
             tabs: [
@@ -2884,7 +2889,7 @@ try {
         exportedAt: new Date().toISOString(),
         formatVersion: 1,
         kind: "htws-activity",
-        product: "Hibernate Tabs, Windows, and Sessions",
+        product: "Tab Offloader - RAM Saving Tab Manager",
       },
       type: "IMPORT_ACTIVITY_LOG",
     }),
@@ -2918,7 +2923,7 @@ try {
       ) >= 17,
     productName:
       document.querySelector(".product-name")?.textContent?.trim() ===
-      "Hibernate Tabs, Windows, and Sessions",
+      "Tab Offloader - RAM Saving Tab Manager",
     headerBoxed: (() => {
       const header = document.querySelector("header");
       const style = getComputedStyle(header);
@@ -2969,10 +2974,10 @@ try {
     textFilter: document.querySelector("#activity-text-filter") !== null,
     typeFilter:
       document.querySelectorAll("#activity-type-filter option").length === 6,
-    failedHibernationHasNoRestore: (() => {
+    failedOffloadingHasNoRestore: (() => {
       const failures = [
         ...document.querySelectorAll(
-          '.activity-entry[data-action="hibernate"][data-outcome="failure"]',
+          '.activity-entry[data-action="offload"][data-outcome="failure"]',
         ),
       ];
       return (
@@ -2991,7 +2996,7 @@ try {
         );
       },
     ),
-    noUndoCopy: !document.body.textContent?.includes("Undo hibernation"),
+    noUndoCopy: !document.body.textContent?.includes("Undo offloading"),
   }));
   if (Object.values(activityUi).some((value) => value !== true)) {
     throw new Error(
@@ -3002,7 +3007,7 @@ try {
     ".activity-entry",
     (items) => items.length,
   );
-  const liveUpdateHibernation = await activityPage.evaluate(async (base) => {
+  const liveUpdateOffloading = await activityPage.evaluate(async (base) => {
     const tab = await chrome.tabs.create({
       active: false,
       url: `${base}/activity-live-update`,
@@ -3016,12 +3021,12 @@ try {
     }
     return chrome.runtime.sendMessage({
       tabId: tab.id,
-      type: "HIBERNATE_TAB",
+      type: "OFFLOAD_TAB",
     });
   }, baseUrl);
-  if (liveUpdateHibernation?.archived !== 1) {
+  if (liveUpdateOffloading?.archived !== 1) {
     throw new Error(
-      `The live-update tab could not be hibernated: ${JSON.stringify(liveUpdateHibernation)}`,
+      `The live-update tab could not be offloaded: ${JSON.stringify(liveUpdateOffloading)}`,
     );
   }
   await activityPage.waitForFunction(
@@ -3071,7 +3076,7 @@ try {
         exportedAt: new Date().toISOString(),
         formatVersion: 1,
         kind: "htws-activity",
-        product: "Hibernate Tabs, Windows, and Sessions",
+        product: "Tab Offloader - RAM Saving Tab Manager",
       },
       type: "IMPORT_ACTIVITY_LOG",
     });
@@ -3174,16 +3179,16 @@ try {
     const activity = await chrome.runtime.sendMessage({
       type: "GET_ACTIVITY_LOG",
     });
-    const hibernatedTab = activity.find(
+    const offloadedTab = activity.find(
       (entry) =>
-        entry.action === "hibernate" &&
+        entry.action === "offload" &&
         entry.target === "tab" &&
         entry.outcome !== "failure" &&
         entry.archiveId,
     );
-    if (!hibernatedTab) return undefined;
+    if (!offloadedTab) return undefined;
     return chrome.runtime.sendMessage({
-      entryId: hibernatedTab.id,
+      entryId: offloadedTab.id,
       type: "RESTORE_ACTIVITY_ENTRY",
     });
   });
@@ -3223,7 +3228,7 @@ try {
     if (internalTab?.id === undefined) return undefined;
     const response = await chrome.runtime.sendMessage({
       ignoreProtection: true,
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: internalWindow.id,
     });
     const originalTabClosed = await chrome.tabs
@@ -3242,7 +3247,7 @@ try {
     });
     const success = activity.find(
       (entry) =>
-        entry.action === "hibernate" &&
+        entry.action === "offload" &&
         entry.target === "window" &&
         entry.outcome === "success" &&
         entry.tabs.some(
@@ -3272,8 +3277,8 @@ try {
       `Internal browser page archiving failed: ${JSON.stringify(internalArchiveContract)}`,
     );
   }
-  await hibernatedPage.reload({ waitUntil: "networkidle0" });
-  const internalBookmarkControlsHidden = await hibernatedPage.evaluate(
+  await offloadedPage.reload({ waitUntil: "networkidle0" });
+  const internalBookmarkControlsHidden = await offloadedPage.evaluate(
     (folderId) => {
       const window = document.querySelector(
         `.archive-window[data-folder-id="${globalThis.CSS.escape(folderId)}"]`,
@@ -3332,7 +3337,7 @@ try {
     const [tab] = await chrome.tabs.query({ windowId: window.id });
     const response = await chrome.runtime.sendMessage({
       ignoreProtection: true,
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: window.id,
     });
     const remainedOpen =
@@ -3367,7 +3372,7 @@ try {
     const [tab] = await chrome.tabs.query({ windowId: window.id });
     const response = await chrome.runtime.sendMessage({
       ignoreProtection: true,
-      type: "HIBERNATE_WINDOW",
+      type: "OFFLOAD_WINDOW",
       windowId: window.id,
     });
     const closed =
@@ -3430,7 +3435,7 @@ try {
     );
   }
 
-  await Promise.all([hibernatedPage.close(), popupPage.close()]);
+  await Promise.all([offloadedPage.close(), popupPage.close()]);
   const persistentDataBeforeRestart = await activityPage.evaluate(
     async (base) => {
       const badgeTab = await chrome.tabs.create({
@@ -3441,11 +3446,11 @@ try {
         throw new Error("Restart badge-test tab has no ID.");
       const badgeResult = await chrome.runtime.sendMessage({
         tabId: badgeTab.id,
-        type: "HIBERNATE_TAB",
+        type: "OFFLOAD_TAB",
       });
       if (badgeResult?.archived !== 1)
         throw new Error(
-          `Restart badge-test hibernation failed: ${JSON.stringify(badgeResult)}`,
+          `Restart badge-test offloading failed: ${JSON.stringify(badgeResult)}`,
         );
       const [archives, activity] = await Promise.all([
         chrome.runtime.sendMessage({ type: "GET_ARCHIVES" }),

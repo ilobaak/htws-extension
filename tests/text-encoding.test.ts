@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const rootFiles = [
   "activity.html",
-  "hibernated.html",
+  "offloaded.html",
   "options.html",
   "popup.html",
 ];

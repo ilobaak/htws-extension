@@ -12,8 +12,8 @@
   --archive-group-row-border: oklch(0.7 0.09 270);
   --archive-group-row-surface: oklch(0.95 0.035 270);
 
-  color: #14212b;
-  background: #edf3f6;
+  color: #211d5a;
+  background: #faf7f0;
   font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
 }
 * {
@@ -25,7 +25,7 @@ body {
 button {
   font: inherit;
 }
-.hibernated-shell {
+.offloaded-shell {
   width: min(1280px, calc(100% - 40px));
   margin: 0 auto;
   padding: 36px 0 72px;
@@ -113,7 +113,7 @@ header > strong {
   border: 1px solid #8ca0ab;
   border-radius: 5px;
   background: #f8fbfc;
-  color: #14212b;
+  color: #211d5a;
   font: inherit;
   font-weight: 500;
 }
@@ -257,11 +257,11 @@ header > strong {
   outline: 2px solid #2c6eaa;
   outline-offset: 2px;
 }
-.hibernated-shell.is-page-drop-target {
+.offloaded-shell.is-page-drop-target {
   outline: 2px dashed #2c6eaa;
   outline-offset: 8px;
 }
-.hibernated-shell.is-page-drop-target .archive-root-drop-zone {
+.offloaded-shell.is-page-drop-target .archive-root-drop-zone {
   border-color: #205f95;
   background: #d8eaf3;
   color: #174e7d;
@@ -404,7 +404,7 @@ header > strong {
   border: 1px solid #78909d;
   border-radius: 4px;
   background: #f8fbfc;
-  color: #14212b;
+  color: #211d5a;
   font: inherit;
 }
 
@@ -617,53 +617,53 @@ header > strong {
   background: #c5dfec;
   color: #174e7d;
 }
-.hibernated-shell .archive-session {
+.offloaded-shell .archive-session {
   --archive-row-color: var(--archive-session-color);
   --archive-row-border: var(--archive-session-border);
   --archive-row-surface: var(--archive-session-surface);
 }
-.hibernated-shell .archive-window {
+.offloaded-shell .archive-window {
   --archive-row-color: var(--archive-window-color);
   --archive-row-border: var(--archive-window-border);
   --archive-row-surface: var(--archive-window-surface);
   background: var(--archive-window-surface);
 }
-.hibernated-shell .archive-tab {
+.offloaded-shell .archive-tab {
   --archive-row-color: var(--archive-tab-color);
   --archive-row-border: var(--archive-tab-border);
   --archive-row-surface: var(--archive-tab-surface);
 }
-.hibernated-shell .archive-group,
-.hibernated-shell .archive-window--group {
+.offloaded-shell .archive-group,
+.offloaded-shell .archive-window--group {
   --archive-row-color: var(--archive-group-row-color);
   --archive-row-border: var(--archive-group-row-border);
   --archive-row-surface: var(--archive-group-row-surface);
 }
 
-.hibernated-shell .archive-window--group {
+.offloaded-shell .archive-window--group {
   background: var(--archive-group-row-surface);
 }
 
-.hibernated-shell .archive-group > summary:hover,
-.hibernated-shell .archive-window--group > summary:hover {
+.offloaded-shell .archive-group > summary:hover,
+.offloaded-shell .archive-window--group > summary:hover {
   background: oklch(0.91 0.055 270);
 }
-.hibernated-shell [draggable="true"] {
+.offloaded-shell [draggable="true"] {
   cursor: grab;
 }
-.hibernated-shell [draggable="true"]:active {
+.offloaded-shell [draggable="true"]:active {
   cursor: grabbing;
 }
-.hibernated-shell .is-dragging {
+.offloaded-shell .is-dragging {
   opacity: 0.42;
 }
-.hibernated-shell .drop-before {
+.offloaded-shell .drop-before {
   box-shadow: inset 0 3px #2c6eaa;
 }
-.hibernated-shell .drop-after {
+.offloaded-shell .drop-after {
   box-shadow: inset 0 -3px #2c6eaa;
 }
-.hibernated-shell .drop-inside {
+.offloaded-shell .drop-inside {
   outline: 3px solid #2c6eaa;
   outline-offset: -3px;
   background: #d8eaf3;
@@ -680,19 +680,19 @@ header > strong {
   outline-offset: 2px;
   box-shadow: 0 0 0 4px #d1a900;
 }
-.hibernated-shell .is-direct-filter-match > summary,
-.hibernated-shell .archive-tab.is-direct-filter-match {
+.offloaded-shell .is-direct-filter-match > summary,
+.offloaded-shell .archive-tab.is-direct-filter-match {
   box-shadow: inset 4px 0 #d1a900;
 }
-.hibernated-shell .archive-list {
+.offloaded-shell .archive-list {
   min-width: 1080px;
   gap: 14px;
   padding: 14px 0;
   background: transparent;
 }
-.hibernated-shell .archive-list > .archive-window,
-.hibernated-shell .archive-list > .archive-session,
-.hibernated-shell .archive-list > .archive-tab--standalone {
+.offloaded-shell .archive-list > .archive-window,
+.offloaded-shell .archive-list > .archive-session,
+.offloaded-shell .archive-list > .archive-tab--standalone {
   overflow: hidden;
   border-top: 1px solid var(--archive-row-border);
   border-bottom: 1px solid var(--archive-row-border);
@@ -702,7 +702,7 @@ header > strong {
     inset 1px 0 var(--archive-row-border),
     inset -1px 0 var(--archive-row-border);
 }
-.hibernated-shell .archive-list > :first-child {
+.offloaded-shell .archive-list > :first-child {
   border-top: 1px solid var(--archive-row-border);
 }
 .empty {
@@ -711,9 +711,9 @@ header > strong {
   color: #526874;
   font-size: 1.05rem;
 }
-.hibernated-shell .archive-window > summary,
-.hibernated-shell .archive-session > summary,
-.hibernated-shell .archive-group > summary {
+.offloaded-shell .archive-window > summary,
+.offloaded-shell .archive-session > summary,
+.offloaded-shell .archive-group > summary {
   display: grid;
   min-height: 52px;
   grid-template-columns: var(--archive-table-columns);
@@ -724,15 +724,15 @@ header > strong {
     inset 1px 0 var(--archive-row-border),
     inset -1px 0 var(--archive-row-border);
 }
-.hibernated-shell .archive-window[open] > summary,
-.hibernated-shell .archive-session[open] > summary,
-.hibernated-shell .archive-group[open] > summary {
+.offloaded-shell .archive-window[open] > summary,
+.offloaded-shell .archive-session[open] > summary,
+.offloaded-shell .archive-group[open] > summary {
   position: relative;
   border-bottom: 0;
 }
-.hibernated-shell .archive-window[open] > summary::after,
-.hibernated-shell .archive-session[open] > summary::after,
-.hibernated-shell .archive-group[open] > summary::after {
+.offloaded-shell .archive-window[open] > summary::after,
+.offloaded-shell .archive-session[open] > summary::after,
+.offloaded-shell .archive-group[open] > summary::after {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -741,21 +741,21 @@ header > strong {
   content: "";
   pointer-events: none;
 }
-.hibernated-shell .archive-session.is-selected > summary,
-.hibernated-shell .archive-window.is-selected > summary,
-.hibernated-shell .archive-group.is-selected > summary,
-.hibernated-shell .archive-tab.is-selected {
+.offloaded-shell .archive-session.is-selected > summary,
+.offloaded-shell .archive-window.is-selected > summary,
+.offloaded-shell .archive-group.is-selected > summary,
+.offloaded-shell .archive-tab.is-selected {
   box-shadow:
     inset 0 0 0 2px #2c6eaa,
     inset 1px 0 var(--archive-row-border),
     inset -1px 0 var(--archive-row-border);
 }
-.hibernated-shell .archive-tabs {
+.offloaded-shell .archive-tabs {
   margin-left: 38px;
   background: var(--archive-window-surface);
   box-shadow: inset 2px 0 var(--archive-window-border);
 }
-.hibernated-shell .archive-tab {
+.offloaded-shell .archive-tab {
   grid-template-columns: var(--archive-table-columns);
   gap: 0;
   padding: 0;
@@ -764,19 +764,19 @@ header > strong {
     inset 1px 0 var(--archive-row-border),
     inset -1px 0 var(--archive-row-border);
 }
-.hibernated-shell .archive-window > summary > *,
-.hibernated-shell .archive-session > summary > *,
-.hibernated-shell .archive-group > summary > *,
-.hibernated-shell .archive-tab > * {
+.offloaded-shell .archive-window > summary > *,
+.offloaded-shell .archive-session > summary > *,
+.offloaded-shell .archive-group > summary > *,
+.offloaded-shell .archive-tab > * {
   min-height: 52px;
   padding: 12px 15px;
   align-content: center;
 }
-.hibernated-shell .archive-selection-cell {
+.offloaded-shell .archive-selection-cell {
   padding-right: 8px;
   padding-left: 8px;
 }
-.hibernated-shell .archive-type {
+.offloaded-shell .archive-type {
   display: grid;
   place-items: center;
   text-align: center;
@@ -784,21 +784,21 @@ header > strong {
   font-size: 1rem;
   font-weight: 700;
 }
-.hibernated-shell .archive-session-title,
-.hibernated-shell .archive-window-title,
-.hibernated-shell .archive-group-title,
-.hibernated-shell .archive-tab-copy strong {
+.offloaded-shell .archive-session-title,
+.offloaded-shell .archive-window-title,
+.offloaded-shell .archive-group-title,
+.offloaded-shell .archive-tab-copy strong {
   color: var(--archive-row-color);
   font-size: 1.05rem;
 }
 
-.hibernated-shell .archive-window-count,
-.hibernated-shell .archive-tab-copy small,
-.hibernated-shell .archive-tab-meta,
-.hibernated-shell .archive-list button {
+.offloaded-shell .archive-window-count,
+.offloaded-shell .archive-tab-copy small,
+.offloaded-shell .archive-tab-meta,
+.offloaded-shell .archive-list button {
   font-size: 0.95rem;
 }
-.hibernated-shell .archive-date {
+.offloaded-shell .archive-date {
   color: #294755;
   cursor: text;
   font-size: 1.05rem;
@@ -806,22 +806,22 @@ header > strong {
   line-height: 1.1;
   user-select: text;
 }
-.hibernated-shell .archive-session-windows {
+.offloaded-shell .archive-session-windows {
   margin-left: 38px;
 }
-.hibernated-shell .archive-window-actions,
-.hibernated-shell .archive-session-actions,
-.hibernated-shell .archive-group-actions,
-.hibernated-shell .archive-tab-actions {
+.offloaded-shell .archive-window-actions,
+.offloaded-shell .archive-session-actions,
+.offloaded-shell .archive-group-actions,
+.offloaded-shell .archive-tab-actions {
   margin-left: 0;
   padding-left: 12px;
   border-left: 1px solid var(--archive-row-border);
 }
-.hibernated-shell .archive-bookmark-cell .button-label,
-.hibernated-shell .archive-window-actions .button-label,
-.hibernated-shell .archive-session-actions .button-label,
-.hibernated-shell .archive-group-actions .button-label,
-.hibernated-shell .archive-tab-actions .button-label {
+.offloaded-shell .archive-bookmark-cell .button-label,
+.offloaded-shell .archive-window-actions .button-label,
+.offloaded-shell .archive-session-actions .button-label,
+.offloaded-shell .archive-group-actions .button-label,
+.offloaded-shell .archive-tab-actions .button-label {
   position: absolute;
   overflow: hidden;
   width: 1px;
@@ -830,30 +830,30 @@ header > strong {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.hibernated-shell .archive-window-actions > button,
-.hibernated-shell .archive-session-actions > button,
-.hibernated-shell .archive-group-actions > button,
-.hibernated-shell .archive-tab-actions > button {
+.offloaded-shell .archive-window-actions > button,
+.offloaded-shell .archive-session-actions > button,
+.offloaded-shell .archive-group-actions > button,
+.offloaded-shell .archive-tab-actions > button {
   width: 32px;
   min-width: 32px;
   padding: 0;
 }
-.hibernated-shell .archive-bookmark-cell > button {
+.offloaded-shell .archive-bookmark-cell > button {
   width: 40px;
   min-width: 40px;
   padding: 4px;
 }
-.hibernated-shell .archive-group-actions {
+.offloaded-shell .archive-group-actions {
   flex-wrap: nowrap;
   gap: 2px;
 }
-.hibernated-shell .archive-pin-cell,
-.hibernated-shell .archive-bookmark-cell {
+.offloaded-shell .archive-pin-cell,
+.offloaded-shell .archive-bookmark-cell {
   display: grid;
   padding: 8px;
   place-items: center;
 }
-.hibernated-shell .archive-pin-action {
+.offloaded-shell .archive-pin-action {
   width: 40px;
   min-width: 40px;
   min-height: 40px;
@@ -861,22 +861,22 @@ header > strong {
   border-color: #78909d;
   color: #526874;
 }
-.hibernated-shell .archive-pin-action:not(.is-pinned) {
+.offloaded-shell .archive-pin-action:not(.is-pinned) {
   padding: 4px;
 }
-.hibernated-shell .archive-pin-action:not(.is-pinned) .archive-action-icon-pin {
+.offloaded-shell .archive-pin-action:not(.is-pinned) .archive-action-icon-pin {
   width: 30px;
   height: 30px;
 }
-.hibernated-shell .archive-pin-action.is-pinned {
+.offloaded-shell .archive-pin-action.is-pinned {
   border-color: oklch(0.62 0.12 68);
   background: oklch(0.92 0.04 75);
   color: oklch(0.42 0.13 68);
 }
-.hibernated-shell .archive-pin-action.is-pinned .archive-action-icon-pin {
+.offloaded-shell .archive-pin-action.is-pinned .archive-action-icon-pin {
   fill: currentcolor;
 }
-.hibernated-shell .archive-tab-copy small {
+.offloaded-shell .archive-tab-copy small {
   overflow-wrap: anywhere;
   cursor: text;
   text-overflow: clip;
@@ -884,7 +884,7 @@ header > strong {
   white-space: normal;
 }
 @media (max-width: 680px) {
-  .hibernated-shell {
+  .offloaded-shell {
     width: min(calc(100% - 28px), 1280px);
     padding-top: 22px;
   }
@@ -917,7 +917,7 @@ header > strong {
   h1 {
     font-size: 2.4rem;
   }
-  .hibernated-shell .archive-tabs {
+  .offloaded-shell .archive-tabs {
     margin-left: 28px;
   }
 }

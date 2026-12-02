@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hibernated Tabs, Windows, And Sessions</title>
+    <title>Offloaded Tabs, Windows, And Sessions</title>
   </head>
   <body>
-    <main class="hibernated-shell">
+    <main class="offloaded-shell">
       <header>
         <div>
           <h1>
-            Hibernated <span class="archive-color-tab">Tabs</span>,
+            Offloaded <span class="archive-color-tab">Tabs</span>,
             <span class="archive-color-window">Windows</span>, And
             <span class="archive-color-session">Sessions</span>
           </h1>
@@ -82,7 +82,7 @@
           <button
             id="export-archives"
             type="button"
-            title="Download all hibernated entries as a JSON backup"
+            title="Download all offloaded entries as a JSON backup"
           >
             <svg
               class="transfer-action-icon"
@@ -98,7 +98,7 @@
           <button
             id="import-archives"
             type="button"
-            title="Import hibernated entries from a JSON backup"
+            title="Import offloaded entries from a JSON backup"
           >
             <svg
               class="transfer-action-icon"
@@ -121,7 +121,7 @@
             id="restore-all"
             type="button"
             disabled
-            title="Restore every hibernated tab, window, and session"
+            title="Restore every offloaded tab, window, and session"
           >
             Restore All
           </button>
@@ -130,7 +130,7 @@
             class="danger-action"
             type="button"
             disabled
-            title="Erase every local hibernation entry while keeping saved browser bookmark copies"
+            title="Erase every local offloading entry while keeping saved browser bookmark copies"
           >
             Clear All
           </button>
@@ -168,7 +168,7 @@
             id="merge-selected-window"
             type="button"
             disabled
-            title="Move the selected tabs into a new hibernated window"
+            title="Move the selected tabs into a new offloaded window"
           >
             Move To New Window
           </button>
@@ -184,7 +184,7 @@
             id="merge-selected-session"
             type="button"
             disabled
-            title="Move the selected tabs and windows into a new hibernated session"
+            title="Move the selected tabs and windows into a new offloaded session"
           >
             Move To New Session
           </button>
@@ -208,7 +208,7 @@
             id="move-tabs-out"
             type="button"
             disabled
-            title="Move selected nested tabs out as standalone hibernated rows"
+            title="Move selected nested tabs out as standalone offloaded rows"
           >
             Move Tabs Out
           </button>
@@ -216,7 +216,7 @@
             id="duplicate-selected"
             type="button"
             disabled
-            title="Create adjacent copies of the selected hibernated entries"
+            title="Create adjacent copies of the selected offloaded entries"
           >
             Duplicate Selected
           </button>
@@ -224,7 +224,7 @@
             id="restore-selected"
             type="button"
             disabled
-            title="Restore the selected hibernated entries"
+            title="Restore the selected offloaded entries"
           >
             <svg
               class="selection-action-icon"
@@ -243,7 +243,7 @@
             class="danger-action"
             type="button"
             disabled
-            title="Permanently erase the selected hibernated entries"
+            title="Permanently erase the selected offloaded entries"
           >
             <svg
               class="selection-action-icon selection-action-icon-trash"
@@ -261,7 +261,7 @@
             id="clear-selection"
             type="button"
             disabled
-            title="Deselect every selected hibernated entry"
+            title="Deselect every selected offloaded entry"
           >
             Clear Selection
           </button>
@@ -333,20 +333,20 @@
       >
         Drop outside an entry to move it to the top level
       </div>
-      <section class="archive-table-shell" aria-label="Hibernated archive">
+      <section class="archive-table-shell" aria-label="Offloaded archive">
         <div id="archive-table-head" class="archive-table-head" role="row">
           <span class="selection-heading">
             <input
               id="select-all-archives"
               type="checkbox"
-              aria-label="Select all hibernated entries"
+              aria-label="Select all offloaded entries"
             />
           </span>
           <button
             type="button"
             data-sort-key="date"
             aria-sort="descending"
-            title="Sort hibernated entries by date"
+            title="Sort offloaded entries by date"
           >
             Date
             <span
@@ -359,7 +359,7 @@
             type="button"
             data-sort-key="name"
             aria-sort="none"
-            title="Sort hibernated entries by name"
+            title="Sort offloaded entries by name"
           >
             Name <span class="sort-indicator" aria-hidden="true"></span>
           </button>
@@ -376,7 +376,7 @@
             type="button"
             data-sort-key="bookmarked"
             aria-sort="none"
-            title="Sort hibernated entries by bookmark status"
+            title="Sort offloaded entries by bookmark status"
             aria-label="Sort by bookmark status"
           >
             <svg
@@ -399,7 +399,7 @@
             type="button"
             data-sort-key="pinned"
             aria-sort="none"
-            title="Sort hibernated entries by pin status"
+            title="Sort offloaded entries by pin status"
             aria-label="Sort by pin status"
           >
             <svg
@@ -420,12 +420,12 @@
           </button>
         </div>
         <p id="archive-empty" class="empty" hidden>
-          Nothing is hibernated. Use the popup or tab-strip menu to save tabs
-          for later.
+          Nothing is offloaded. Use the popup or tab-strip menu to save tabs for
+          later.
         </p>
         <div id="archive-list" class="archive-list"></div>
       </section>
     </main>
-    <script type="module" src="/src/hibernated/hibernated.ts"></script>
+    <script type="module" src="/src/offloaded/offloaded.ts"></script>
   </body>
 </html>

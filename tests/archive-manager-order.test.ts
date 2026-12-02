@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ArchiveSnapshot } from "../src/background/hibernate-archive";
+import type { ArchiveSnapshot } from "../src/background/offload-archive";
 import {
   getArchiveEntryOrder,
   reconcileArchiveEntryOrder,

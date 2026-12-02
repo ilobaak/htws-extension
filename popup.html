@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hibernate Tabs, Windows, and Sessions</title>
+    <title>Tab Offloader - RAM Saving Tab Manager</title>
   </head>
   <body>
     <main class="popup-shell">
@@ -24,25 +24,25 @@
           <p class="protection-line" id="protection-line">Basic protection</p>
           <button
             class="primary-action"
-            id="hibernate-current"
+            id="offload-current"
             type="button"
             disabled
-            title="Hibernate the current tab when it is not protected"
+            title="Offload the current tab when it is not protected"
           >
-            Hibernate tab
+            Offload tab
           </button>
           <label
             class="site-protection-control"
             id="protect-site-row"
-            title="Prevents this site from being hibernated"
+            title="Prevents this site from being offloaded"
           >
             <input id="protect-site" type="checkbox" />
-            <span id="protect-site-label">Never hibernate this site</span>
+            <span id="protect-site-label">Never offload this site</span>
           </label>
           <label
             class="site-protection-control"
             id="protect-activity-row"
-            title="Prevents hibernation on this site while audio or video is playing, a stream or Picture-in-Picture is active, or a form has unsaved changes. Requires site access."
+            title="Prevents offloading on this site while audio or video is playing, a stream or Picture-in-Picture is active, or a form has unsaved changes. Requires site access."
           >
             <input id="protect-activity" type="checkbox" />
             <span>Protect site's media and forms</span>
@@ -50,9 +50,9 @@
         </header>
 
         <section
-          id="hibernate-group-section"
-          class="popup-section hibernate-controls"
-          aria-label="Hibernate group"
+          id="offload-group-section"
+          class="popup-section offload-controls"
+          aria-label="Offload group"
           hidden
         >
           <div class="window-name-row group-name-row">
@@ -61,23 +61,23 @@
           </div>
           <label
             class="ignore-protection-control"
-            title="Forces hibernation ignoring any protection settings."
+            title="Forces offloading ignoring any protection settings."
           >
             <input id="ignore-group-protection" type="checkbox" />
             <span>Ignore protection</span>
           </label>
           <button
-            id="hibernate-group"
+            id="offload-group"
             type="button"
-            title="Hibernates the entire group as one restorable group. If any tab is protected, the complete group stays open unless Ignore protection is selected."
+            title="Offloads the entire group as one restorable group. If any tab is protected, the complete group stays open unless Ignore protection is selected."
           >
-            Hibernate group
+            Offload group
           </button>
         </section>
 
         <section
-          class="popup-section hibernate-controls"
-          aria-label="Hibernate window"
+          class="popup-section offload-controls"
+          aria-label="Offload window"
         >
           <div class="window-name-row">
             <label for="window-name">Window name:</label>
@@ -85,23 +85,23 @@
           </div>
           <label
             class="ignore-protection-control"
-            title="Forces hibernation ignoring any protection settings."
+            title="Forces offloading ignoring any protection settings."
           >
             <input id="ignore-window-protection" type="checkbox" />
             <span>Ignore protection</span>
           </label>
           <button
-            id="hibernate-window"
+            id="offload-window"
             type="button"
-            title="Hibernates every eligible tab in this window. Protected tabs stay open, and restoring recreates the saved tab order and state."
+            title="Offloads every eligible tab in this window. Protected tabs stay open, and restoring recreates the saved tab order and state."
           >
-            Hibernate this window
+            Offload this window
           </button>
         </section>
 
         <section
-          class="popup-section hibernate-controls"
-          aria-label="Hibernate session"
+          class="popup-section offload-controls"
+          aria-label="Offload session"
         >
           <div class="window-name-row">
             <label for="session-name">Session name:</label>
@@ -109,24 +109,24 @@
           </div>
           <label
             class="ignore-protection-control"
-            title="Forces hibernation ignoring any protection settings."
+            title="Forces offloading ignoring any protection settings."
           >
             <input id="ignore-session-protection" type="checkbox" />
             <span>Ignore protection</span>
           </label>
           <button
-            id="hibernate-session"
+            id="offload-session"
             type="button"
-            title="Hibernates eligible tabs across available regular and private windows as one locally saved session. Browser bookmarks are created only when you use the bookmark button. Private-tab behavior follows Settings."
+            title="Offloads eligible tabs across available regular and private windows as one locally saved session. Browser bookmarks are created only when you use the bookmark button. Private-tab behavior follows Settings."
           >
-            Hibernate session
+            Offload session
           </button>
         </section>
 
         <section class="tab-meter" aria-label="Tab counts">
           <div class="meter-copy">
             <strong><span id="open-count">0</span> open tabs</strong>
-            <span id="hibernated-count">0 hibernated</span>
+            <span id="offloaded-count">0 offloaded</span>
           </div>
           <div class="meter-track" aria-hidden="true">
             <span class="meter-loaded" id="meter-open"></span>
@@ -135,7 +135,7 @@
 
         <section class="archive-section" aria-labelledby="archive-title">
           <div class="archive-section-heading">
-            <h2 id="archive-title">Hibernated Tabs, Windows, And Sessions</h2>
+            <h2 id="archive-title">Offloaded Tabs, Windows, And Sessions</h2>
             <span id="archive-summary">Checking</span>
           </div>
           <div
@@ -144,10 +144,10 @@
           >
             <button
               class="archive-view-action"
-              id="open-hibernated"
+              id="open-offloaded"
               type="button"
-              aria-label="View hibernated tabs, windows, and sessions"
-              title="View hibernated tabs, windows, and sessions"
+              aria-label="View offloaded tabs, windows, and sessions"
+              title="View offloaded tabs, windows, and sessions"
             >
               View
               <svg
@@ -172,7 +172,7 @@
             <button
               id="export-archives"
               type="button"
-              title="Download all hibernated entries as a JSON backup"
+              title="Download all offloaded entries as a JSON backup"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 15V4" />
@@ -184,7 +184,7 @@
             <button
               id="import-archives"
               type="button"
-              title="Import hibernated entries from a JSON backup"
+              title="Import offloaded entries from a JSON backup"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3v11" />
@@ -202,7 +202,7 @@
           </div>
           <div class="archive-table-shell">
             <p class="archive-empty" id="archive-empty" hidden>
-              Hibernate a tab, window, or session to keep its URLs here.
+              Offload a tab, window, or session to keep its URLs here.
             </p>
             <div class="archive-list" id="archive-list"></div>
           </div>
@@ -219,10 +219,10 @@
         <div class="popup-nav-actions">
           <button
             class="settings-action archive-view-footer"
-            id="open-hibernated-footer"
+            id="open-offloaded-footer"
             type="button"
-            aria-label="View hibernated tabs, windows, and sessions"
-            title="View hibernated tabs, windows, and sessions"
+            aria-label="View offloaded tabs, windows, and sessions"
+            title="View offloaded tabs, windows, and sessions"
           >
             <svg
               class="archive-view-icon"

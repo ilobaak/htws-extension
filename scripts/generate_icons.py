@@ -5,7 +5,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "public" / "icons"
-SOURCE = ROOT / "assets" / "branding" / "htws-icon-source.png"
+SOURCE = ROOT / "assets" / "branding" / "tab-offloader-icon-source.png"
 SITE_ICON = ROOT / "store-site" / "assets" / "icon-128.png"
 SIZES = (16, 32, 48, 128)
 

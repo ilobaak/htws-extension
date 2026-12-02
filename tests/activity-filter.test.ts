@@ -8,9 +8,9 @@ import type { ActivityLogEntry } from "../src/background/activity-log";
 
 const entries: ActivityLogEntry[] = [
   {
-    action: "hibernate",
+    action: "offload",
     detail: "One protected tab left open.",
-    id: "hibernate-window",
+    id: "offload-window",
     occurredAt: Date.UTC(2026, 10, 7, 12),
     outcome: "partial",
     tabs: [
@@ -34,8 +34,8 @@ const entries: ActivityLogEntry[] = [
 
 describe("activity filtering", () => {
   it.each<[ActivityTypeFilter, string]>([
-    ["hibernate", "hibernate-window"],
-    ["window", "hibernate-window"],
+    ["offload", "offload-window"],
+    ["window", "offload-window"],
     ["restore", "restore-tab"],
     ["tab", "restore-tab"],
   ])("filters %s across actions and targets", (type, expectedId) => {
@@ -48,7 +48,7 @@ describe("activity filtering", () => {
     "matches visible entry text for %s",
     (query) => {
       expect(filterActivityEntries(entries, "all", query)[0]?.id).toBe(
-        "hibernate-window",
+        "offload-window",
       );
     },
   );

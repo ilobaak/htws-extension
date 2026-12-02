@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  planAutoHibernateBatches,
+  planAutoOffloadBatches,
   resolveLastAccessed,
-  shouldCheckAutoHibernateTab,
-} from "../src/core/auto-hibernate";
+  shouldCheckAutoOffloadTab,
+} from "../src/core/auto-offload";
 import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
 
 const NOW = 1_800_000_000_000;
@@ -34,10 +34,10 @@ function settings(overrides: Partial<Settings> = {}): Settings {
   return { ...DEFAULT_SETTINGS, ...overrides };
 }
 
-describe("automatic hibernation scheduling", () => {
+describe("automatic offloading scheduling", () => {
   it("checks an inactive website when the default delay elapses", () => {
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab(),
         DEFAULT_SETTINGS,
         NOW - 60 * 60_000,
@@ -48,7 +48,7 @@ describe("automatic hibernation scheduling", () => {
 
   it("skips active, recent, and never-scheduled tabs", () => {
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab({ active: true }),
         DEFAULT_SETTINGS,
         NOW - 60 * 60_000,
@@ -56,7 +56,7 @@ describe("automatic hibernation scheduling", () => {
       ),
     ).toBe(false);
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab(),
         DEFAULT_SETTINGS,
         NOW - 59 * 60_000,
@@ -64,9 +64,9 @@ describe("automatic hibernation scheduling", () => {
       ),
     ).toBe(false);
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab(),
-        settings({ autoHibernateMinutes: null }),
+        settings({ autoOffloadMinutes: null }),
         NOW - 24 * 60 * 60_000,
         NOW,
       ),
@@ -76,7 +76,7 @@ describe("automatic hibernation scheduling", () => {
   it("requires explicit scope for internal and private tabs", () => {
     const old = NOW - 60 * 60_000;
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab({ url: "chrome://settings" }),
         DEFAULT_SETTINGS,
         old,
@@ -84,7 +84,7 @@ describe("automatic hibernation scheduling", () => {
       ),
     ).toBe(false);
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab({ incognito: true }),
         DEFAULT_SETTINGS,
         old,
@@ -92,17 +92,17 @@ describe("automatic hibernation scheduling", () => {
       ),
     ).toBe(false);
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab({ url: "chrome://settings" }),
-        settings({ autoHibernateIncludeInternalPages: true }),
+        settings({ autoOffloadIncludeInternalPages: true }),
         old,
         NOW,
       ),
     ).toBe(true);
     expect(
-      shouldCheckAutoHibernateTab(
+      shouldCheckAutoOffloadTab(
         tab({ incognito: true }),
-        settings({ autoHibernateIncludeIncognito: true }),
+        settings({ autoOffloadIncludeIncognito: true }),
         old,
         NOW,
       ),
@@ -116,11 +116,9 @@ describe("automatic hibernation scheduling", () => {
       tab({ groupId: 4, id: 1, lastAccessed: old }),
       tab({ groupId: 4, id: 2, index: 1, lastAccessed: recent }),
     ];
-    expect(planAutoHibernateBatches(grouped, settings(), NOW)).toEqual([]);
+    expect(planAutoOffloadBatches(grouped, settings(), NOW)).toEqual([]);
     grouped[1] = { ...grouped[1]!, lastAccessed: old };
-    expect(planAutoHibernateBatches(grouped, settings(), NOW)).toEqual([
-      grouped,
-    ]);
+    expect(planAutoOffloadBatches(grouped, settings(), NOW)).toEqual([grouped]);
   });
 
   it("plans grouped tabs individually when that behavior is selected", () => {
@@ -130,9 +128,9 @@ describe("automatic hibernation scheduling", () => {
       tab({ groupId: 4, id: 2, index: 1, lastAccessed: old }),
     ];
     expect(
-      planAutoHibernateBatches(
+      planAutoOffloadBatches(
         grouped,
-        settings({ autoHibernateGroupedTabs: "individually" }),
+        settings({ autoOffloadGroupedTabs: "individually" }),
         NOW,
       ),
     ).toEqual([[grouped[0]], [grouped[1]]]);
