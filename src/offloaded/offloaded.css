@@ -1,8 +1,4 @@
 :root {
-  --archive-group-row-color: oklch(0.4 0.13 270);
-  --archive-group-row-border: oklch(0.7 0.09 270);
-  --archive-group-row-surface: oklch(0.95 0.035 270);
-
   color: #211d5a;
   background: #faf7f0;
   font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
@@ -534,7 +530,7 @@ header > strong {
 }
 .archive-table-head [data-sort-key="type"][aria-sort="other"] {
   background: var(--archive-session-surface);
-  color: var(--archive-session-color);
+  color: var(--archive-session-row-color);
   white-space: nowrap;
 }
 .archive-table-head .sort-type-marker {
@@ -542,11 +538,11 @@ header > strong {
 }
 .archive-table-head [data-sort-key="type"][data-type-priority="session"] {
   background: var(--archive-session-surface);
-  color: var(--archive-session-color);
+  color: var(--archive-session-row-color);
 }
 .archive-table-head [data-sort-key="type"][data-type-priority="window"] {
   background: var(--archive-window-surface);
-  color: var(--archive-window-color);
+  color: var(--archive-window-row-color);
 }
 .archive-table-head [data-sort-key="type"][data-type-priority="tab"] {
   background: var(--archive-tab-surface);
@@ -600,12 +596,12 @@ header > strong {
   color: #174e7d;
 }
 .offloaded-shell .archive-session {
-  --archive-row-color: var(--archive-session-color);
+  --archive-row-color: var(--archive-session-row-color);
   --archive-row-border: var(--archive-session-border);
   --archive-row-surface: var(--archive-session-surface);
 }
 .offloaded-shell .archive-window {
-  --archive-row-color: var(--archive-window-color);
+  --archive-row-color: var(--archive-window-row-color);
   --archive-row-border: var(--archive-window-border);
   --archive-row-surface: var(--archive-window-surface);
   background: var(--archive-window-surface);
@@ -628,7 +624,11 @@ header > strong {
 
 .offloaded-shell .archive-group > summary:hover,
 .offloaded-shell .archive-window--group > summary:hover {
-  background: oklch(0.91 0.055 270);
+  background: color-mix(
+    in srgb,
+    var(--archive-group-row-surface) 92%,
+    var(--archive-group-row-color)
+  );
 }
 .offloaded-shell [draggable="true"] {
   cursor: grab;

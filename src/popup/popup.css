@@ -1,8 +1,4 @@
 :root {
-  --archive-group-row-color: oklch(0.4 0.13 270);
-  --archive-group-row-border: oklch(0.7 0.09 270);
-  --archive-group-row-surface: oklch(0.95 0.035 270);
-
   color: #211d5a;
   background: #faf7f0;
   font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
@@ -626,6 +622,7 @@ p {
 
 .popup-shell .archive-session > summary,
 .popup-shell .archive-session[open] > summary {
+  --archive-row-color: var(--archive-session-row-color);
   border-color: var(--archive-session-border);
   background: var(--archive-session-surface);
 }
@@ -667,11 +664,11 @@ p {
 }
 
 .popup-shell .archive-session-title {
-  color: var(--archive-session-color);
+  color: var(--archive-session-row-color);
 }
 
 .popup-shell .archive-window-title {
-  color: var(--archive-window-color);
+  color: var(--archive-window-row-color);
 }
 
 .popup-shell .archive-tab-copy strong {
@@ -682,17 +679,25 @@ p {
   background: color-mix(
     in srgb,
     var(--archive-session-surface) 91%,
-    var(--archive-session-color)
+    var(--archive-session-row-color)
   );
 }
 
 .popup-shell .archive-window > summary:hover {
-  background: oklch(0.9 0.075 78);
+  background: color-mix(
+    in srgb,
+    var(--archive-window-surface) 90%,
+    var(--archive-tab-surface)
+  );
 }
 
 .popup-shell .archive-window--group > summary:hover,
 .popup-shell .archive-group > summary:hover {
-  background: oklch(0.91 0.055 270);
+  background: color-mix(
+    in srgb,
+    var(--archive-group-row-surface) 92%,
+    var(--archive-group-row-color)
+  );
 }
 
 .popup-shell .archive-tab:hover {

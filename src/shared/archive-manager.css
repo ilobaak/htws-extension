@@ -4,10 +4,15 @@
   --archive-tab-surface: #feefd7;
   --archive-window-color: #a94309;
   --archive-window-border: oklch(0.7 0.12 58);
-  --archive-window-surface: #ffe4cc;
+  --archive-window-surface: #ea6c13;
+  --archive-window-row-color: #211d5a;
   --archive-session-color: #211d5a;
   --archive-session-border: #9894bd;
-  --archive-session-surface: #eeedf8;
+  --archive-session-surface: #211d5a;
+  --archive-session-row-color: #feefd7;
+  --archive-group-row-color: #211d5a;
+  --archive-group-row-border: oklch(0.62 0.105 78);
+  --archive-group-row-surface: #fddea1;
 }
 
 .archive-color-tab {
@@ -20,6 +25,24 @@
 
 .archive-color-session {
   color: var(--archive-session-color);
+}
+
+.archive-heading :is(.archive-color-tab, .archive-color-window) {
+  padding-inline: 0.14em;
+  border-radius: 0.12em;
+  background: var(--archive-session-surface);
+}
+
+.archive-heading .archive-color-tab {
+  color: var(--archive-tab-surface);
+}
+
+.archive-heading .archive-color-window {
+  color: var(--archive-window-surface);
+}
+
+.archive-heading .archive-color-session {
+  color: var(--archive-session-surface);
 }
 
 .archive-list {
@@ -780,4 +803,32 @@
   .archive-list button {
     transition: none;
   }
+}
+
+:is(.popup-shell, .offloaded-shell)
+  .archive-session
+  > summary
+  :is(.archive-window-count, .archive-date) {
+  color: var(--archive-session-row-color);
+}
+
+:is(.popup-shell, .offloaded-shell)
+  .archive-window:not(.archive-window--group)
+  > summary
+  :is(.archive-window-count, .archive-date) {
+  color: var(--archive-window-row-color);
+}
+
+:is(.popup-shell, .offloaded-shell)
+  .archive-session
+  > summary
+  .archive-chevron:not(:hover, :focus-visible, :active) {
+  color: var(--archive-session-row-color);
+}
+
+:is(.popup-shell, .offloaded-shell)
+  .archive-window:not(.archive-window--group)
+  > summary
+  .archive-chevron:not(:hover, :focus-visible, :active) {
+  color: var(--archive-window-row-color);
 }
