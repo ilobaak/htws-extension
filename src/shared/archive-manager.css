@@ -435,7 +435,7 @@
 }
 
 .archive-delete-count-tab {
-  color: var(--archive-tab-color, #246b85);
+  color: var(--archive-tab-color, #211d5a);
 }
 
 .delete-confirm-suppress {

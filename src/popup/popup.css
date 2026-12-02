@@ -5,9 +5,9 @@
   --archive-window-color: oklch(0.48 0.13 68);
   --archive-window-border: oklch(0.7 0.12 72);
   --archive-window-surface: oklch(0.94 0.055 78);
-  --archive-tab-color: oklch(0.44 0.11 220);
-  --archive-tab-border: oklch(0.68 0.095 220);
-  --archive-tab-surface: oklch(0.94 0.04 220);
+  --archive-tab-color: #211d5a;
+  --archive-tab-border: oklch(0.56 0.09 78);
+  --archive-tab-surface: #fddea1;
   --archive-group-row-color: oklch(0.4 0.13 270);
   --archive-group-row-border: oklch(0.7 0.09 270);
   --archive-group-row-surface: oklch(0.95 0.035 270);
@@ -701,7 +701,7 @@ p {
 }
 
 .popup-shell .archive-tab:hover {
-  background: oklch(0.9 0.055 220);
+  background: color-mix(in srgb, var(--archive-tab-surface) 91%, #211d5a);
 }
 
 .popup-shell .archive-session-windows {
