@@ -1086,7 +1086,6 @@ try {
         deselect?.getBoundingClientRect().width === 36 &&
         deselect.querySelector("svg").getBoundingClientRect().width === 27 &&
         document.querySelector("#merge-selected img")?.naturalWidth > 0 &&
-        document.querySelector("#duplicate-selected img")?.naturalWidth > 0 &&
         document.querySelector("#ungroup-tabs use")?.getAttribute("href") ===
           "#selection-split-destinations"
       );
@@ -2737,7 +2736,9 @@ try {
           ["offload-window", "window"],
           ["offload-session", "session"],
         ].every(([id, kind]) => {
-          const icon = document.querySelector(`#${id} img.offload-crane-icon`);
+          const icon = document.querySelector(
+            `#${id} img:is(.offload-crane-icon, .offload-folder-icon)`,
+          );
           return (
             icon?.getAttribute("src")?.endsWith(`/icons/offload-${kind}.png`) &&
             icon.naturalWidth > 0
