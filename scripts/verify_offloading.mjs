@@ -2601,13 +2601,13 @@ try {
         document.querySelector("#archive-title")?.children.length === 0 &&
         document.querySelector("#archive-summary")?.children.length === 0 &&
         [
-          [".meter-copy > strong", "rgb(254, 239, 215)"],
-          ["#offloaded-count", "rgb(234, 108, 19)"],
+          [".meter-copy > strong", "rgb(33, 29, 90)"],
+          ["#offloaded-count", "rgb(56, 81, 94)"],
         ].every(([selector, color]) => {
           const style = getComputedStyle(document.querySelector(selector));
           return (
             style.color === color &&
-            Number.parseFloat(style.webkitTextStrokeWidth) > 0
+            Number.parseFloat(style.webkitTextStrokeWidth) === 0
           );
         }),
       craneActions:

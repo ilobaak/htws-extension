@@ -347,17 +347,11 @@ p {
 .tab-meter {
   padding: 3px 1px 5px;
 }
-.meter-copy > strong,
-.meter-copy > span {
-  -webkit-text-stroke: 1.5px var(--archive-session-surface);
-  paint-order: stroke fill;
-}
 .meter-copy strong {
-  color: var(--archive-tab-surface);
   font-size: 0.92rem;
 }
 .meter-copy > span {
-  color: var(--archive-window-surface);
+  color: #38515e;
   font-size: 0.9rem;
   font-weight: 700;
 }
