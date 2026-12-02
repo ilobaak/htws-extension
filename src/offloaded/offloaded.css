@@ -1,13 +1,4 @@
 :root {
-  --archive-session-color: #6f3b91;
-  --archive-session-border: #aa87c2;
-  --archive-session-surface: #f3ebf8;
-  --archive-window-color: oklch(0.48 0.13 68);
-  --archive-window-border: oklch(0.7 0.12 72);
-  --archive-window-surface: oklch(0.94 0.055 78);
-  --archive-tab-color: #211d5a;
-  --archive-tab-border: oklch(0.56 0.09 78);
-  --archive-tab-surface: #feefd7;
   --archive-group-row-color: oklch(0.4 0.13 270);
   --archive-group-row-border: oklch(0.7 0.09 270);
   --archive-group-row-surface: oklch(0.95 0.035 270);
@@ -65,15 +56,6 @@ header > strong {
   color: #38515e;
   font-size: 1.12rem;
   white-space: nowrap;
-}
-.archive-color-session {
-  color: var(--archive-session-color);
-}
-.archive-color-window {
-  color: var(--archive-window-color);
-}
-.archive-color-tab {
-  color: var(--archive-tab-color);
 }
 .archive-color-group {
   color: var(--archive-group-row-color);

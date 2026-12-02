@@ -1,3 +1,27 @@
+:root {
+  --archive-tab-color: #211d5a;
+  --archive-tab-border: oklch(0.56 0.09 78);
+  --archive-tab-surface: #feefd7;
+  --archive-window-color: #a94309;
+  --archive-window-border: oklch(0.7 0.12 58);
+  --archive-window-surface: #ffe4cc;
+  --archive-session-color: #211d5a;
+  --archive-session-border: #9894bd;
+  --archive-session-surface: #eeedf8;
+}
+
+.archive-color-tab {
+  color: var(--archive-tab-color);
+}
+
+.archive-color-window {
+  color: var(--archive-window-color);
+}
+
+.archive-color-session {
+  color: var(--archive-session-color);
+}
+
 .archive-list {
   display: grid;
 }
@@ -423,11 +447,11 @@
 }
 
 .archive-delete-count-session {
-  color: var(--archive-session-color, #6f3b91);
+  color: var(--archive-session-color);
 }
 
 .archive-delete-count-window {
-  color: var(--archive-window-color, #8a5718);
+  color: var(--archive-window-color);
 }
 
 .archive-delete-count-group {
@@ -435,7 +459,7 @@
 }
 
 .archive-delete-count-tab {
-  color: var(--archive-tab-color, #211d5a);
+  color: var(--archive-tab-color);
 }
 
 .delete-confirm-suppress {

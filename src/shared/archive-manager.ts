@@ -1697,3 +1697,13 @@ function errorMessage(error: unknown): string {
     ? error.message
     : "The archive action could not be completed.";
 }
+
+export function archiveSummaryMetric(
+  count: number,
+  type: "session" | "tab" | "window",
+): HTMLSpanElement {
+  const metric = document.createElement("span");
+  metric.className = `archive-color-${type}`;
+  metric.textContent = `${count} ${type}${count === 1 ? "" : "s"}`;
+  return metric;
+}

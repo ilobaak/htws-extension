@@ -6,6 +6,7 @@ import type {
   ArchiveWindowView,
 } from "../background/offload-archive";
 import {
+  archiveSummaryMetric,
   reconcileArchiveEntryOrder,
   renderArchiveManager,
   type ArchiveManagerActions,
@@ -1629,9 +1630,9 @@ function updateSortHeaders(): void {
 }
 
 function renderArchiveSummary(snapshot: ArchiveSnapshot): void {
-  const tabs = summaryMetric(snapshot.tabCount, "tab");
-  const windows = summaryMetric(snapshot.windows.length, "window");
-  const sessions = summaryMetric(snapshot.sessions.length, "session");
+  const tabs = archiveSummaryMetric(snapshot.tabCount, "tab");
+  const windows = archiveSummaryMetric(snapshot.windows.length, "window");
+  const sessions = archiveSummaryMetric(snapshot.sessions.length, "session");
   summary.replaceChildren(
     tabs,
     document.createTextNode(" - "),
@@ -1643,16 +1644,6 @@ function renderArchiveSummary(snapshot: ArchiveSnapshot): void {
     "aria-label",
     [tabs, windows, sessions].map((metric) => metric.textContent).join(", "),
   );
-}
-
-function summaryMetric(
-  count: number,
-  type: "session" | "tab" | "window",
-): HTMLSpanElement {
-  const metric = document.createElement("span");
-  metric.className = `archive-color-${type}`;
-  metric.textContent = `${count} ${type}${count === 1 ? "" : "s"}`;
-  return metric;
 }
 
 function typeLabel(type: TypePriority): string {

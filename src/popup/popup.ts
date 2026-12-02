@@ -2,6 +2,7 @@ import "./popup.css";
 import "../shared/archive-manager.css";
 import type { ArchiveSnapshot } from "../background/offload-archive";
 import {
+  archiveSummaryMetric,
   renderArchiveManager,
   type ArchiveManagerActions,
 } from "../shared/archive-manager";
@@ -409,7 +410,13 @@ function renderTabMeter(openCount: number, offloadedCount: number): void {
 }
 
 function renderArchives(snapshot: ArchiveSnapshot): void {
-  el.archiveSummary.textContent = `${snapshot.tabCount} tab${snapshot.tabCount === 1 ? "" : "s"} - ${snapshot.windows.length} window${snapshot.windows.length === 1 ? "" : "s"} - ${snapshot.sessions.length} session${snapshot.sessions.length === 1 ? "" : "s"}`;
+  el.archiveSummary.replaceChildren(
+    archiveSummaryMetric(snapshot.tabCount, "tab"),
+    document.createTextNode(" - "),
+    archiveSummaryMetric(snapshot.windows.length, "window"),
+    document.createTextNode(" - "),
+    archiveSummaryMetric(snapshot.sessions.length, "session"),
+  );
   el.archiveEmpty.hidden = snapshot.tabCount > 0;
   renderArchiveManager(el.archiveList, snapshot, archiveActions, {
     openFirst: true,

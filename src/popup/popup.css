@@ -1,13 +1,4 @@
 :root {
-  --archive-session-color: #6f3b91;
-  --archive-session-border: #aa87c2;
-  --archive-session-surface: #f3ebf8;
-  --archive-window-color: oklch(0.48 0.13 68);
-  --archive-window-border: oklch(0.7 0.12 72);
-  --archive-window-surface: oklch(0.94 0.055 78);
-  --archive-tab-color: #211d5a;
-  --archive-tab-border: oklch(0.56 0.09 78);
-  --archive-tab-surface: #fddea1;
   --archive-group-row-color: oklch(0.4 0.13 270);
   --archive-group-row-border: oklch(0.7 0.09 270);
   --archive-group-row-surface: oklch(0.95 0.035 270);
@@ -368,7 +359,7 @@ p {
   margin: 0;
   font-size: 0.92rem;
 }
-.archive-section-heading span {
+.archive-section-heading > #archive-summary {
   color: #5a6a75;
   font-size: 0.7rem;
 }
@@ -688,7 +679,11 @@ p {
 }
 
 .popup-shell .archive-session > summary:hover {
-  background: #eadcf3;
+  background: color-mix(
+    in srgb,
+    var(--archive-session-surface) 91%,
+    var(--archive-session-color)
+  );
 }
 
 .popup-shell .archive-window > summary:hover {
