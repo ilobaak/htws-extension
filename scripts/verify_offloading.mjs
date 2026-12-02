@@ -1028,6 +1028,11 @@ try {
     bulkActionCopy:
       [
         ["bookmark-selected", "Bookmark selected"],
+        ["pin-selected", "Pin selected entries"],
+        ["merge-selected", "Merge selected"],
+        ["move-windows-out", "Move windows out"],
+        ["ungroup-tabs", "Ungroup"],
+        ["duplicate-selected", "Duplicate selected"],
         ["delete-selected", "Delete selected"],
         ["restore-selected", "Restore selected"],
         ["clear-selection", "Clear selection"],
@@ -1053,8 +1058,6 @@ try {
       document.querySelector(
         "#delete-selected .selection-action-icon-trash",
       ) !== null &&
-      document.querySelector("#merge-selected")?.textContent?.trim() ===
-        "Merge Selected" &&
       document.querySelector("#create-tab-group") === null &&
       document.querySelector("#restore-all")?.getAttribute("title")?.length >
         0 &&
@@ -1417,6 +1420,54 @@ try {
       `Offloaded table controls are incomplete: ${JSON.stringify(archiveUi)}`,
     );
   }
+  const pinSessionId = await offloadedPage.$eval(
+    '.archive-session > summary input[data-selection-type="session"]',
+    (checkbox) => {
+      checkbox.click();
+      return decodeURIComponent(checkbox.dataset.selectionId);
+    },
+  );
+  for (const pinned of [true, false]) {
+    await offloadedPage.click("#pin-selected");
+    await offloadedPage.waitForFunction(
+      (state) => {
+        const button = document.querySelector("#pin-selected");
+        return (
+          !button.disabled &&
+          button.getAttribute("aria-pressed") === String(state)
+        );
+      },
+      { timeout: 5000 },
+      pinned,
+    );
+    const selectionPinned = await offloadedPage.evaluate(
+      async (sessionId, state) => {
+        const snapshot = await chrome.runtime.sendMessage({
+          type: "GET_ARCHIVES",
+        });
+        const session = snapshot.sessions.find(
+          (entry) => entry.sessionId === sessionId,
+        );
+        if (session === undefined || session.windows.length === 0) return false;
+        const entries = [
+          session,
+          ...session.windows,
+          ...session.windows.flatMap((window) => [
+            ...(window.groups ?? []),
+            ...window.tabs,
+          ]),
+        ];
+        return entries.every(
+          (entry) => (entry.archivePinned === true) === state,
+        );
+      },
+      pinSessionId,
+      pinned,
+    );
+    if (!selectionPinned)
+      throw new Error("Bulk pin did not update the entire selected session.");
+  }
+  await offloadedPage.click("#clear-selection");
   const rowSelectionClickContract = await offloadedPage.evaluate(async () => {
     document.querySelector("#clear-selection")?.click();
     const first = document.querySelector(".archive-tab--standalone");

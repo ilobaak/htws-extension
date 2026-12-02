@@ -1401,7 +1401,7 @@ function createPinCell(
   return cell;
 }
 
-function createPinIcon(pinned: boolean): SVGSVGElement {
+export function createPinIcon(pinned: boolean): SVGSVGElement {
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   icon.classList.add("archive-action-icon", "archive-action-icon-pin");
   icon.setAttribute("viewBox", "0 0 24 24");
@@ -1648,7 +1648,7 @@ function createRestoreIcon(
   return icon;
 }
 
-function createActionIcon(
+export function createActionIcon(
   iconName: ArchiveActionIcon,
 ): SVGSVGElement | HTMLImageElement {
   if (iconName === "erase" || iconName === "rename") {

@@ -147,29 +147,32 @@
             disabled
             aria-label="Bookmark selected"
             title="Save permanent browser bookmark copies for the selected entries without removing existing copies"
-          >
-            <svg
-              class="selection-action-icon"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="M7 4h10v16l-5-3-5 3V4Z" />
-            </svg>
-          </button>
+          ></button>
+          <button
+            id="pin-selected"
+            type="button"
+            disabled
+            aria-label="Pin selected entries"
+            aria-pressed="false"
+            title="Pin selected entries"
+          ></button>
           <button
             id="merge-selected"
             type="button"
             disabled
+            aria-label="Merge selected"
             title="Merge selected entries into the first selected entry at the highest hierarchy level"
           >
             <svg
-              class="selection-action-icon"
-              viewBox="0 0 24 24"
+              class="selection-action-icon selection-icon-wide"
+              viewBox="0 0 36 24"
               aria-hidden="true"
             >
-              <path d="M4 6h4l4 5m8-5h-4l-4 5v8m-3-3 3 3 3-3" />
+              <path class="selection-folder-tab" d="M11 15h6l2 2h6v6H11z" />
+              <path
+                d="M3 2c0 5 4 7 8 7h7m15-7c0 5-4 7-8 7h-7m0 0v5m-3-3 3 3 3-3"
+              />
             </svg>
-            Merge Selected
           </button>
           <button
             id="merge-selected-window"
@@ -191,17 +194,23 @@
             id="move-windows-out"
             type="button"
             disabled
+            aria-label="Move windows out"
             title="Move selected windows out of their sessions"
           >
             <svg
-              class="selection-action-icon selection-action-icon-window"
-              viewBox="0 0 24 24"
+              class="selection-action-icon selection-icon-wide"
+              viewBox="0 0 52 24"
               aria-hidden="true"
             >
-              <path class="selection-icon-surface" d="M3 6h12v13H3z" />
-              <path d="M3 10h12m3 1 3-3-3-3m-6 3h9" />
+              <path class="selection-folder-window" d="M2 7h6l2 3h7v10H2z" />
+              <path
+                class="selection-folder-tab"
+                d="M39 1h5l2 2h5v7H39zM39 14h5l2 2h5v7H39z"
+              />
+              <path
+                d="M18 14h6c4 0 4-8 8-8h4m-3-3 3 3-3 3M24 14c4 0 4 5 8 5h4m-3-3 3 3-3 3"
+              />
             </svg>
-            Move Windows Out
           </button>
           <button
             id="merge-selected-session"
@@ -239,17 +248,17 @@
             id="ungroup-tabs"
             type="button"
             disabled
+            aria-label="Ungroup"
             title="Remove selected tabs from their preserved group"
           >
-            <svg
-              class="selection-action-icon selection-action-icon-group"
-              viewBox="0 0 24 24"
+            <img
+              class="selection-action-icon selection-action-icon-transfer"
+              src="/icons/ungroup-tabs.png"
+              width="56"
+              height="22"
+              alt=""
               aria-hidden="true"
-            >
-              <path class="selection-icon-surface" d="M3 7h8v12H3z" />
-              <path d="M15 7h6v12h-6m-3-6h2" />
-            </svg>
-            Ungroup
+            />
           </button>
           <button
             id="move-tabs-out"
@@ -271,6 +280,7 @@
             id="duplicate-selected"
             type="button"
             disabled
+            aria-label="Duplicate selected"
             title="Create adjacent copies of the selected offloaded entries"
           >
             <svg
@@ -278,9 +288,9 @@
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
-              <path d="M8 8h12v12H8zM16 4H4v12" />
+              <path class="selection-folder-tab" d="M2 4h6l2 3h8v12H2z" />
+              <path class="selection-folder-tab" d="M6 8h6l2 3h8v11H6z" />
             </svg>
-            Duplicate Selected
           </button>
           <button
             id="restore-selected"
@@ -325,7 +335,7 @@
             title="Deselect every selected offloaded entry"
           >
             <svg
-              class="selection-action-icon"
+              class="selection-action-icon selection-action-icon-deselect"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >

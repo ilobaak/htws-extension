@@ -68,6 +68,7 @@ import {
   restoreArchiveWindow,
   runArchiveMutationWithoutHistory,
   toggleArchiveSessionBookmark,
+  pinArchiveSelection,
   toggleArchivePin,
   toggleArchiveTabBookmark,
   toggleArchiveWindowBookmark,
@@ -438,6 +439,10 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
       return handleRestoreAll();
     case "BOOKMARK_ARCHIVE_SELECTION":
       return bookmarkArchiveSelection(message.selection);
+    case "PIN_ARCHIVE_SELECTION":
+      return recordArchiveMutation("Pin or Unpin Selected", () =>
+        pinArchiveSelection(message.selection),
+      );
     case "RESTORE_ARCHIVE_SELECTION":
       return handleRestoreSelection(message.selection);
     case "DELETE_ARCHIVE_SELECTION":

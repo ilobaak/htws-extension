@@ -53,7 +53,7 @@ ui.filter -> ui.table: "filtered snapshot + match IDs"
 ui.selection -> worker.messages: "restore / delete / duplicate / merge / regroup"
 ui.selection -> settings.deletion_warning: "gate Delete / Backspace and bulk deletion"
 ui.drag -> worker.messages: "move item"
-ui.pinning -> worker.messages: "toggle item pin"
+ui.pinning -> worker.messages: "Toggle one entry or pin/unpin all selected entries and descendants in one undoable write"
 ui.actions -> settings.deletion_warning: "gate row erase with the shared confirmation dialog"
 ui.actions -> worker.messages: "rename / restore / erase without layout shift"
 worker.messages -> worker.archive

@@ -308,15 +308,32 @@ header > strong {
   height: 22px;
   object-fit: contain;
 }
-.selection-action-icon-window {
-  --selection-icon-surface: var(--archive-window-surface);
+.selection-icon-wide {
+  width: 46px;
+  height: 22px;
 }
-.selection-action-icon-group {
-  --selection-icon-surface: var(--archive-group-row-surface);
-}
-.selection-action-icon .selection-icon-surface {
+.selection-folder-tab,
+.selection-folder-window {
   stroke: var(--archive-session-surface);
-  fill: var(--selection-icon-surface);
+}
+.selection-folder-tab {
+  fill: var(--archive-tab-surface);
+}
+.selection-folder-window {
+  fill: var(--archive-window-surface);
+}
+.selection-action-icon-deselect {
+  width: 27px;
+  height: 27px;
+}
+.selection-actions .archive-action-icon-bookmark,
+.selection-actions .archive-action-icon-pin {
+  width: 27px;
+  height: 27px;
+}
+#pin-selected.is-pinned .archive-action-icon-pin {
+  color: #b88700;
+  fill: currentcolor;
 }
 .selection-action-icon-trash {
   stroke-width: 1.85;

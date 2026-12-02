@@ -894,6 +894,45 @@ export async function toggleArchivePin(
   return { pinned };
 }
 
+export async function pinArchiveSelection(
+  selection: ArchiveSelection,
+  dependencies: ArchiveDependencies = getDefaultDependencies(),
+): Promise<ArchivePinResult> {
+  const store = await loadStore(dependencies);
+  const expanded = expandArchiveSelection(store, selection);
+  const targets = new Set<{ archivePinned?: true }>();
+  for (const sessionId of expanded.sessionIds) {
+    const session = store.sessions[sessionId];
+    if (session !== undefined) targets.add(session);
+  }
+  for (const windowId of expanded.wholeWindowIds) {
+    const window = store.windows[windowId];
+    if (window === undefined) continue;
+    targets.add(window);
+    for (const group of Object.values(window.groups)) targets.add(group);
+  }
+  for (const id of selection.groupIds ?? []) {
+    const [windowId = "", groupKey] = id.split("\u0000", 2);
+    const group =
+      groupKey === undefined
+        ? undefined
+        : store.windows[windowId]?.groups[groupKey];
+    if (group !== undefined) targets.add(group);
+  }
+  for (const { tab } of selectedTabRecords(store, expanded.tabIds))
+    targets.add(tab);
+  if (targets.size === 0)
+    throw new Error("Select at least one archived entry.");
+
+  const pinned = [...targets].some((target) => target.archivePinned !== true);
+  for (const target of targets) {
+    if (pinned) target.archivePinned = true;
+    else delete target.archivePinned;
+  }
+  await saveStore(store, dependencies);
+  return { pinned };
+}
+
 export async function deleteArchiveSelection(
   selection: ArchiveSelection,
   dependencies: ArchiveDependencies = getDefaultDependencies(),

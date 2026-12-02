@@ -69,6 +69,10 @@ export interface BookmarkArchiveSelectionMessage {
   selection: ArchiveSelectionPayload;
   type: "BOOKMARK_ARCHIVE_SELECTION";
 }
+export interface PinArchiveSelectionMessage {
+  selection: ArchiveSelectionPayload;
+  type: "PIN_ARCHIVE_SELECTION";
+}
 export interface RestoreArchiveSelectionMessage {
   selection: ArchiveSelectionPayload;
   type: "RESTORE_ARCHIVE_SELECTION";
@@ -232,6 +236,7 @@ export type WorkerMessage =
   | RestoreArchiveGroupMessage
   | DeleteArchiveGroupMessage
   | BookmarkArchiveSelectionMessage
+  | PinArchiveSelectionMessage
   | RestoreArchiveSelectionMessage
   | DeleteArchiveSelectionMessage
   | DuplicateArchiveSelectionMessage
@@ -317,6 +322,7 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
     c.type === "MOVE_ARCHIVE_TABS_OUT" ||
     c.type === "MOVE_ARCHIVE_WINDOWS_OUT" ||
     c.type === "BOOKMARK_ARCHIVE_SELECTION" ||
+    c.type === "PIN_ARCHIVE_SELECTION" ||
     c.type === "RESTORE_ARCHIVE_SELECTION" ||
     c.type === "DELETE_ARCHIVE_SELECTION" ||
     c.type === "DUPLICATE_ARCHIVE_SELECTION"

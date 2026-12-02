@@ -34,6 +34,7 @@ import {
   toggleArchiveTabBookmark,
   toggleArchiveSessionBookmark,
   toggleArchiveWindowBookmark,
+  pinArchiveSelection,
   toggleArchivePin,
   undoArchiveChange,
   updateArchiveGroup,
@@ -1860,6 +1861,81 @@ describe("offload archive", () => {
     snapshot = await getArchiveSnapshot(harness.dependencies);
     expect(snapshot.sessions[0]?.windows).toHaveLength(2);
     expect(snapshot.windows).toHaveLength(0);
+  });
+
+  it("pins and unpins selected containers and descendants without touching other entries", async () => {
+    harness.dependencies.tabGroups.get = async (groupId) => ({
+      collapsed: false,
+      color: "blue",
+      id: groupId,
+      shared: false,
+      title: "Research",
+      windowId: 7,
+    });
+    const session = await offloadsession(
+      [
+        [
+          sourceTab({ id: 10, windowId: 7, groupId: 44 }),
+          sourceTab({ id: 11, index: 1, windowId: 7 }),
+        ],
+      ],
+      "Session",
+      harness.dependencies,
+    );
+    await offloadTabs(
+      [sourceTab({ id: 20, windowId: 8 })],
+      harness.dependencies,
+      "Selected window",
+    );
+    await offloadTabs(
+      [sourceTab({ id: 30, windowId: 9 })],
+      harness.dependencies,
+      "Unselected window",
+    );
+    const before = await getArchiveSnapshot(harness.dependencies);
+    const nested = before.sessions[0]!.windows[0]!;
+    const selected = before.windows.find(
+      ({ name }) => name === "Selected window",
+    )!;
+    await toggleArchivePin(
+      { id: session.sessionId, type: "session" },
+      harness.dependencies,
+    );
+    const selection = {
+      sessionIds: [session.sessionId],
+      tabIds: [nested.tabs[0]!.bookmarkId],
+      windowIds: [selected.folderId, nested.folderId],
+    };
+
+    await expect(
+      pinArchiveSelection(selection, harness.dependencies),
+    ).resolves.toEqual({ pinned: true });
+    const pinned = await getArchiveSnapshot(harness.dependencies);
+    expect(pinned.sessions).toMatchObject([
+      {
+        archivePinned: true,
+        windows: [
+          {
+            archivePinned: true,
+            groups: [{ archivePinned: true }],
+            tabs: [{ archivePinned: true }, { archivePinned: true }],
+          },
+        ],
+      },
+    ]);
+    expect(
+      pinned.windows.find(({ name }) => name === "Selected window"),
+    ).toMatchObject({ archivePinned: true, tabs: [{ archivePinned: true }] });
+    expect(
+      pinned.windows.find(({ name }) => name === "Unselected window")
+        ?.archivePinned,
+    ).toBeUndefined();
+
+    await expect(
+      pinArchiveSelection(selection, harness.dependencies),
+    ).resolves.toEqual({ pinned: false });
+    const unpinned = await getArchiveSnapshot(harness.dependencies);
+    expect(JSON.stringify(unpinned)).not.toContain("archivePinned");
   });
 
   it("duplicates named selections with fresh IDs and deletes them in bulk", async () => {

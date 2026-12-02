@@ -7,6 +7,8 @@ import type {
 } from "../background/offload-archive";
 import {
   archiveSummaryMetric,
+  createActionIcon,
+  createPinIcon,
   reconcileArchiveEntryOrder,
   renderArchiveManager,
   type ArchiveManagerActions,
@@ -45,6 +47,10 @@ const mergeSelectedEntries = get<HTMLButtonElement>("merge-selected");
 const mergeSelectedWindow = get<HTMLButtonElement>("merge-selected-window");
 const mergeSelectedSession = get<HTMLButtonElement>("merge-selected-session");
 const bookmarkSelected = get<HTMLButtonElement>("bookmark-selected");
+const pinSelected = get<HTMLButtonElement>("pin-selected");
+const bookmarkIcon = createActionIcon("bookmark");
+bookmarkIcon.classList.add("selection-action-icon");
+bookmarkSelected.append(bookmarkIcon);
 const restoreSelected = get<HTMLButtonElement>("restore-selected");
 const moveTabsOut = get<HTMLButtonElement>("move-tabs-out");
 const groupCreator = get<HTMLDivElement>("group-creator");
@@ -107,6 +113,7 @@ restoreAll.addEventListener("click", () => void restoreEveryArchive());
 undoArchive.addEventListener("click", () => void changeHistory("undo"));
 redoArchive.addEventListener("click", () => void changeHistory("redo"));
 bookmarkSelected.addEventListener("click", () => void bookmarkSelection());
+pinSelected.addEventListener("click", () => void pinSelection());
 restoreSelected.addEventListener("click", () => void restoreSelection());
 mergeSelectedEntries.addEventListener("click", () => void mergeSelection());
 mergeSelectedWindow.addEventListener(
@@ -567,6 +574,36 @@ async function bookmarkSelection(): Promise<void> {
   } catch (error) {
     showStatus(
       errorMessage(error, "The selected entries could not be bookmarked."),
+      true,
+    );
+  } finally {
+    selectionBusy = false;
+    updateSelectionControls();
+  }
+}
+
+async function pinSelection(): Promise<void> {
+  selectionBusy = true;
+  updateSelectionControls();
+  try {
+    const response = (await chrome.runtime.sendMessage({
+      selection: selectionPayload(),
+      type: "PIN_ARCHIVE_SELECTION",
+    })) as { error?: string; pinned?: boolean } | undefined;
+    if (typeof response?.pinned !== "boolean") {
+      throw new Error(
+        response?.error ?? "The selected pins could not be updated.",
+      );
+    }
+    entryOrder = undefined;
+    await refresh(
+      response.pinned
+        ? "Selected entries pinned."
+        : "Selected entries unpinned.",
+    );
+  } catch (error) {
+    showStatus(
+      errorMessage(error, "The selected pins could not be updated."),
       true,
     );
   } finally {
@@ -1406,17 +1443,35 @@ function updateSelectionControls(): void {
   if (snapshot === undefined) return;
   let selectedTabs = 0;
   let selectedEntries = 0;
+  let allSelectedPinned = true;
+  const checkGroups = (
+    window: ArchiveWindowView,
+    windowSelected: boolean,
+  ): void => {
+    for (const group of window.groups ?? []) {
+      if (
+        windowSelected ||
+        selectedGroupIds.has(`${window.folderId}\u0000${group.key}`)
+      )
+        allSelectedPinned &&= group.archivePinned === true;
+    }
+  };
   let canMoveTabsOut = false;
   let canMoveWindowsOut = false;
   for (const session of snapshot.sessions) {
     const sessionSelected = selectedSessionIds.has(session.sessionId);
-    if (sessionSelected) selectedEntries += 1;
+    if (sessionSelected) {
+      selectedEntries += 1;
+      allSelectedPinned &&= session.archivePinned === true;
+    }
     for (const window of session.windows) {
       const windowSelected =
         sessionSelected || selectedWindowIds.has(window.folderId);
+      checkGroups(window, windowSelected);
       if (windowSelected) {
         selectedEntries += 1;
         canMoveWindowsOut = true;
+        allSelectedPinned &&= window.archivePinned === true;
       }
       for (const tab of window.tabs) {
         const groupSelected =
@@ -1429,6 +1484,7 @@ function updateSelectionControls(): void {
         ) {
           selectedEntries += 1;
           selectedTabs += 1;
+          allSelectedPinned &&= tab.archivePinned === true;
           canMoveTabsOut = true;
         }
       }
@@ -1436,7 +1492,11 @@ function updateSelectionControls(): void {
   }
   for (const window of snapshot.windows) {
     const windowSelected = selectedWindowIds.has(window.folderId);
-    if (windowSelected) selectedEntries += 1;
+    checkGroups(window, windowSelected);
+    if (windowSelected) {
+      selectedEntries += 1;
+      allSelectedPinned &&= window.archivePinned === true;
+    }
     for (const tab of window.tabs) {
       const groupSelected =
         tab.groupKey !== undefined &&
@@ -1448,6 +1508,7 @@ function updateSelectionControls(): void {
       ) {
         selectedEntries += 1;
         selectedTabs += 1;
+        allSelectedPinned &&= tab.archivePinned === true;
         canMoveTabsOut = true;
       }
     }
@@ -1456,6 +1517,7 @@ function updateSelectionControls(): void {
     if (selectedTabIds.has(tab.bookmarkId)) {
       selectedEntries += 1;
       selectedTabs += 1;
+      allSelectedPinned &&= tab.archivePinned === true;
     }
   }
   const topLevelCount =
@@ -1474,6 +1536,22 @@ function updateSelectionControls(): void {
   selectionSummary.textContent = `${selectedTabs} tab${selectedTabs === 1 ? "" : "s"} selected`;
   const hasTabs = selectedTabs > 0;
   bookmarkSelected.disabled = selectionBusy || selectedEntries === 0;
+  pinSelected.disabled = selectionBusy || selectedEntries === 0;
+  const pinned = selectedEntries > 0 && allSelectedPinned;
+  if (
+    pinSelected.firstElementChild === null ||
+    pinSelected.getAttribute("aria-pressed") !== String(pinned)
+  ) {
+    const icon = createPinIcon(pinned);
+    icon.classList.add("selection-action-icon");
+    pinSelected.replaceChildren(icon);
+    pinSelected.classList.toggle("is-pinned", pinned);
+    pinSelected.setAttribute("aria-pressed", String(pinned));
+    pinSelected.title = pinned
+      ? "Unpin selected entries"
+      : "Pin selected entries";
+    pinSelected.setAttribute("aria-label", pinSelected.title);
+  }
   restoreSelected.disabled = selectionBusy || selectedEntries === 0;
   mergeSelectedWindow.disabled = selectionBusy || !hasTabs;
   mergeSelectedSession.disabled = selectionBusy || !hasTabs;
