@@ -1623,7 +1623,6 @@ function updateSortHeaders(): void {
       button.dataset.sortKey === "bookmarked" ||
       button.dataset.sortKey === "pinned"
     ) {
-      button.classList.toggle("is-sort-active", active);
       button.dataset.sortDirection = active ? sortDirection : "";
     }
   });

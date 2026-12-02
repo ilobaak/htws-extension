@@ -136,13 +136,14 @@ describe("offload archive", () => {
       [
         sourceTab({ id: 10 }),
         sourceTab({ id: 11, index: 1, url: "https://example.com/two" }),
+        sourceTab({ id: 12, index: 2, url: "https://example.com/three" }),
       ],
       harness.dependencies,
       "Research window",
     );
     let snapshot = await getArchiveSnapshot(harness.dependencies);
     const window = snapshot.windows[0]!;
-    const tabIds = window.tabs.map((tab) => tab.bookmarkId);
+    const tabIds = window.tabs.slice(0, 2).map((tab) => tab.bookmarkId);
     const created = await createArchiveGroup(
       tabIds,
       "Research",
@@ -182,7 +183,8 @@ describe("offload archive", () => {
     );
     expect(harness.groupedTabs.at(-1)).toMatchObject({ tabIds: [100] });
     snapshot = await getArchiveSnapshot(harness.dependencies);
-    expect(snapshot.windows[0]?.tabs).toHaveLength(1);
+    expect(snapshot.windows[0]?.tabs).toHaveLength(2);
+    expect(snapshot.tabs).toEqual([]);
     expect(snapshot.windows[0]?.groups).toEqual([]);
   });
 
@@ -215,6 +217,70 @@ describe("offload archive", () => {
       (await getArchiveSnapshot(harness.dependencies)).windows[0]?.groups?.[0]
         ?.color,
     ).toBe("grey");
+  });
+
+  it("ungroups top-level group tabs as standalone entries", async () => {
+    harness.dependencies.tabGroups.get = async (groupId) => ({
+      collapsed: false,
+      color: "blue",
+      id: groupId,
+      shared: false,
+      title: "Research",
+      windowId: 7,
+    });
+    await offloadTabs(
+      [
+        sourceTab({ groupId: 44, id: 10 }),
+        sourceTab({
+          groupId: 44,
+          id: 11,
+          index: 1,
+          url: "https://example.com/two",
+        }),
+        sourceTab({
+          groupId: 44,
+          id: 12,
+          index: 2,
+          url: "https://example.com/three",
+        }),
+      ],
+      harness.dependencies,
+      undefined,
+      "group",
+    );
+    const before = await getArchiveSnapshot(harness.dependencies);
+    const group = before.windows[0]!;
+    const [first, ...remaining] = group.tabs.map((tab) => tab.bookmarkId);
+
+    await moveArchiveTabsToGroup(
+      [first!],
+      group.folderId,
+      undefined,
+      harness.dependencies,
+    );
+    const partial = await getArchiveSnapshot(harness.dependencies);
+    expect(partial.tabs).toMatchObject([{ bookmarkId: first }]);
+    expect(partial.tabs[0]?.groupKey).toBeUndefined();
+    expect(partial.windows).toMatchObject([
+      {
+        entryType: "group",
+        tabs: remaining.map((bookmarkId) => ({ bookmarkId })),
+      },
+    ]);
+
+    await moveArchiveTabsToGroup(
+      remaining,
+      group.folderId,
+      undefined,
+      harness.dependencies,
+    );
+    const after = await getArchiveSnapshot(harness.dependencies);
+    expect(after.windows).toEqual([]);
+    expect(after.sessions).toEqual([]);
+    expect(after.tabs.map((tab) => tab.bookmarkId).sort()).toEqual(
+      [first, ...remaining].sort(),
+    );
+    expect(after.tabs.every((tab) => tab.groupKey === undefined)).toBe(true);
   });
 
   it("recolors an unnamed top-level group without inventing a name", async () => {

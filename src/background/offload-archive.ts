@@ -394,6 +394,20 @@ export async function moveArchiveTabsToGroup(
   ) {
     throw new Error("A group cannot mix regular and private tabs.");
   }
+  if (
+    groupKey === undefined &&
+    window.entryType === "group" &&
+    window.sessionId === undefined
+  ) {
+    const standaloneRecords = records.map((record) => {
+      const tab = { ...record.tab };
+      delete tab.groupKey;
+      return { ...record, tab };
+    });
+    moveTabRecordsToRoot(store, standaloneRecords);
+    await saveStore(store, dependencies);
+    return { movedTabs: records.length };
+  }
   let nextIndex = Object.values(window.tabs).reduce(
     (maximum, tab) => Math.max(maximum, tab.index + 1),
     0,
@@ -651,20 +665,7 @@ export async function moveArchiveTabsOut(
   if (records.length === 0) {
     throw new Error("Select at least one tab that is inside a window.");
   }
-  for (const record of records) {
-    const entryId = createArchiveId("entry");
-    const window: ArchivedWindowMetadata = {
-      createdAt: record.tab.createdAt,
-      entryType: "tab",
-      groups: {},
-      ...(record.tab.incognito ? { incognito: true as const } : {}),
-      sourceWindowId: record.window.sourceWindowId,
-      tabs: {},
-    };
-    appendTabRecords(window, [record]);
-    store.windows[entryId] = window;
-  }
-  removeTabRecords(store, records);
+  moveTabRecordsToRoot(store, records);
   await saveStore(store, dependencies);
   return { movedTabs: records.length };
 }
@@ -2663,6 +2664,26 @@ function uniqueGroupKey(
     suffix += 1;
   }
   return candidate;
+}
+
+function moveTabRecordsToRoot(
+  store: ArchiveStore,
+  records: SelectedTabRecord[],
+): void {
+  for (const record of records) {
+    const entryId = createArchiveId("entry");
+    const window: ArchivedWindowMetadata = {
+      createdAt: record.tab.createdAt,
+      entryType: "tab",
+      groups: {},
+      ...(record.tab.incognito ? { incognito: true as const } : {}),
+      sourceWindowId: record.window.sourceWindowId,
+      tabs: {},
+    };
+    appendTabRecords(window, [record]);
+    store.windows[entryId] = window;
+  }
+  removeTabRecords(store, records);
 }
 
 function removeTabRecords(

@@ -912,10 +912,16 @@ try {
     dateTextProminent: [...document.querySelectorAll(".archive-date")].every(
       (time) => {
         const style = getComputedStyle(time);
+        const entry = time.closest("summary")?.parentElement;
+        const expectedColor = entry?.matches(".archive-session")
+          ? "rgb(254, 239, 215)"
+          : entry?.matches(".archive-window:not(.archive-window--group)")
+            ? "rgb(33, 29, 90)"
+            : "rgb(41, 71, 85)";
         return (
           Number.parseFloat(style.fontSize) >= 16 &&
           Number.parseFloat(style.fontWeight) >= 600 &&
-          style.color === "rgb(41, 71, 85)"
+          style.color === expectedColor
         );
       },
     ),
@@ -930,15 +936,18 @@ try {
     typeCellsCentered: [...document.querySelectorAll(".archive-type")].every(
       (type) => getComputedStyle(type).textAlign === "center",
     ),
-    semanticTypeColors: (() => {
-      const colors = ["session", "window", "tab", "group"].map(
-        (type) =>
-          getComputedStyle(
-            document.querySelector(`.archive-${type} .archive-type`),
-          ).color,
-      );
-      return new Set(colors).size === 4;
-    })(),
+    semanticTypeColors: [
+      [".archive-session > summary .archive-type", "rgb(254, 239, 215)"],
+      [
+        ".archive-window:not(.archive-window--group) > summary .archive-type",
+        "rgb(33, 29, 90)",
+      ],
+      [".archive-tab .archive-type", "rgb(33, 29, 90)"],
+      [".archive-group > summary .archive-type", "rgb(33, 29, 90)"],
+    ].every(
+      ([selector, color]) =>
+        getComputedStyle(document.querySelector(selector)).color === color,
+    ),
     allEntrySideWalls: [
       ...document.querySelectorAll(
         ".archive-session > summary, .archive-window > summary, .archive-group > summary, .archive-tab",
@@ -965,18 +974,12 @@ try {
         getComputedStyle(title).color === getComputedStyle(type).color
       );
     })(),
-    windowUsesOrange: (() => {
-      const probe = document.createElement("span");
-      probe.style.color = "var(--archive-window-color)";
-      document.body.append(probe);
-      const expected = getComputedStyle(probe).color;
-      probe.remove();
-      return (
-        getComputedStyle(
-          document.querySelector(".archive-window .archive-type"),
-        ).color === expected
-      );
-    })(),
+    windowUsesOrange:
+      getComputedStyle(
+        document.querySelector(
+          ".archive-window:not(.archive-window--group) > summary",
+        ),
+      ).backgroundColor === "rgb(234, 108, 19)",
     coloredHeadingTypes:
       document.querySelectorAll("h1 [class^='archive-color-']").length === 3,
     enlargedColoredSummary:
@@ -1047,6 +1050,14 @@ try {
         0 &&
       document.querySelector("#clear-archives")?.getAttribute("title")?.length >
         0,
+    selectedActionIcons: [
+      ...document.querySelectorAll(".selection-actions > button"),
+    ].every(
+      (button) =>
+        button.querySelector(
+          "svg.selection-action-icon[aria-hidden='true']",
+        ) !== null,
+    ),
     selectionControls:
       document.querySelector("#select-all-archives") !== null &&
       document.querySelector("#bookmark-selected") !== null &&
@@ -1337,6 +1348,7 @@ try {
     !archiveUi.historyAndDragControls ||
     !archiveUi.bulkActionCopy ||
     !archiveUi.selectionControls ||
+    !archiveUi.selectedActionIcons ||
     !archiveUi.pinControls ||
     !archiveUi.bookmarkHeaderIsIconOnly ||
     !archiveUi.clearAllBelowImport ||
@@ -2251,61 +2263,47 @@ try {
       `Type sorting did not cycle through all three priorities: ${JSON.stringify({ tabFirstSortWorks, windowFirstSortWorks })}`,
     );
   }
-  await offloadedPage.click('[data-sort-key="bookmarked"]');
-  const bookmarkedSortState = await offloadedPage.evaluate(() => {
-    const header = document.querySelector('[data-sort-key="bookmarked"]');
-    return {
-      background: header ? getComputedStyle(header).backgroundColor : "",
-      hasArrow: header?.querySelector(".sort-indicator") !== null,
-      arrowDirection: header
-        ?.querySelector(".sort-indicator")
-        ?.getAttribute("data-direction"),
-      filledIconVisible:
-        header?.querySelector(".archive-bookmark-header-icon-filled") !==
-          null &&
-        getComputedStyle(
-          header.querySelector(".archive-bookmark-header-icon-filled"),
-        ).display !== "none",
-      notSquished: header !== null && header.scrollWidth <= header.clientWidth,
-    };
-  });
-  if (
-    bookmarkedSortState.background !== "rgb(244, 200, 75)" ||
-    !bookmarkedSortState.hasArrow ||
-    bookmarkedSortState.arrowDirection !== "descending" ||
-    !bookmarkedSortState.notSquished ||
-    !bookmarkedSortState.filledIconVisible
-  ) {
-    throw new Error(
-      `Bookmarked sort state is incomplete: ${JSON.stringify(bookmarkedSortState)}`,
-    );
-  }
-  await offloadedPage.click('[data-sort-key="bookmarked"]');
-  const bookmarkedReverseState = await offloadedPage.evaluate(() => {
-    const header = document.querySelector('[data-sort-key="bookmarked"]');
-    return {
-      ariaSort: header?.getAttribute("aria-sort"),
-      background: header ? getComputedStyle(header).backgroundColor : "",
-      arrowDirection: header
-        ?.querySelector(".sort-indicator")
-        ?.getAttribute("data-direction"),
-      outlineIconVisible:
-        header?.querySelector(".archive-bookmark-header-icon-outline") !==
-          null &&
-        getComputedStyle(
-          header.querySelector(".archive-bookmark-header-icon-outline"),
-        ).display !== "none",
-    };
-  });
-  if (
-    bookmarkedReverseState.ariaSort !== "ascending" ||
-    bookmarkedReverseState.arrowDirection !== "ascending" ||
-    !bookmarkedReverseState.outlineIconVisible ||
-    bookmarkedReverseState.background === "rgb(244, 200, 75)"
-  ) {
-    throw new Error(
-      `Bookmarked reverse sort stayed highlighted: ${JSON.stringify(bookmarkedReverseState)}`,
-    );
+  for (const [key, icon] of [
+    ["bookmarked", "bookmark"],
+    ["pinned", "pin"],
+  ]) {
+    const selector = `[data-sort-key="${key}"]`;
+    for (const direction of ["descending", "ascending"]) {
+      await offloadedPage.click(selector);
+      const state = await offloadedPage.$eval(
+        selector,
+        (header, name) => {
+          const filled = getComputedStyle(
+            header.querySelector(`.archive-${name}-header-icon-filled`),
+          );
+          const outline = getComputedStyle(
+            header.querySelector(`.archive-${name}-header-icon-outline`),
+          );
+          return {
+            direction: header.getAttribute("aria-sort"),
+            hasArrow: header.querySelector(".sort-indicator") !== null,
+            iconColor: filled.color,
+            filledVisible: filled.display !== "none",
+            outlineVisible: outline.display !== "none",
+            fits: header.scrollWidth <= header.clientWidth,
+          };
+        },
+        icon,
+      );
+      const descending = direction === "descending";
+      if (
+        state.direction !== direction ||
+        state.hasArrow ||
+        !state.fits ||
+        state.filledVisible !== descending ||
+        state.outlineVisible === descending ||
+        state.iconColor !== "rgb(184, 135, 0)"
+      ) {
+        throw new Error(
+          `Unexpected ${key} sort icon: ${JSON.stringify(state)}`,
+        );
+      }
+    }
   }
   const archiveFilterContract = await offloadedPage.evaluate(() => {
     const filter = document.querySelector("#archive-text-filter");
@@ -2587,32 +2585,32 @@ try {
       renameActionsRemoved:
         document.querySelector(".popup-shell .archive-action-icon-rename") ===
         null,
-      semanticRowColors: (() => {
-        const surfaces = [
-          ".archive-session > summary",
-          ".archive-window > summary",
-          ".archive-tab",
-        ].map(
-          (selector) =>
-            getComputedStyle(document.querySelector(selector)).backgroundColor,
+      semanticRowColors: [
+        [".archive-session > summary", "rgb(33, 29, 90)"],
+        [
+          ".archive-window:not(.archive-window--group) > summary",
+          "rgb(234, 108, 19)",
+        ],
+        [".archive-tab", "rgb(254, 239, 215)"],
+      ].every(
+        ([selector, color]) =>
+          getComputedStyle(document.querySelector(selector)).backgroundColor ===
+          color,
+      ),
+      archiveHeadingColors: [
+        [".archive-color-tab", "rgb(254, 239, 215)"],
+        [".archive-color-window", "rgb(234, 108, 19)"],
+        [".archive-color-session", "rgb(33, 29, 90)"],
+      ].every(([selector, color]) => {
+        const style = getComputedStyle(
+          document.querySelector(`#archive-title ${selector}`),
         );
-        const titles = [
-          ".archive-session-title",
-          ".archive-window-title",
-          ".archive-tab-copy strong",
-        ].map(
-          (selector) =>
-            getComputedStyle(document.querySelector(selector)).color,
+        return (
+          style.color === color &&
+          style.backgroundColor === "rgba(0, 0, 0, 0)" &&
+          Number.parseFloat(style.webkitTextStrokeWidth) > 0
         );
-        return new Set(surfaces).size === 3 && new Set(titles).size === 3;
-      })(),
-      archivePaletteShifted:
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--archive-window-color")
-          .includes(" 68)") &&
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--archive-tab-color")
-          .includes(" 220)"),
+      }),
       popupUrlsHaveFullHoverText: [
         ...document.querySelectorAll(".archive-tab-url"),
       ].every(
@@ -2736,7 +2734,7 @@ try {
     !popupUi.iconSetComplete ||
     !popupUi.renameActionsRemoved ||
     !popupUi.semanticRowColors ||
-    !popupUi.archivePaletteShifted ||
+    !popupUi.archiveHeadingColors ||
     !popupUi.popupUrlsHaveFullHoverText ||
     !popupUi.labelsHidden ||
     !popupUi.nestedTabAttached ||

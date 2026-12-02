@@ -162,6 +162,13 @@
             disabled
             title="Merge selected entries into the first selected entry at the highest hierarchy level"
           >
+            <svg
+              class="selection-action-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M4 6h4l4 5m8-5h-4l-4 5v8m-3-3 3 3 3-3" />
+            </svg>
             Merge Selected
           </button>
           <button
@@ -170,6 +177,14 @@
             disabled
             title="Move the selected tabs into a new offloaded window"
           >
+            <svg
+              class="selection-action-icon selection-action-icon-window"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path class="selection-icon-surface" d="M3 5h13v14H3z" />
+              <path d="M3 9h13m0 5h6m-6 0 2-2m-2 2 2 2" />
+            </svg>
             Move To New Window
           </button>
           <button
@@ -178,6 +193,14 @@
             disabled
             title="Move selected windows out of their sessions"
           >
+            <svg
+              class="selection-action-icon selection-action-icon-window"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path class="selection-icon-surface" d="M3 6h12v13H3z" />
+              <path d="M3 10h12m3 1 3-3-3-3m-6 3h9" />
+            </svg>
             Move Windows Out
           </button>
           <button
@@ -186,6 +209,14 @@
             disabled
             title="Move the selected tabs and windows into a new offloaded session"
           >
+            <svg
+              class="selection-action-icon selection-action-icon-session"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path class="selection-icon-surface" d="M3 5h13v14H3z" />
+              <path class="selection-icon-detail" d="M10 9v6m-3-3h6" />
+            </svg>
             Move To New Session
           </button>
           <button
@@ -194,6 +225,14 @@
             disabled
             title="Move selected tabs into a new preserved group"
           >
+            <svg
+              class="selection-action-icon selection-action-icon-group"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path class="selection-icon-surface" d="M3 7h10v12H3z" />
+              <path d="M7 4h9v3m3 3v8m-4-4h8" />
+            </svg>
             Move To New Group
           </button>
           <button
@@ -202,6 +241,14 @@
             disabled
             title="Remove selected tabs from their preserved group"
           >
+            <svg
+              class="selection-action-icon selection-action-icon-group"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path class="selection-icon-surface" d="M3 7h8v12H3z" />
+              <path d="M15 7h6v12h-6m-3-6h2" />
+            </svg>
             Ungroup
           </button>
           <button
@@ -210,6 +257,14 @@
             disabled
             title="Move selected nested tabs out as standalone offloaded rows"
           >
+            <svg
+              class="selection-action-icon selection-action-icon-tab"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path class="selection-icon-surface" d="M3 7h4l2 2h5v10H3z" />
+              <path d="M18 8l4 4-4 4m-6-4h10" />
+            </svg>
             Move Tabs Out
           </button>
           <button
@@ -218,6 +273,13 @@
             disabled
             title="Create adjacent copies of the selected offloaded entries"
           >
+            <svg
+              class="selection-action-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M8 8h12v12H8zM16 4H4v12" />
+            </svg>
             Duplicate Selected
           </button>
           <button
@@ -263,6 +325,13 @@
             disabled
             title="Deselect every selected offloaded entry"
           >
+            <svg
+              class="selection-action-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M5 5h14v14H5zM9 12h6" />
+            </svg>
             Clear Selection
           </button>
         </div>
@@ -393,7 +462,6 @@
             >
               <path d="M7 4h10v16l-5-3-5 3V4Z" />
             </svg>
-            <span class="sort-indicator" aria-hidden="true"></span>
           </button>
           <button
             type="button"
@@ -416,7 +484,6 @@
             >
               <path d="M8 3h8l-1 6 3 3v2h-5v7l-2-2v-5H6v-2l3-3-1-6Z" />
             </svg>
-            <span class="sort-indicator" aria-hidden="true"></span>
           </button>
         </div>
         <p id="archive-empty" class="empty" hidden>

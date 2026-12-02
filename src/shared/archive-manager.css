@@ -27,6 +27,15 @@
   color: var(--archive-session-color);
 }
 
+.archive-heading {
+  color: #384656;
+}
+
+.archive-heading .archive-color-session {
+  -webkit-text-stroke: max(1.5px, 0.055em) var(--archive-group-row-surface);
+  paint-order: stroke fill;
+}
+
 :is(.archive-heading, #archive-summary)
   :is(.archive-color-tab, .archive-color-window) {
   -webkit-text-stroke: max(1.5px, 0.055em) var(--archive-session-surface);
