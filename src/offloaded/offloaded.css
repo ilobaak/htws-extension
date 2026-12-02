@@ -303,6 +303,11 @@ header > strong {
   height: 22px;
   object-fit: contain;
 }
+.selection-action-icon-restore {
+  width: 24px;
+  height: 22px;
+  object-fit: contain;
+}
 .selection-action-icon-window {
   --selection-icon-surface: var(--archive-window-surface);
 }

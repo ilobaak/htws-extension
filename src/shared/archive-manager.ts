@@ -259,7 +259,11 @@ function createArchiveSession(
       actions.renameSession(session.sessionId, name),
     ).catch((error) => actions.showError(errorMessage(error)));
   });
-  const restore = actionButton("Restore session", "restore");
+  const restoreKind = tableColumns ? "session" : undefined;
+  const restore = actionButton(
+    "Restore session",
+    createRestoreIcon(restoreKind),
+  );
   restore.addEventListener("click", () => {
     void runAction(restore, "Restoring…", "Restore session", () =>
       actions.restoreSession(session.sessionId),
@@ -270,6 +274,7 @@ function createArchiveSession(
     "Restore session",
     () => actions.restoreSession(session.sessionId),
     actions,
+    restoreKind,
   );
   const erase = actionButton("Erase session", "erase", "danger-action");
   erase.addEventListener("click", () => {
@@ -457,9 +462,14 @@ function createArchiveWindow(
       actions.renameWindow(window.folderId, name),
     ).catch((error) => actions.showError(errorMessage(error)));
   });
+  const restoreKind = tableColumns
+    ? isGroupEntry
+      ? "group"
+      : "window"
+    : undefined;
   const restore = actionButton(
     isGroupEntry ? "Restore group" : "Restore window",
-    "restore",
+    createRestoreIcon(restoreKind),
   );
   restore.addEventListener("click", () => {
     void runAction(restore, "Restoring…", "Restore window", () =>
@@ -471,6 +481,7 @@ function createArchiveWindow(
     isGroupEntry ? "Restore group" : "Restore window",
     () => actions.restoreWindow(window.folderId),
     actions,
+    restoreKind,
   );
   const bookmarkLabel = window.bookmarked ? "Remove bookmark" : "Bookmark";
   const bookmark = actionButton(
@@ -710,7 +721,11 @@ function createArchiveGroupRow(
     if (showRename) actionBar.append(rename);
   }
   if (actions.restoreGroup !== undefined) {
-    const restore = actionButton("Restore group", "restore");
+    const restoreKind = tableColumns ? "group" : undefined;
+    const restore = actionButton(
+      "Restore group",
+      createRestoreIcon(restoreKind),
+    );
     restore.addEventListener("click", () => {
       void runAction(restore, "Restoring…", "Restore group", () =>
         actions.restoreGroup!(group.folderId, group.key),
@@ -723,6 +738,7 @@ function createArchiveGroupRow(
         "Restore group",
         () => actions.restoreGroup!(group.folderId, group.key),
         actions,
+        restoreKind,
       ),
       count,
     );
@@ -938,6 +954,7 @@ function createArchiveTab(
   const title = document.createElement("strong");
   title.textContent = tab.title;
   title.title = tab.title;
+  const restoreKind = tableColumns ? "tab" : undefined;
   const titleLine = document.createElement("div");
   titleLine.className = "archive-tab-title-line";
   titleLine.append(
@@ -946,6 +963,7 @@ function createArchiveTab(
       `Restore ${tab.title}`,
       () => actions.restoreTab(tab.bookmarkId),
       actions,
+      restoreKind,
     ),
   );
   if (tab.incognito) titleLine.append(createPrivateIndicator("Private tab"));
@@ -999,7 +1017,7 @@ function createArchiveTab(
       actions.renameTab(tab.bookmarkId, name),
     ).catch((error) => actions.showError(errorMessage(error)));
   });
-  const restore = actionButton("Restore", "restore");
+  const restore = actionButton("Restore", createRestoreIcon(restoreKind));
   restore.setAttribute("aria-label", `Restore ${tab.title}`);
   restore.addEventListener("click", () => {
     void runAction(restore, "Restoring…", "Restore", () =>
@@ -1535,7 +1553,7 @@ function typePriorityOrder(
 
 function actionButton(
   label: string,
-  iconName: ArchiveActionIcon,
+  iconName: ArchiveActionIcon | HTMLElement | SVGSVGElement,
   className?: string,
   bookmarked = false,
 ): HTMLButtonElement {
@@ -1550,7 +1568,9 @@ function actionButton(
   if (bookmarked) {
     button.classList.add("is-bookmarked");
   }
-  button.append(createActionIcon(iconName));
+  button.append(
+    typeof iconName === "string" ? createActionIcon(iconName) : iconName,
+  );
   const labelElement = document.createElement("span");
   labelElement.className = "button-label";
   labelElement.textContent = label;
@@ -1563,6 +1583,7 @@ function nameRestoreTarget(
   label: string,
   action: () => Promise<void>,
   actions: ArchiveManagerActions,
+  restoreKind?: "tab" | "window" | "session" | "group",
 ): HTMLSpanElement {
   const target = document.createElement("span");
   target.className = "archive-name-restore";
@@ -1572,7 +1593,7 @@ function nameRestoreTarget(
   target.setAttribute("role", "button");
   const icon = document.createElement("span");
   icon.className = "archive-hover-restore";
-  icon.append(createActionIcon("restore"));
+  icon.append(createRestoreIcon(restoreKind));
   target.append(title, icon);
   const restore = (event: Event): void => {
     event.preventDefault();
@@ -1613,6 +1634,18 @@ function runConfirmedDelete(
     if (!(await actions.confirmDelete(summary))) return;
     await runAction(button, "Erasing…", restingLabel, action);
   })().catch((error) => actions.showError(errorMessage(error)));
+}
+
+function createRestoreIcon(
+  kind?: "tab" | "window" | "session" | "group",
+): HTMLImageElement | SVGSVGElement {
+  if (kind === undefined) return createActionIcon("restore");
+  const icon = document.createElement("img");
+  icon.className = "archive-action-icon archive-action-icon-restore";
+  icon.alt = "";
+  icon.setAttribute("aria-hidden", "true");
+  icon.src = `icons/restore-${kind}.png`;
+  return icon;
 }
 
 function createActionIcon(iconName: ArchiveActionIcon): SVGSVGElement {

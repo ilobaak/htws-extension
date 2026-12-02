@@ -1029,6 +1029,7 @@ try {
       [
         ["bookmark-selected", "Bookmark selected"],
         ["delete-selected", "Delete selected"],
+        ["restore-selected", "Restore selected"],
         ["clear-selection", "Clear selection"],
         ["merge-selected-window", "Move to new window"],
         ["merge-selected-session", "Move to new session"],
@@ -1048,10 +1049,7 @@ try {
         "move-tabs-to-group",
         "move-tabs-out",
       ].every((id) => document.querySelector(`#${id} img`)?.naturalWidth > 0) &&
-      document.querySelector("#restore-selected")?.textContent?.trim() ===
-        "Restore Selected" &&
-      document.querySelector("#restore-selected .selection-action-icon") !==
-        null &&
+      document.querySelector("#restore-selected img")?.naturalWidth > 0 &&
       document.querySelector(
         "#delete-selected .selection-action-icon-trash",
       ) !== null &&
@@ -1264,9 +1262,23 @@ try {
     stablePinIcon:
       document.querySelector(".archive-pin-action")?.textContent?.trim() ===
         "" && document.querySelector(".archive-pin-action svg") !== null,
-    restoreUsesWindowIcon:
-      document.querySelector(".archive-action-icon-restore")
-        ?.childElementCount === 4,
+    restoreIconsMatchEntryTypes: [
+      [".archive-session-actions", "session"],
+      [
+        ".archive-window:not(.archive-window--group) > summary .archive-window-actions",
+        "window",
+      ],
+      [".archive-group-actions", "group"],
+      [".archive-tab-actions", "tab"],
+    ].every(([selector, kind]) => {
+      const icon = document.querySelector(
+        `${selector} img.archive-action-icon-restore`,
+      );
+      return (
+        icon?.getAttribute("src") === `icons/restore-${kind}.png` &&
+        icon.naturalWidth > 0
+      );
+    }),
     sortIndicatorStyled: (() => {
       const indicator = document.querySelector(
         '.archive-table-head [data-sort-key="date"] .sort-indicator',
@@ -1377,7 +1389,7 @@ try {
     !archiveUi.hoverRestoreControls.valid ||
     !archiveUi.groupActionsSingleRow ||
     !archiveUi.stablePinIcon ||
-    !archiveUi.restoreUsesWindowIcon ||
+    !archiveUi.restoreIconsMatchEntryTypes ||
     !archiveUi.sortIndicatorStyled ||
     !archiveUi.actionsBeforeType ||
     !archiveUi.nameActionsSeamless ||
