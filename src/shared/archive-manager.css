@@ -27,22 +27,18 @@
   color: var(--archive-session-color);
 }
 
-.archive-heading :is(.archive-color-tab, .archive-color-window) {
-  padding-inline: 0.14em;
-  border-radius: 0.12em;
-  background: var(--archive-session-surface);
+:is(.archive-heading, #archive-summary)
+  :is(.archive-color-tab, .archive-color-window) {
+  -webkit-text-stroke: max(1.5px, 0.055em) var(--archive-session-surface);
+  paint-order: stroke fill;
 }
 
-.archive-heading .archive-color-tab {
+:is(.archive-heading, #archive-summary) .archive-color-tab {
   color: var(--archive-tab-surface);
 }
 
-.archive-heading .archive-color-window {
+:is(.archive-heading, #archive-summary) .archive-color-window {
   color: var(--archive-window-surface);
-}
-
-.archive-heading .archive-color-session {
-  color: var(--archive-session-surface);
 }
 
 .archive-list {
