@@ -2730,18 +2730,29 @@ try {
             Number.parseFloat(style.webkitTextStrokeWidth) === 0
           );
         }),
-      craneActions:
+      offloadFolderActions:
         [
-          ["offload-current", "tab"],
-          ["offload-window", "window"],
-          ["offload-session", "session"],
-        ].every(([id, kind]) => {
-          const icon = document.querySelector(
-            `#${id} img:is(.offload-crane-icon, .offload-folder-icon)`,
-          );
+          ["offload-current", "tab", "rgb(254, 239, 215)", "rgb(33, 29, 90)"],
+          ["offload-window", "window", "rgb(234, 108, 19)", "rgb(33, 29, 90)"],
+          [
+            "offload-session",
+            "session",
+            "rgb(33, 29, 90)",
+            "rgb(254, 239, 215)",
+          ],
+        ].every(([id, kind, background, ink]) => {
+          const button = document.getElementById(id);
+          const icon = button?.querySelector("img.offload-folder-icon");
+          if (
+            !icon?.getAttribute("src")?.endsWith(`/icons/offload-${kind}.png`)
+          )
+            return false;
+          const style = getComputedStyle(button);
           return (
-            icon?.getAttribute("src")?.endsWith(`/icons/offload-${kind}.png`) &&
-            icon.naturalWidth > 0
+            icon.naturalWidth === 72 &&
+            icon.naturalHeight === 64 &&
+            style.backgroundColor === background &&
+            style.color === ink
           );
         }) &&
         document.querySelector("#offload-window-label")?.textContent ===
@@ -2901,7 +2912,7 @@ try {
     !popupUi.renameActionsRemoved ||
     !popupUi.semanticRowColors ||
     !popupUi.popupDisplayColors ||
-    !popupUi.craneActions ||
+    !popupUi.offloadFolderActions ||
     !popupUi.popupRestoreImages ||
     !popupUi.viewIconColors ||
     !popupUi.popupUrlsHaveFullHoverText ||

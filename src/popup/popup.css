@@ -164,34 +164,54 @@ p {
   gap: 6px;
 }
 
-.offload-crane-icon,
 .offload-folder-icon {
+  width: 30px;
+  height: 30px;
   flex: none;
   object-fit: contain;
 }
 
-.offload-crane-icon {
-  width: 24px;
-  height: 24px;
+#offload-current {
+  --offload-surface: var(--archive-tab-surface);
+  --offload-ink: var(--archive-tab-color);
 }
 
-.offload-folder-icon {
-  width: 30px;
-  height: 30px;
+#offload-window {
+  --offload-surface: var(--archive-window-surface);
+  --offload-ink: var(--archive-window-row-color);
 }
 
-.primary-action {
-  border: 0;
-  background: #205f95;
-  color: #f8fbfc;
+#offload-session {
+  --offload-surface: var(--archive-session-surface);
+  --offload-ink: var(--archive-session-row-color);
 }
 
-.primary-action:hover:not(:disabled) {
-  background: #174e7d;
+:is(#offload-current, #offload-window, #offload-session) {
+  border: 1px solid var(--offload-ink);
+  background: var(--offload-surface);
+  color: var(--offload-ink);
 }
-.primary-action:active:not(:disabled) {
+
+:is(#offload-window, #offload-session) {
+  padding-block: 1px;
+}
+
+:is(#offload-current, #offload-window, #offload-session):hover:not(:disabled) {
+  border-color: var(--offload-ink);
+  background: color-mix(
+    in srgb,
+    var(--offload-surface) 92%,
+    var(--offload-ink)
+  );
+}
+
+:is(#offload-current, #offload-window, #offload-session):active:not(:disabled) {
   transform: translateY(1px);
-  background: #123f67;
+  background: color-mix(
+    in srgb,
+    var(--offload-surface) 85%,
+    var(--offload-ink)
+  );
 }
 
 .site-protection-control {
