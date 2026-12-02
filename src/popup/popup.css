@@ -155,10 +155,6 @@ p {
     transform 120ms ease-out;
 }
 
-.popup-icon-definitions {
-  position: absolute;
-}
-
 #offload-current,
 #offload-window,
 #offload-session {
@@ -169,19 +165,16 @@ p {
 }
 
 .offload-crane-icon {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  fill: none;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
+  object-fit: contain;
 }
 
-.offload-crane-tab {
-  fill: var(--archive-group-row-surface);
-  stroke: var(--archive-session-surface);
+#offload-current .offload-crane-icon {
+  padding: 1px;
+  border-radius: 3px;
+  background: #f8fbfc;
 }
 
 .primary-action {

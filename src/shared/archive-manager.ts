@@ -84,7 +84,7 @@ type ArchiveEntry =
   | { createdAt: number; tab: ArchiveTabView }
   | { createdAt: number; window: ArchiveWindowView };
 
-type ArchiveActionIcon = "bookmark" | "erase" | "rename" | "restore";
+type ArchiveActionIcon = "bookmark" | "erase" | "rename";
 
 export function renderArchiveManager(
   container: HTMLElement,
@@ -259,7 +259,7 @@ function createArchiveSession(
       actions.renameSession(session.sessionId, name),
     ).catch((error) => actions.showError(errorMessage(error)));
   });
-  const restoreKind = tableColumns ? "session" : undefined;
+  const restoreKind = "session";
   const restore = actionButton(
     "Restore session",
     createRestoreIcon(restoreKind),
@@ -462,11 +462,7 @@ function createArchiveWindow(
       actions.renameWindow(window.folderId, name),
     ).catch((error) => actions.showError(errorMessage(error)));
   });
-  const restoreKind = tableColumns
-    ? isGroupEntry
-      ? "group"
-      : "window"
-    : undefined;
+  const restoreKind = isGroupEntry ? "group" : "window";
   const restore = actionButton(
     isGroupEntry ? "Restore group" : "Restore window",
     createRestoreIcon(restoreKind),
@@ -721,7 +717,7 @@ function createArchiveGroupRow(
     if (showRename) actionBar.append(rename);
   }
   if (actions.restoreGroup !== undefined) {
-    const restoreKind = tableColumns ? "group" : undefined;
+    const restoreKind = "group";
     const restore = actionButton(
       "Restore group",
       createRestoreIcon(restoreKind),
@@ -954,7 +950,7 @@ function createArchiveTab(
   const title = document.createElement("strong");
   title.textContent = tab.title;
   title.title = tab.title;
-  const restoreKind = tableColumns ? "tab" : undefined;
+  const restoreKind = "tab";
   const titleLine = document.createElement("div");
   titleLine.className = "archive-tab-title-line";
   titleLine.append(
@@ -1583,7 +1579,7 @@ function nameRestoreTarget(
   label: string,
   action: () => Promise<void>,
   actions: ArchiveManagerActions,
-  restoreKind?: "tab" | "window" | "session" | "group",
+  restoreKind: "tab" | "window" | "session" | "group",
 ): HTMLSpanElement {
   const target = document.createElement("span");
   target.className = "archive-name-restore";
@@ -1637,9 +1633,8 @@ function runConfirmedDelete(
 }
 
 function createRestoreIcon(
-  kind?: "tab" | "window" | "session" | "group",
-): HTMLImageElement | SVGSVGElement {
-  if (kind === undefined) return createActionIcon("restore");
+  kind: "tab" | "window" | "session" | "group",
+): HTMLImageElement {
   const icon = document.createElement("img");
   icon.className = "archive-action-icon archive-action-icon-restore";
   icon.alt = "";
@@ -1665,12 +1660,6 @@ export function createActionIcon(
   icon.setAttribute("viewBox", "0 0 24 24");
   const paths = {
     bookmark: ["M7 4h10v16l-5-3-5 3Z"],
-    restore: [
-      "M3.5 6.5h6l1.75-2h9.25v15H3.5v-13Z",
-      "M3.5 9h17",
-      "M7 6.75h.01M9.5 6.75h.01",
-      "M12.5 6.75h5",
-    ],
   };
   for (const pathData of paths[iconName]) {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");

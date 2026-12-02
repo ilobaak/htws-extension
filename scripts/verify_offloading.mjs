@@ -1067,6 +1067,8 @@ try {
       const buttons = [
         ...document.querySelectorAll(".selection-actions > button"),
       ];
+      const erase = document.querySelector("#delete-selected");
+      const moveTabs = document.querySelector("#move-tabs-out");
       const deselect = document.querySelector("#clear-selection");
       const pin = document.querySelector("#pin-selected");
       return (
@@ -1075,6 +1077,12 @@ try {
         ) &&
         pin?.nextElementSibling === deselect &&
         pin.getBoundingClientRect().width === 38 &&
+        erase?.getBoundingClientRect().width === 38 &&
+        erase.querySelector("img")?.getBoundingClientRect().width === 27 &&
+        moveTabs?.getBoundingClientRect().width === 72 &&
+        moveTabs.querySelector("img")?.getBoundingClientRect().width === 56 &&
+        document.querySelector("#bookmark-selected").getBoundingClientRect()
+          .width === 38 &&
         deselect?.getBoundingClientRect().width === 36 &&
         deselect.querySelector("svg").getBoundingClientRect().width === 27 &&
         document.querySelector("#merge-selected img")?.naturalWidth > 0 &&
@@ -2724,14 +2732,35 @@ try {
           );
         }),
       craneActions:
-        ["#offload-current", "#offload-window", "#offload-session"].every(
-          (selector) =>
-            document
-              .querySelector(`${selector} .offload-crane-icon use`)
-              ?.getAttribute("href") === "#offload-crane",
-        ) &&
+        [
+          ["offload-current", "tab"],
+          ["offload-window", "window"],
+          ["offload-session", "session"],
+        ].every(([id, kind]) => {
+          const icon = document.querySelector(`#${id} img.offload-crane-icon`);
+          return (
+            icon?.getAttribute("src")?.endsWith(`/icons/offload-${kind}.png`) &&
+            icon.naturalWidth > 0
+          );
+        }) &&
         document.querySelector("#offload-window-label")?.textContent ===
           "Offload window",
+      popupRestoreImages: [
+        [".archive-session-actions", "session"],
+        [
+          ".archive-window:not(.archive-window--group) > summary .archive-window-actions",
+          "window",
+        ],
+        [".archive-tab-actions", "tab"],
+      ].every(([selector, kind]) => {
+        const icon = document.querySelector(
+          `${selector} img.archive-action-icon-restore`,
+        );
+        return (
+          icon?.getAttribute("src") === `icons/restore-${kind}.png` &&
+          icon.naturalWidth > 0
+        );
+      }),
       viewIconColors: ["#open-offloaded", "#open-offloaded-footer"].every(
         (button) =>
           [
@@ -2872,6 +2901,7 @@ try {
     !popupUi.semanticRowColors ||
     !popupUi.popupDisplayColors ||
     !popupUi.craneActions ||
+    !popupUi.popupRestoreImages ||
     !popupUi.viewIconColors ||
     !popupUi.popupUrlsHaveFullHoverText ||
     !popupUi.labelsHidden ||

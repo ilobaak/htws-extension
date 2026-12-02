@@ -331,8 +331,12 @@ header > strong {
   width: 27px;
   height: 27px;
 }
-.selection-actions #pin-selected {
+.selection-actions :is(#bookmark-selected, #pin-selected, #delete-selected) {
   width: 38px;
+  padding-inline: 0;
+}
+.selection-actions #move-tabs-out {
+  width: 72px;
   padding-inline: 0;
 }
 #pin-selected.is-pinned .archive-action-icon-pin {
