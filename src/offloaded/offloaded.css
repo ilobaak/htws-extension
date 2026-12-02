@@ -331,12 +331,16 @@ header > strong {
   width: 27px;
   height: 27px;
 }
+.selection-actions #pin-selected {
+  width: 38px;
+  padding-inline: 0;
+}
 #pin-selected.is-pinned .archive-action-icon-pin {
   color: #b88700;
   fill: currentcolor;
 }
 .selection-actions .archive-action-icon-erase,
-.selection-action-icon-merge {
+.selection-action-icon-folder {
   width: 27px;
   height: 27px;
   object-fit: contain;
