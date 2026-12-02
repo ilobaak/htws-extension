@@ -1056,13 +1056,31 @@ try {
       ].every((id) => document.querySelector(`#${id} img`)?.naturalWidth > 0) &&
       document.querySelector("#restore-selected img")?.naturalWidth > 0 &&
       document.querySelector(
-        "#delete-selected .selection-action-icon-trash",
+        "#delete-selected img.archive-action-icon-erase",
       ) !== null &&
       document.querySelector("#create-tab-group") === null &&
       document.querySelector("#restore-all")?.getAttribute("title")?.length >
         0 &&
       document.querySelector("#clear-archives")?.getAttribute("title")?.length >
         0,
+    selectedToolbarLayout: (() => {
+      const buttons = [
+        ...document.querySelectorAll(".selection-actions > button"),
+      ];
+      const deselect = document.querySelector("#clear-selection");
+      const pin = document.querySelector("#pin-selected");
+      return (
+        buttons.every(
+          (button) => button.getBoundingClientRect().height === 40,
+        ) &&
+        pin?.nextElementSibling === deselect &&
+        deselect?.getBoundingClientRect().width === 36 &&
+        deselect.querySelector("svg").getBoundingClientRect().width === 27 &&
+        document.querySelector("#merge-selected img")?.naturalWidth > 0 &&
+        document.querySelector("#ungroup-tabs use")?.getAttribute("href") ===
+          "#selection-split-destinations"
+      );
+    })(),
     selectedActionIcons: [
       ...document.querySelectorAll(".selection-actions > button"),
     ].every(
@@ -1392,6 +1410,7 @@ try {
     !archiveUi.bulkActionCopy ||
     !archiveUi.selectionControls ||
     !archiveUi.selectedActionIcons ||
+    !archiveUi.selectedToolbarLayout ||
     !archiveUi.pinControls ||
     !archiveUi.bookmarkHeaderIsIconOnly ||
     !archiveUi.clearAllBelowImport ||

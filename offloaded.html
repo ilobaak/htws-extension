@@ -157,22 +157,35 @@
             title="Pin selected entries"
           ></button>
           <button
+            id="clear-selection"
+            type="button"
+            disabled
+            aria-label="Clear selection"
+            title="Deselect every selected offloaded entry"
+          >
+            <svg
+              class="selection-action-icon selection-action-icon-deselect"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M5 5h14v14H5zM9 12h6" />
+            </svg>
+          </button>
+          <button
             id="merge-selected"
             type="button"
             disabled
             aria-label="Merge selected"
             title="Merge selected entries into the first selected entry at the highest hierarchy level"
           >
-            <svg
-              class="selection-action-icon selection-icon-wide"
-              viewBox="0 0 36 24"
+            <img
+              class="selection-action-icon selection-action-icon-merge"
+              src="/icons/merge-selected.png"
+              width="27"
+              height="27"
+              alt=""
               aria-hidden="true"
-            >
-              <path class="selection-folder-tab" d="M11 15h6l2 2h6v6H11z" />
-              <path
-                d="M3 2c0 5 4 7 8 7h7m15-7c0 5-4 7-8 7h-7m0 0v5m-3-3 3 3 3-3"
-              />
-            </svg>
+            />
           </button>
           <button
             id="merge-selected-window"
@@ -203,13 +216,15 @@
               aria-hidden="true"
             >
               <path class="selection-folder-window" d="M2 7h6l2 3h7v10H2z" />
-              <path
-                class="selection-folder-tab"
-                d="M39 1h5l2 2h5v7H39zM39 14h5l2 2h5v7H39z"
-              />
-              <path
-                d="M18 14h6c4 0 4-8 8-8h4m-3-3 3 3-3 3M24 14c4 0 4 5 8 5h4m-3-3 3 3-3 3"
-              />
+              <g id="selection-split-destinations">
+                <path
+                  class="selection-folder-tab"
+                  d="M39 1h5l2 2h5v7H39zM39 14h5l2 2h5v7H39z"
+                />
+                <path
+                  d="M18 14h6c4 0 4-8 8-8h4m-3-3 3 3-3 3M24 14c4 0 4 5 8 5h4m-3-3 3 3-3 3"
+                />
+              </g>
             </svg>
           </button>
           <button
@@ -251,14 +266,19 @@
             aria-label="Ungroup"
             title="Remove selected tabs from their preserved group"
           >
-            <img
-              class="selection-action-icon selection-action-icon-transfer"
-              src="/icons/ungroup-tabs.png"
-              width="56"
-              height="22"
-              alt=""
+            <svg
+              class="selection-action-icon selection-icon-wide"
+              viewBox="0 0 52 24"
               aria-hidden="true"
-            />
+            >
+              <circle
+                class="selection-group-circle"
+                cx="9.5"
+                cy="13.5"
+                r="7.5"
+              />
+              <use href="#selection-split-destinations" />
+            </svg>
           </button>
           <button
             id="move-tabs-out"
@@ -315,33 +335,7 @@
             disabled
             aria-label="Delete selected"
             title="Permanently erase the selected offloaded entries"
-          >
-            <svg
-              class="selection-action-icon selection-action-icon-trash"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="M4 6.5h16" />
-              <path d="M9 6.5V4h6v2.5" />
-              <path d="M6.5 6.5 7.5 20h9l1-13.5" />
-              <path d="M10 10v6.5M14 10v6.5" />
-            </svg>
-          </button>
-          <button
-            id="clear-selection"
-            type="button"
-            disabled
-            aria-label="Clear selection"
-            title="Deselect every selected offloaded entry"
-          >
-            <svg
-              class="selection-action-icon selection-action-icon-deselect"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="M5 5h14v14H5zM9 12h6" />
-            </svg>
-          </button>
+          ></button>
         </div>
       </section>
       <div id="group-creator" class="group-creator" popover>
