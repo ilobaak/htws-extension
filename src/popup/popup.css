@@ -164,17 +164,20 @@ p {
   gap: 6px;
 }
 
-.offload-crane-icon {
-  width: 24px;
-  height: 24px;
+.offload-crane-icon,
+.offload-folder-icon {
   flex: none;
   object-fit: contain;
 }
 
-#offload-current .offload-crane-icon {
-  padding: 1px;
-  border-radius: 3px;
-  background: #f8fbfc;
+.offload-crane-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.offload-folder-icon {
+  width: 30px;
+  height: 30px;
 }
 
 .primary-action {
