@@ -1086,6 +1086,7 @@ try {
         deselect?.getBoundingClientRect().width === 36 &&
         deselect.querySelector("svg").getBoundingClientRect().width === 27 &&
         document.querySelector("#merge-selected img")?.naturalWidth > 0 &&
+        document.querySelector("#duplicate-selected img")?.naturalWidth > 0 &&
         document.querySelector("#ungroup-tabs use")?.getAttribute("href") ===
           "#selection-split-destinations"
       );
