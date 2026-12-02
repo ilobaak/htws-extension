@@ -1648,20 +1648,23 @@ function createRestoreIcon(
   return icon;
 }
 
-function createActionIcon(iconName: ArchiveActionIcon): SVGSVGElement {
+function createActionIcon(
+  iconName: ArchiveActionIcon,
+): SVGSVGElement | HTMLImageElement {
+  if (iconName === "erase" || iconName === "rename") {
+    const icon = document.createElement("img");
+    icon.className = `archive-action-icon archive-action-icon-${iconName}`;
+    icon.alt = "";
+    icon.setAttribute("aria-hidden", "true");
+    icon.src = `icons/archive-${iconName}.png`;
+    return icon;
+  }
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   icon.classList.add("archive-action-icon", `archive-action-icon-${iconName}`);
   icon.setAttribute("aria-hidden", "true");
   icon.setAttribute("viewBox", "0 0 24 24");
-  const paths: Record<ArchiveActionIcon, string[]> = {
+  const paths = {
     bookmark: ["M7 4h10v16l-5-3-5 3Z"],
-    erase: [
-      "M4 6.5h16",
-      "M9 6.5V4h6v2.5",
-      "M6.5 6.5 7.5 20h9l1-13.5",
-      "M10 10v6.5M14 10v6.5",
-    ],
-    rename: ["M4 20h4L19 9l-4-4L4 16v4Z", "m13.5 6.5 4 4"],
     restore: [
       "M3.5 6.5h6l1.75-2h9.25v15H3.5v-13Z",
       "M3.5 9h17",

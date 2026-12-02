@@ -903,6 +903,16 @@ try {
         groupBackground !== getComputedStyle(tab).backgroundColor
       );
     })(),
+    topLevelGroupActionsSingleRow: (() => {
+      const bar = document.querySelector(".archive-window--group > summary .archive-window-actions");
+      if (bar === null || bar.children.length !== 4) return false;
+      const rowCenters = Array.from(bar.children, (child) => {
+        const rect = child.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      });
+      return bar.scrollWidth <= bar.clientWidth &&
+        Math.max(...rowCenters) - Math.min(...rowCenters) < 1;
+    })(),
     unnamedTopLevelGroup:
       document.querySelector(
         '.archive-window--group[data-group-color="orange"]',
@@ -926,6 +936,7 @@ try {
     !archivePageContract.groupColorPickerMatchesReference ||
     !archivePageContract.groupMetadata ||
     !archivePageContract.distinctGroupScheme ||
+    !archivePageContract.topLevelGroupActionsSingleRow ||
     !archivePageContract.unnamedTopLevelGroup
   ) {
     throw new Error(

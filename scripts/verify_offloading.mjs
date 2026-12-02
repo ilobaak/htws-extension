@@ -1252,13 +1252,30 @@ try {
       };
     })(),
     groupActionsSingleRow: (() => {
-      const actions = document.querySelector(".archive-group-actions");
-      if (actions === null) return false;
+      const bar = document.querySelector(
+        ".archive-group > summary .archive-group-actions",
+      );
+      if (bar === null || bar.children.length !== 4) return false;
+      const centers = Array.from(bar.children, (child) => {
+        const rect = child.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      });
       return (
-        getComputedStyle(actions).flexWrap === "nowrap" &&
-        actions.scrollWidth <= actions.clientWidth
+        getComputedStyle(bar).flexWrap === "nowrap" &&
+        bar.scrollWidth <= bar.clientWidth &&
+        Math.max(...centers) - Math.min(...centers) < 1
       );
     })(),
+    generatedRowIcons: ["erase", "rename"].every((kind) => {
+      const icon = document.querySelector(
+        `.archive-list img.archive-action-icon-${kind}`,
+      );
+      return (
+        icon?.getAttribute("src") === `icons/archive-${kind}.png` &&
+        icon.naturalWidth > 0 &&
+        icon.closest("button").getBoundingClientRect().width >= 38
+      );
+    }),
     stablePinIcon:
       document.querySelector(".archive-pin-action")?.textContent?.trim() ===
         "" && document.querySelector(".archive-pin-action svg") !== null,
@@ -1388,6 +1405,7 @@ try {
     !archiveUi.enlargedUnpinnedIcon ||
     !archiveUi.hoverRestoreControls.valid ||
     !archiveUi.groupActionsSingleRow ||
+    !archiveUi.generatedRowIcons ||
     !archiveUi.stablePinIcon ||
     !archiveUi.restoreIconsMatchEntryTypes ||
     !archiveUi.sortIndicatorStyled ||
