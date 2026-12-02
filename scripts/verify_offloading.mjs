@@ -2597,20 +2597,43 @@ try {
           getComputedStyle(document.querySelector(selector)).backgroundColor ===
           color,
       ),
-      archiveHeadingColors: [
-        [".archive-color-tab", "rgb(254, 239, 215)"],
-        [".archive-color-window", "rgb(234, 108, 19)"],
-        [".archive-color-session", "rgb(33, 29, 90)"],
-      ].every(([selector, color]) => {
-        const style = getComputedStyle(
-          document.querySelector(`#archive-title ${selector}`),
-        );
-        return (
-          style.color === color &&
-          style.backgroundColor === "rgba(0, 0, 0, 0)" &&
-          Number.parseFloat(style.webkitTextStrokeWidth) > 0
-        );
-      }),
+      popupDisplayColors:
+        document.querySelector("#archive-title")?.children.length === 0 &&
+        document.querySelector("#archive-summary")?.children.length === 0 &&
+        [
+          [".meter-copy > strong", "rgb(254, 239, 215)"],
+          ["#offloaded-count", "rgb(234, 108, 19)"],
+        ].every(([selector, color]) => {
+          const style = getComputedStyle(document.querySelector(selector));
+          return (
+            style.color === color &&
+            Number.parseFloat(style.webkitTextStrokeWidth) > 0
+          );
+        }),
+      craneActions:
+        ["#offload-current", "#offload-window", "#offload-session"].every(
+          (selector) =>
+            document
+              .querySelector(`${selector} .offload-crane-icon use`)
+              ?.getAttribute("href") === "#offload-crane",
+        ) &&
+        document.querySelector("#offload-window-label")?.textContent ===
+          "Offload window",
+      viewIconColors: ["#open-offloaded", "#open-offloaded-footer"].every(
+        (button) =>
+          [
+            ["back", "rgb(33, 29, 90)"],
+            ["middle", "rgb(234, 108, 19)"],
+            ["front", "rgb(254, 239, 215)"],
+          ].every(
+            ([layer, color]) =>
+              getComputedStyle(
+                document.querySelector(
+                  `${button} .archive-view-window--${layer} rect`,
+                ),
+              ).fill === color,
+          ),
+      ),
       popupUrlsHaveFullHoverText: [
         ...document.querySelectorAll(".archive-tab-url"),
       ].every(
@@ -2734,7 +2757,9 @@ try {
     !popupUi.iconSetComplete ||
     !popupUi.renameActionsRemoved ||
     !popupUi.semanticRowColors ||
-    !popupUi.archiveHeadingColors ||
+    !popupUi.popupDisplayColors ||
+    !popupUi.craneActions ||
+    !popupUi.viewIconColors ||
     !popupUi.popupUrlsHaveFullHoverText ||
     !popupUi.labelsHidden ||
     !popupUi.nestedTabAttached ||

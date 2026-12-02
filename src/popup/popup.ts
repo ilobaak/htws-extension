@@ -2,7 +2,6 @@ import "./popup.css";
 import "../shared/archive-manager.css";
 import type { ArchiveSnapshot } from "../background/offload-archive";
 import {
-  archiveSummaryMetric,
   renderArchiveManager,
   type ArchiveManagerActions,
 } from "../shared/archive-manager";
@@ -23,6 +22,9 @@ const el = {
   currentTitle: get<HTMLElement>("current-tab-title"),
   currentUrl: get<HTMLElement>("current-tab-url"),
   currentGroupName: get<HTMLElement>("current-group-name"),
+  offloadTabLabel: get<HTMLSpanElement>("offload-tab-label"),
+  offloadWindowLabel: get<HTMLSpanElement>("offload-window-label"),
+  offloadSessionLabel: get<HTMLSpanElement>("offload-session-label"),
   offload: get<HTMLButtonElement>("offload-current"),
   groupSection: get<HTMLElement>("offload-group-section"),
   offloadGroup: get<HTMLButtonElement>("offload-group"),
@@ -263,7 +265,9 @@ async function offloadTab(): Promise<void> {
   );
   const multiple = tabIds.length > 1;
   el.offload.disabled = true;
-  el.offload.textContent = multiple ? "Offloading tabs…" : "Offloading…";
+  el.offloadTabLabel.textContent = multiple
+    ? "Offloading tabs…"
+    : "Offloading…";
   showAction(
     multiple
       ? "Saving the selected tabs before closing them…"
@@ -284,7 +288,7 @@ async function offloadTab(): Promise<void> {
     );
   } catch (error) {
     el.offload.disabled = false;
-    el.offload.textContent = multiple ? "Offload tabs" : "Offload tab";
+    el.offloadTabLabel.textContent = multiple ? "Offload tabs" : "Offload tab";
     showAction(
       errorMessage(
         error,
@@ -330,7 +334,7 @@ async function offloadGroup(): Promise<void> {
 async function offloadWindow(): Promise<void> {
   if (currentTab?.windowId === undefined) return;
   el.offloadWindow.disabled = true;
-  el.offloadWindow.textContent = "Offloading…";
+  el.offloadWindowLabel.textContent = "Offloading…";
   showAction("Saving safe tabs before closing them…");
   try {
     const response = (await chrome.runtime.sendMessage({
@@ -350,7 +354,7 @@ async function offloadWindow(): Promise<void> {
       throw new Error(response?.error ?? "This window could not be offloaded.");
     }
     el.offloadWindow.disabled = false;
-    el.offloadWindow.textContent = "Offload this window";
+    el.offloadWindowLabel.textContent = "Offload window";
     await initialize();
     showAction(
       response.skipped?.length
@@ -359,14 +363,14 @@ async function offloadWindow(): Promise<void> {
     );
   } catch (error) {
     el.offloadWindow.disabled = false;
-    el.offloadWindow.textContent = "Offload this window";
+    el.offloadWindowLabel.textContent = "Offload window";
     showAction(errorMessage(error, "This window could not be offloaded."));
   }
 }
 
 async function offloadsession(): Promise<void> {
   el.offloadsession.disabled = true;
-  el.offloadsession.textContent = "Offloading…";
+  el.offloadSessionLabel.textContent = "Offloading…";
   showAction("Saving the session locally…");
   try {
     const response = (await chrome.runtime.sendMessage({
@@ -388,7 +392,7 @@ async function offloadsession(): Promise<void> {
       );
     }
     el.offloadsession.disabled = false;
-    el.offloadsession.textContent = "Offload session";
+    el.offloadSessionLabel.textContent = "Offload session";
     await initialize();
     showAction(
       response.skipped?.length
@@ -397,7 +401,7 @@ async function offloadsession(): Promise<void> {
     );
   } catch (error) {
     el.offloadsession.disabled = false;
-    el.offloadsession.textContent = "Offload session";
+    el.offloadSessionLabel.textContent = "Offload session";
     showAction(errorMessage(error, "This session could not be offloaded."));
   }
 }
@@ -410,13 +414,12 @@ function renderTabMeter(openCount: number, offloadedCount: number): void {
 }
 
 function renderArchives(snapshot: ArchiveSnapshot): void {
-  el.archiveSummary.replaceChildren(
-    archiveSummaryMetric(snapshot.tabCount, "tab"),
-    document.createTextNode(" - "),
-    archiveSummaryMetric(snapshot.windows.length, "window"),
-    document.createTextNode(" - "),
-    archiveSummaryMetric(snapshot.sessions.length, "session"),
-  );
+  const { tabCount, windows, sessions } = snapshot;
+  el.archiveSummary.textContent = [
+    `${tabCount} tab${tabCount === 1 ? "" : "s"}`,
+    `${windows.length} window${windows.length === 1 ? "" : "s"}`,
+    `${sessions.length} session${sessions.length === 1 ? "" : "s"}`,
+  ].join(" - ");
   el.archiveEmpty.hidden = snapshot.tabCount > 0;
   renderArchiveManager(el.archiveList, snapshot, archiveActions, {
     openFirst: true,
@@ -632,7 +635,7 @@ function renderCurrentSelection(): void {
   el.currentUrl.hidden = multiple;
   el.protectRow.hidden = multiple;
   el.activityProtectionRow.hidden = multiple;
-  el.offload.textContent = multiple ? "Offload tabs" : "Offload tab";
+  el.offloadTabLabel.textContent = multiple ? "Offload tabs" : "Offload tab";
   el.offload.title = multiple
     ? "Offload the selected tabs that are not protected"
     : "Offload the current tab when it is not protected";

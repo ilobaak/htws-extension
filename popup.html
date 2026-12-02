@@ -6,6 +6,14 @@
     <title>Tab Offloader - RAM Saving Tab Manager</title>
   </head>
   <body>
+    <svg class="popup-icon-definitions" width="0" height="0" aria-hidden="true">
+      <symbol id="offload-crane" viewBox="0 0 24 24">
+        <path
+          d="M12 1v4c0 1.5-2 1.7-2 3.4a2 2 0 0 0 4 0M11 10.5l-7 5m9-5 7 5"
+        />
+        <path class="offload-crane-tab" d="M4 15.5h6l1.5 2H20v4H4z" />
+      </symbol>
+    </svg>
     <main class="popup-shell">
       <div class="popup-content">
         <section class="current-tab-heading" aria-label="Current tab">
@@ -29,7 +37,14 @@
             disabled
             title="Offload the current tab when it is not protected"
           >
-            Offload tab
+            <svg
+              class="offload-crane-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <use href="#offload-crane" />
+            </svg>
+            <span id="offload-tab-label">Offload tab</span>
           </button>
           <label
             class="site-protection-control"
@@ -95,7 +110,14 @@
             type="button"
             title="Offloads every eligible tab in this window. Protected tabs stay open, and restoring recreates the saved tab order and state."
           >
-            Offload this window
+            <svg
+              class="offload-crane-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <use href="#offload-crane" />
+            </svg>
+            <span id="offload-window-label">Offload window</span>
           </button>
         </section>
 
@@ -119,7 +141,14 @@
             type="button"
             title="Offloads eligible tabs across available regular and private windows as one locally saved session. Browser bookmarks are created only when you use the bookmark button. Private-tab behavior follows Settings."
           >
-            Offload session
+            <svg
+              class="offload-crane-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <use href="#offload-crane" />
+            </svg>
+            <span id="offload-session-label">Offload session</span>
           </button>
         </section>
 
@@ -135,11 +164,7 @@
 
         <section class="archive-section" aria-labelledby="archive-title">
           <div class="archive-section-heading">
-            <h2 class="archive-heading" id="archive-title">
-              Offloaded <span class="archive-color-tab">Tabs</span>,
-              <span class="archive-color-window">Windows</span>, And
-              <span class="archive-color-session">Sessions</span>
-            </h2>
+            <h2 id="archive-title">Offloaded Tabs, Windows, And Sessions</h2>
             <span id="archive-summary">Checking</span>
           </div>
           <div

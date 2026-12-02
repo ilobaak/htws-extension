@@ -155,6 +155,35 @@ p {
     transform 120ms ease-out;
 }
 
+.popup-icon-definitions {
+  position: absolute;
+}
+
+#offload-current,
+#offload-window,
+#offload-session {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.offload-crane-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.offload-crane-tab {
+  fill: var(--archive-group-row-surface);
+  stroke: var(--archive-session-surface);
+}
+
 .primary-action {
   border: 0;
   background: #205f95;
@@ -318,11 +347,17 @@ p {
 .tab-meter {
   padding: 3px 1px 5px;
 }
+.meter-copy > strong,
+.meter-copy > span {
+  -webkit-text-stroke: 1.5px var(--archive-session-surface);
+  paint-order: stroke fill;
+}
 .meter-copy strong {
+  color: var(--archive-tab-surface);
   font-size: 0.92rem;
 }
 .meter-copy > span {
-  color: #38515e;
+  color: var(--archive-window-surface);
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -418,22 +453,25 @@ p {
   overflow: visible;
   flex: none;
   fill: #f8fbfc;
-  stroke: #164d72;
+  stroke: var(--archive-session-surface);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.15;
 }
 .archive-view-window--back rect {
-  fill: #64b9df;
+  fill: var(--archive-session-surface);
 }
 .archive-view-window--middle rect {
-  fill: #f4a261;
+  fill: var(--archive-window-surface);
 }
 .archive-view-window--front rect {
-  fill: #6bcbbb;
+  fill: var(--archive-tab-surface);
 }
 .archive-view-window path {
   fill: none;
+}
+.archive-view-window--back path {
+  stroke: var(--archive-tab-surface);
 }
 .archive-empty {
   margin: 0;
