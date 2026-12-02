@@ -298,6 +298,11 @@ header > strong {
   stroke-linejoin: round;
   stroke-width: 1.7;
 }
+.selection-action-icon-transfer {
+  width: 56px;
+  height: 22px;
+  object-fit: contain;
+}
 .selection-action-icon-window {
   --selection-icon-surface: var(--archive-window-surface);
 }

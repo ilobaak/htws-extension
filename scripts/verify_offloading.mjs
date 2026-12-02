@@ -1038,7 +1038,11 @@ try {
         "#delete-selected .selection-action-icon-trash",
       ) !== null &&
       document.querySelector("#merge-selected-window")?.textContent?.trim() ===
-        "Move To New Window" &&
+        "" &&
+      document
+        .querySelector("#merge-selected-window")
+        ?.getAttribute("aria-label") === "Move to new window" &&
+      document.querySelector("#merge-selected-window img")?.naturalWidth > 0 &&
       document.querySelector("#merge-selected-session")?.textContent?.trim() ===
         "Move To New Session" &&
       document.querySelector("#merge-selected")?.textContent?.trim() ===
@@ -1054,9 +1058,8 @@ try {
       ...document.querySelectorAll(".selection-actions > button"),
     ].every(
       (button) =>
-        button.querySelector(
-          "svg.selection-action-icon[aria-hidden='true']",
-        ) !== null,
+        button.querySelector(".selection-action-icon[aria-hidden='true']") !==
+        null,
     ),
     selectionControls:
       document.querySelector("#select-all-archives") !== null &&
