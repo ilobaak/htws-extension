@@ -50,7 +50,7 @@ header > strong {
   justify-content: flex-end;
   gap: 0 5px;
   color: #38515e;
-  font-size: 1.12rem;
+  font-size: 1.375rem;
   white-space: nowrap;
 }
 .archive-color-group {
@@ -306,24 +306,12 @@ header > strong {
 .selection-action-icon-window {
   --selection-icon-surface: var(--archive-window-surface);
 }
-.selection-action-icon-session {
-  --selection-icon-surface: var(--archive-session-surface);
-}
 .selection-action-icon-group {
   --selection-icon-surface: var(--archive-group-row-surface);
 }
-.selection-action-icon-tab {
-  --selection-icon-surface: var(--archive-tab-surface);
-}
-.selection-action-icon :is(.selection-icon-surface, .selection-icon-detail) {
-  stroke: var(--archive-session-surface);
-}
 .selection-action-icon .selection-icon-surface {
+  stroke: var(--archive-session-surface);
   fill: var(--selection-icon-surface);
-}
-.selection-action-icon-session .selection-icon-detail {
-  paint-order: stroke fill;
-  stroke: var(--archive-tab-surface);
 }
 .selection-action-icon-trash {
   stroke-width: 1.85;

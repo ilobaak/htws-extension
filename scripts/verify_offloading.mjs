@@ -1026,10 +1026,28 @@ try {
           ".archive-session > summary, .archive-window > summary, .archive-group > summary, .archive-tab",
         ).length,
     bulkActionCopy:
-      document.querySelector("#bookmark-selected")?.textContent?.trim() ===
-        "Bookmark Selected" &&
-      document.querySelector("#bookmark-selected")?.getAttribute("title")
-        ?.length > 0 &&
+      [
+        ["bookmark-selected", "Bookmark selected"],
+        ["delete-selected", "Delete selected"],
+        ["clear-selection", "Clear selection"],
+        ["merge-selected-window", "Move to new window"],
+        ["merge-selected-session", "Move to new session"],
+        ["move-tabs-to-group", "Move to new group"],
+        ["move-tabs-out", "Move tabs out"],
+      ].every(([id, label]) => {
+        const button = document.getElementById(id);
+        return (
+          button?.textContent?.trim() === "" &&
+          button.getAttribute("aria-label") === label &&
+          button.title.length > 0
+        );
+      }) &&
+      [
+        "merge-selected-window",
+        "merge-selected-session",
+        "move-tabs-to-group",
+        "move-tabs-out",
+      ].every((id) => document.querySelector(`#${id} img`)?.naturalWidth > 0) &&
       document.querySelector("#restore-selected")?.textContent?.trim() ===
         "Restore Selected" &&
       document.querySelector("#restore-selected .selection-action-icon") !==
@@ -1037,18 +1055,8 @@ try {
       document.querySelector(
         "#delete-selected .selection-action-icon-trash",
       ) !== null &&
-      document.querySelector("#merge-selected-window")?.textContent?.trim() ===
-        "" &&
-      document
-        .querySelector("#merge-selected-window")
-        ?.getAttribute("aria-label") === "Move to new window" &&
-      document.querySelector("#merge-selected-window img")?.naturalWidth > 0 &&
-      document.querySelector("#merge-selected-session")?.textContent?.trim() ===
-        "Move To New Session" &&
       document.querySelector("#merge-selected")?.textContent?.trim() ===
         "Merge Selected" &&
-      document.querySelector("#move-tabs-to-group")?.textContent?.trim() ===
-        "Move To New Group" &&
       document.querySelector("#create-tab-group") === null &&
       document.querySelector("#restore-all")?.getAttribute("title")?.length >
         0 &&
