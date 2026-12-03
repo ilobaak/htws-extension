@@ -17,7 +17,6 @@ import {
   moveArchiveItem,
   moveArchiveEntriesUp,
   moveArchiveTabsToGroup,
-  moveArchiveWindowsOut,
   planArchiveSelectionRestore,
   renameArchiveSession,
   renameArchiveTab,
@@ -1130,6 +1129,36 @@ describe("offload archive", () => {
     expect(snapshot.windows[0]?.tabs).toHaveLength(3);
   });
 
+  it("creates a separate archived window when the name matches an existing one", async () => {
+    const existing = await offloadTabs(
+      [sourceTab({ id: 10, title: "Existing tab" })],
+      harness.dependencies,
+      "Research",
+      "window",
+    );
+    await offloadTabs(
+      [sourceTab({ id: 11, title: "Moved tab" })],
+      harness.dependencies,
+    );
+    const before = await getArchiveSnapshot(harness.dependencies);
+    const moved = await mergeArchiveSelection(
+      { sessionIds: [], tabIds: [before.tabs[0]!.bookmarkId], windowIds: [] },
+      "window",
+      "Research",
+      harness.dependencies,
+    );
+    expect(moved.windowId).not.toBe(existing.folderId);
+    const after = await getArchiveSnapshot(harness.dependencies);
+    expect(after.tabs).toEqual([]);
+    expect(after.windows).toHaveLength(2);
+    expect(
+      after.windows.find((window) => window.folderId === existing.folderId),
+    ).toMatchObject({ name: "Research", tabs: [{ title: "Existing tab" }] });
+    expect(
+      after.windows.find((window) => window.folderId === moved.windowId),
+    ).toMatchObject({ name: "Research", tabs: [{ title: "Moved tab" }] });
+  });
+
   it("keeps private and regular tabs in separate archived windows", async () => {
     await offloadTabs(
       [sourceTab({ id: 10, incognito: false, windowId: 7 })],
@@ -1261,25 +1290,6 @@ describe("offload archive", () => {
         .find((window) => window.folderId === top.folderId)
         ?.tabs.map((tab) => tab.title),
     ).toEqual(["Stay put"]);
-  });
-
-  it("moves a selected session's windows to the top level intact", async () => {
-    await offloadsession(
-      [[sourceTab({ id: 20, windowId: 8 })]],
-      "Detach window",
-      harness.dependencies,
-    );
-    const before = await getArchiveSnapshot(harness.dependencies);
-    const session = before.sessions[0]!;
-    await expect(
-      moveArchiveWindowsOut(
-        { sessionIds: [session.sessionId], tabIds: [], windowIds: [] },
-        harness.dependencies,
-      ),
-    ).resolves.toEqual({ movedTabs: 1 });
-    const after = await getArchiveSnapshot(harness.dependencies);
-    expect(after.sessions).toEqual([]);
-    expect(after.windows).toEqual(session.windows);
   });
 
   it("restores every archive entry", async () => {

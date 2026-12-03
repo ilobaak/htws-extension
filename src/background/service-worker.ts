@@ -54,7 +54,6 @@ import {
   moveArchiveEntriesUp,
   moveArchiveItem,
   moveArchiveTabsToGroup,
-  moveArchiveWindowsOut,
   planArchiveSelectionRestore,
   recordArchiveBookmarkMutation,
   recordArchiveMutation,
@@ -466,10 +465,6 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
     case "MOVE_ARCHIVE_ENTRIES_UP":
       return recordArchiveMutation("Move Nested Entries Up", () =>
         moveArchiveEntriesUp(message.selection),
-      );
-    case "MOVE_ARCHIVE_WINDOWS_OUT":
-      return recordArchiveMutation("Move Windows Out", () =>
-        moveArchiveWindowsOut(message.selection),
       );
     case "CREATE_ARCHIVE_GROUP":
       return recordArchiveMutation("Create Group", () =>

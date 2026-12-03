@@ -207,51 +207,38 @@
             />
           </button>
           <button
-            id="move-windows-out"
-            type="button"
-            disabled
-            aria-label="Move windows out"
-            title="Move selected windows out of their sessions"
-          >
-            <svg
-              class="selection-action-icon selection-icon-wide"
-              viewBox="0 0 52 24"
-              aria-hidden="true"
-            >
-              <path class="selection-folder-window" d="M2 7h6l2 3h7v10H2z" />
-              <g id="selection-split-destinations">
-                <path
-                  class="selection-folder-tab"
-                  d="M39 1h5l2 2h5v7H39zM39 14h5l2 2h5v7H39z"
-                />
-                <path
-                  d="M18 14h6c4 0 4-8 8-8h4m-3-3 3 3-3 3M24 14c4 0 4 5 8 5h4m-3-3 3 3-3 3"
-                />
-              </g>
-            </svg>
-          </button>
-          <button
             id="merge-selected-session"
             type="button"
             disabled
-            aria-label="Move to new session"
-            title="Move the selected tabs and windows into a new offloaded session"
+            aria-label="Move the selected entries into a new session"
+            title="Move the selected entries into a new session"
           >
-            <img
-              class="selection-action-icon selection-action-icon-transfer"
-              src="/icons/move-to-new-session.png"
-              width="56"
-              height="22"
-              alt=""
+            <svg
+              class="selection-action-icon selection-action-icon-transfer selection-session-transfer-icon"
+              viewBox="0 0 168 54"
               aria-hidden="true"
-            />
+            >
+              <path
+                class="selection-folder-window"
+                d="M2 39V7q0-5 5-5h19l6 6h24q5 0 5 5v26q0 5-5 5H7q-5 0-5-5Z"
+              />
+              <path
+                class="selection-folder-tab"
+                d="M11 46V19q0-5 5-5h18l7 7h20q6 0 6 6v19q0 5-5 5H16q-5 0-5-5Z"
+              />
+              <path d="M75 28h20m-7-8 8 8-8 8" />
+              <path
+                class="selection-folder-session"
+                d="M104 47V7q0-5 5-5h18l8 8h25q6 0 6 6v31q0 5-5 5h-52q-5 0-5-5Z"
+              />
+            </svg>
           </button>
           <button
             id="move-tabs-to-group"
             type="button"
             disabled
-            aria-label="Move to new group"
-            title="Move selected tabs into a new preserved group"
+            aria-label="Group tabs"
+            title="Group tabs"
           >
             <img
               class="selection-action-icon selection-action-icon-transfer"
@@ -266,8 +253,8 @@
             id="ungroup-tabs"
             type="button"
             disabled
-            aria-label="Ungroup"
-            title="Remove selected tabs from their preserved group"
+            aria-label="Ungroup selected tabs"
+            title="Ungroup selected tabs"
           >
             <svg
               class="selection-action-icon selection-icon-wide"
@@ -280,7 +267,13 @@
                 cy="13.5"
                 r="7.5"
               />
-              <use href="#selection-split-destinations" />
+              <path
+                class="selection-folder-tab"
+                d="M39 1h5l2 2h5v7H39zM39 14h5l2 2h5v7H39z"
+              />
+              <path
+                d="M18 14h6c4 0 4-8 8-8h4m-3-3 3 3-3 3M24 14c4 0 4 5 8 5h4m-3-3 3 3-3 3"
+              />
             </svg>
           </button>
           <button
@@ -314,14 +307,18 @@
             aria-label="Duplicate selected"
             title="Create adjacent copies of the selected offloaded entries"
           >
-            <img
-              class="selection-action-icon selection-action-icon-folder"
-              src="/icons/duplicate-selected.png"
-              width="27"
-              height="27"
-              alt=""
+            <svg
+              class="selection-action-icon selection-action-icon-folder selection-duplicate-icon"
+              viewBox="0 0 80 80"
               aria-hidden="true"
-            />
+            >
+              <image
+                href="/icons/duplicate-selected.png"
+                width="80"
+                height="80"
+              />
+              <path d="M45 38v24m-12-12h24" />
+            </svg>
           </button>
           <button
             id="restore-selected"

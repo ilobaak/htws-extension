@@ -570,7 +570,6 @@ export async function mergeArchiveSelection(
   if (records.length === 0)
     throw new Error("Select at least one archived tab.");
   if (destination === "window") {
-    assertUniqueWindowName(store, normalizedName, undefined);
     const windowId = createArchiveId("entry");
     const window = createEmptyWindowMetadata(
       normalizedName,
@@ -735,26 +734,6 @@ function detachWindowFromSession(
   removeWindowFromSession(store, windowId);
   delete window.sessionId;
   window.entryType = "window";
-}
-
-export async function moveArchiveWindowsOut(
-  selection: ArchiveSelection,
-  dependencies: ArchiveDependencies = getDefaultDependencies(),
-): Promise<ArchiveRestructureResult> {
-  const store = await loadStore(dependencies);
-  const expanded = expandArchiveSelection(store, selection);
-  let movedTabs = 0;
-  for (const windowId of expanded.wholeWindowIds) {
-    const window = store.windows[windowId];
-    if (window?.sessionId === undefined) continue;
-    movedTabs += Object.keys(window.tabs).length;
-    detachWindowFromSession(store, windowId, window);
-  }
-  if (movedTabs === 0) {
-    throw new Error("Select at least one window that is inside a session.");
-  }
-  await saveStore(store, dependencies);
-  return { movedTabs };
 }
 
 export async function bookmarkArchiveSelection(
@@ -3533,23 +3512,6 @@ function assertUniqueSessionName(store: ArchiveStore, name: string): void {
     )
   ) {
     throw new Error("A session with that name already exists.");
-  }
-}
-
-function assertUniqueWindowName(
-  store: ArchiveStore,
-  name: string,
-  sessionId: string | undefined,
-): void {
-  if (
-    Object.values(store.windows).some(
-      (window) =>
-        archiveEntryType(window) === "window" &&
-        window.sessionId === sessionId &&
-        namesMatch(window.name, name),
-    )
-  ) {
-    throw new Error("A window with that name already exists in this scope.");
   }
 }
 

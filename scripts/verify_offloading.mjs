@@ -1030,31 +1030,42 @@ try {
         ["bookmark-selected", "Bookmark Selected"],
         ["pin-selected", "Pin selected entries"],
         ["merge-selected", "Merge selected"],
-        ["move-windows-out", "Move windows out"],
-        ["ungroup-tabs", "Ungroup"],
+        ["ungroup-tabs", "Ungroup selected tabs"],
         ["duplicate-selected", "Duplicate selected"],
         ["delete-selected", "Delete selected"],
         ["restore-selected", "Restore selected"],
         ["clear-selection", "Clear selection"],
         ["merge-selected-window", "Move to new window"],
-        ["merge-selected-session", "Move to new session"],
-        ["move-tabs-to-group", "Move to new group"],
+        [
+          "merge-selected-session",
+          "Move the selected entries into a new session",
+        ],
+        ["move-tabs-to-group", "Group tabs"],
         ["move-tabs-out", "Move selected nested entries up a level"],
       ].every(([id, label]) => {
         const button = document.getElementById(id);
         return (
           button?.textContent?.trim() === "" &&
           button.getAttribute("aria-label") === label &&
-          (["bookmark-selected", "move-tabs-out"].includes(id)
+          ([
+            "bookmark-selected",
+            "move-tabs-out",
+            "merge-selected-session",
+            "move-tabs-to-group",
+            "ungroup-tabs",
+          ].includes(id)
             ? button.title === label
             : button.title.length > 0)
         );
       }) &&
-      [
-        "merge-selected-window",
-        "merge-selected-session",
-        "move-tabs-to-group",
-      ].every((id) => document.querySelector(`#${id} img`)?.naturalWidth > 0) &&
+      ["merge-selected-window", "move-tabs-to-group"].every(
+        (id) => document.querySelector(`#${id} img`)?.naturalWidth > 0,
+      ) &&
+      getComputedStyle(
+        document.querySelector(
+          "#merge-selected-session .selection-folder-window",
+        ),
+      ).fill === "rgb(234, 108, 19)" &&
       document.querySelector("#restore-selected img")?.naturalWidth > 0 &&
       document.querySelector(
         "#delete-selected img.archive-action-icon-erase",
@@ -1089,9 +1100,13 @@ try {
         deselect?.getBoundingClientRect().width === 36 &&
         deselect.querySelector("svg").getBoundingClientRect().width === 27 &&
         document.querySelector("#merge-selected img")?.naturalWidth > 0 &&
-        document.querySelector("#duplicate-selected img")?.naturalWidth > 0 &&
-        document.querySelector("#ungroup-tabs use")?.getAttribute("href") ===
-          "#selection-split-destinations"
+        document
+          .querySelector("#duplicate-selected svg image")
+          ?.getAttribute("href")
+          ?.endsWith("/icons/duplicate-selected.png") &&
+        document.querySelector("#duplicate-selected svg path") !== null &&
+        document.querySelector("#ungroup-tabs svg .selection-folder-tab") !==
+          null
       );
     })(),
     selectedActionIcons: [
@@ -1108,7 +1123,7 @@ try {
       document.querySelector("#merge-selected-window") !== null &&
       document.querySelector("#merge-selected-session") !== null &&
       document.querySelector("#move-tabs-out") !== null &&
-      document.querySelector("#move-windows-out") !== null &&
+      document.querySelector("#move-windows-out") === null &&
       document.querySelector("#duplicate-selected") !== null &&
       document.querySelector("#delete-selected") !== null &&
       document.querySelector("#select-matched") !== null &&

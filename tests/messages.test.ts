@@ -21,10 +21,6 @@ describe("archive worker messages", () => {
       type: "MOVE_ARCHIVE_ENTRIES_UP",
     },
     {
-      selection: { sessionIds: ["session-1"], tabIds: [], windowIds: [] },
-      type: "MOVE_ARCHIVE_WINDOWS_OUT",
-    },
-    {
       selection: { sessionIds: [], tabIds: ["tab-1"], windowIds: [] },
       type: "BOOKMARK_ARCHIVE_SELECTION",
     },

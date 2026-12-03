@@ -66,7 +66,6 @@ const groupCreatorCurrentColor = get<HTMLSpanElement>(
 const cancelGroupCreator = get<HTMLButtonElement>("cancel-group-creator");
 const moveTabsToGroup = get<HTMLButtonElement>("move-tabs-to-group");
 const ungroupTabs = get<HTMLButtonElement>("ungroup-tabs");
-const moveWindowsOut = get<HTMLButtonElement>("move-windows-out");
 const clearSelectionButton = get<HTMLButtonElement>("clear-selection");
 const deleteSelected = get<HTMLButtonElement>("delete-selected");
 const eraseIcon = createActionIcon("erase");
@@ -135,7 +134,6 @@ groupCreatorForm.addEventListener("submit", (event) => {
 });
 moveTabsToGroup.addEventListener("click", () => openGroupCreator());
 ungroupTabs.addEventListener("click", () => void ungroupSelectedTabs());
-moveWindowsOut.addEventListener("click", () => void moveSelectedWindowsOut());
 duplicateSelected.addEventListener("click", () => void duplicateSelection());
 deleteSelected.addEventListener("click", () => void deleteSelection());
 document.addEventListener("keydown", (event) => {
@@ -750,13 +748,6 @@ async function runGroupAction(
     selectionBusy = false;
     updateSelectionControls();
   }
-}
-
-async function moveSelectedWindowsOut(): Promise<void> {
-  await runSelectionAction(
-    { selection: selectionPayload(), type: "MOVE_ARCHIVE_WINDOWS_OUT" },
-    "Selected windows moved out of their sessions.",
-  );
 }
 
 async function runSelectionAction(
@@ -1460,7 +1451,6 @@ function updateSelectionControls(): void {
     }
   };
   let canMoveEntriesUp = false;
-  let canMoveWindowsOut = false;
   for (const session of snapshot.sessions) {
     const sessionSelected = selectedSessionIds.has(session.sessionId);
     if (sessionSelected) {
@@ -1473,7 +1463,6 @@ function updateSelectionControls(): void {
       checkGroups(window, windowSelected);
       if (windowSelected) {
         selectedEntries += 1;
-        canMoveWindowsOut = true;
         canMoveEntriesUp ||= !sessionSelected;
         allSelectedPinned &&= window.archivePinned === true;
       }
@@ -1571,7 +1560,6 @@ function updateSelectionControls(): void {
     selectionBusy ||
     !hasTabs ||
     selectedArchiveTabs().every((tab) => tab.groupKey === undefined);
-  moveWindowsOut.disabled = selectionBusy || !canMoveWindowsOut;
   clearSelectionButton.disabled = selectionBusy || selectedEntries === 0;
   duplicateSelected.disabled = selectionBusy || selectedEntries === 0;
   deleteSelected.disabled = selectionBusy || selectedEntries === 0;

@@ -313,6 +313,19 @@ header p {
   height: 22px;
   object-fit: contain;
 }
+.selection-session-transfer-icon,
+.selection-duplicate-icon {
+  color: var(--archive-session-surface);
+}
+.selection-session-transfer-icon {
+  stroke-width: 4;
+}
+.selection-folder-session {
+  fill: var(--archive-session-surface);
+}
+.selection-duplicate-icon {
+  stroke-width: 6.5;
+}
 .selection-move-up-icon {
   color: var(--archive-session-surface);
   stroke-width: 5;

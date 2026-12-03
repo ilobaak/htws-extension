@@ -33,10 +33,6 @@ export interface MoveArchiveEntriesUpMessage {
   selection: ArchiveSelectionPayload;
   type: "MOVE_ARCHIVE_ENTRIES_UP";
 }
-export interface MoveArchiveWindowsOutMessage {
-  selection: ArchiveSelectionPayload;
-  type: "MOVE_ARCHIVE_WINDOWS_OUT";
-}
 export interface CreateArchiveGroupMessage {
   color: string;
   tabIds: string[];
@@ -230,7 +226,6 @@ export type WorkerMessage =
   | RestoreAllArchivesMessage
   | MergeArchiveSelectionMessage
   | MoveArchiveEntriesUpMessage
-  | MoveArchiveWindowsOutMessage
   | CreateArchiveGroupMessage
   | UpdateArchiveGroupMessage
   | MoveArchiveTabsToGroupMessage
@@ -324,7 +319,6 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
     );
   if (
     c.type === "MOVE_ARCHIVE_ENTRIES_UP" ||
-    c.type === "MOVE_ARCHIVE_WINDOWS_OUT" ||
     c.type === "BOOKMARK_ARCHIVE_SELECTION" ||
     c.type === "PIN_ARCHIVE_SELECTION" ||
     c.type === "RESTORE_ARCHIVE_SELECTION" ||
