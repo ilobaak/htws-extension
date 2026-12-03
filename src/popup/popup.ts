@@ -266,7 +266,7 @@ async function offloadTab(): Promise<void> {
   const multiple = tabIds.length > 1;
   el.offload.disabled = true;
   el.offloadTabLabel.textContent = multiple
-    ? "Offloading tabs…"
+    ? "Offloading Tabs…"
     : "Offloading…";
   showAction(
     multiple
@@ -288,7 +288,7 @@ async function offloadTab(): Promise<void> {
     );
   } catch (error) {
     el.offload.disabled = false;
-    el.offloadTabLabel.textContent = multiple ? "Offload tabs" : "Offload tab";
+    el.offloadTabLabel.textContent = multiple ? "Offload Tabs" : "Offload Tab";
     showAction(
       errorMessage(
         error,
@@ -354,7 +354,7 @@ async function offloadWindow(): Promise<void> {
       throw new Error(response?.error ?? "This window could not be offloaded.");
     }
     el.offloadWindow.disabled = false;
-    el.offloadWindowLabel.textContent = "Offload window";
+    el.offloadWindowLabel.textContent = "Offload Window";
     await initialize();
     showAction(
       response.skipped?.length
@@ -363,7 +363,7 @@ async function offloadWindow(): Promise<void> {
     );
   } catch (error) {
     el.offloadWindow.disabled = false;
-    el.offloadWindowLabel.textContent = "Offload window";
+    el.offloadWindowLabel.textContent = "Offload Window";
     showAction(errorMessage(error, "This window could not be offloaded."));
   }
 }
@@ -392,7 +392,7 @@ async function offloadsession(): Promise<void> {
       );
     }
     el.offloadsession.disabled = false;
-    el.offloadSessionLabel.textContent = "Offload session";
+    el.offloadSessionLabel.textContent = "Offload Session";
     await initialize();
     showAction(
       response.skipped?.length
@@ -401,7 +401,7 @@ async function offloadsession(): Promise<void> {
     );
   } catch (error) {
     el.offloadsession.disabled = false;
-    el.offloadSessionLabel.textContent = "Offload session";
+    el.offloadSessionLabel.textContent = "Offload Session";
     showAction(errorMessage(error, "This session could not be offloaded."));
   }
 }
@@ -635,7 +635,7 @@ function renderCurrentSelection(): void {
   el.currentUrl.hidden = multiple;
   el.protectRow.hidden = multiple;
   el.activityProtectionRow.hidden = multiple;
-  el.offloadTabLabel.textContent = multiple ? "Offload tabs" : "Offload tab";
+  el.offloadTabLabel.textContent = multiple ? "Offload Tabs" : "Offload Tab";
   el.offload.title = multiple
     ? "Offload the selected tabs that are not protected"
     : "Offload the current tab when it is not protected";

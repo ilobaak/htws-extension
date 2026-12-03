@@ -2760,7 +2760,7 @@ try {
           );
         }) &&
         document.querySelector("#offload-window-label")?.textContent ===
-          "Offload window",
+          "Offload Window",
       popupRestoreImages: [
         [".archive-session-actions", "session"],
         [
