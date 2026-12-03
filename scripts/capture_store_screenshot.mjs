@@ -533,8 +533,8 @@ try {
     ),
     siteProtectionIsCheckbox:
       document.querySelector("#protect-site")?.matches('input[type="checkbox"]') &&
-      document.querySelector("#offload-current")?.compareDocumentPosition(
-        document.querySelector("#protect-site-row"),
+      document.querySelector("#protect-activity-row")?.compareDocumentPosition(
+        document.querySelector("#offload-current"),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     activityProtectionIsCheckbox:
       document.querySelector("#protect-activity")?.matches('input[type="checkbox"]') &&
@@ -756,6 +756,8 @@ try {
     setText("current-tab-title", "Project Dashboard");
     setText("current-tab-url", "https://app.example.com/dashboard");
     setText("protection-line", "Basic protection - eligible");
+    document.getElementById("protect-site-row").hidden = false;
+    document.getElementById("protect-activity-row").hidden = false;
     setText("action-note", "Offload session - Release Research");
   });
   await popup.screenshot({

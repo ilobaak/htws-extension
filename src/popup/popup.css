@@ -228,6 +228,10 @@ p {
   cursor: pointer;
 }
 
+.site-protection-control + #offload-current {
+  margin-top: 8px;
+}
+
 .site-protection-control[hidden] {
   display: none;
 }

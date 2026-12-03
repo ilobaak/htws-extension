@@ -2685,11 +2685,11 @@ try {
     const tabActions = document.querySelector(".archive-tab-actions");
     const iconNames = ["restore", "bookmark", "erase"];
     return {
-      checkboxBelowOffload:
+      offloadBelowActivityCheckbox:
         document
-          .querySelector("#offload-current")
+          .querySelector("#protect-activity-row")
           ?.compareDocumentPosition(
-            document.querySelector("#protect-site-row"),
+            document.querySelector("#offload-current"),
           ) === Node.DOCUMENT_POSITION_FOLLOWING,
       activityCheckboxBelowSiteCheckbox:
         document
@@ -2907,7 +2907,7 @@ try {
     );
   });
   if (
-    !popupUi.checkboxBelowOffload ||
+    !popupUi.offloadBelowActivityCheckbox ||
     !popupUi.activityCheckboxBelowSiteCheckbox ||
     !popupUi.iconSetComplete ||
     !popupUi.renameActionsRemoved ||

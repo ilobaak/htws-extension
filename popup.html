@@ -22,6 +22,22 @@
             hidden
           ></div>
           <p class="protection-line" id="protection-line">Basic protection</p>
+          <label
+            class="site-protection-control"
+            id="protect-site-row"
+            title="Prevents this site from being offloaded"
+          >
+            <input id="protect-site" type="checkbox" />
+            <span id="protect-site-label">Never offload this site</span>
+          </label>
+          <label
+            class="site-protection-control"
+            id="protect-activity-row"
+            title="Prevents offloading on this site while audio or video is playing, a stream or Picture-in-Picture is active, or a form has unsaved changes. Requires site access."
+          >
+            <input id="protect-activity" type="checkbox" />
+            <span>Protect site's media and forms</span>
+          </label>
           <button
             class="primary-action"
             id="offload-current"
@@ -39,22 +55,6 @@
             />
             <span id="offload-tab-label">Offload tab</span>
           </button>
-          <label
-            class="site-protection-control"
-            id="protect-site-row"
-            title="Prevents this site from being offloaded"
-          >
-            <input id="protect-site" type="checkbox" />
-            <span id="protect-site-label">Never offload this site</span>
-          </label>
-          <label
-            class="site-protection-control"
-            id="protect-activity-row"
-            title="Prevents offloading on this site while audio or video is playing, a stream or Picture-in-Picture is active, or a form has unsaved changes. Requires site access."
-          >
-            <input id="protect-activity" type="checkbox" />
-            <span>Protect site's media and forms</span>
-          </label>
         </header>
 
         <section
