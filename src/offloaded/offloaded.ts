@@ -52,7 +52,7 @@ const bookmarkIcon = createActionIcon("bookmark");
 bookmarkIcon.classList.add("selection-action-icon");
 bookmarkSelected.append(bookmarkIcon);
 const restoreSelected = get<HTMLButtonElement>("restore-selected");
-const moveTabsOut = get<HTMLButtonElement>("move-tabs-out");
+const moveEntriesUp = get<HTMLButtonElement>("move-tabs-out");
 const groupCreator = get<HTMLDivElement>("group-creator");
 const groupCreatorForm = get<HTMLFormElement>("group-creator-form");
 const groupCreatorName = get<HTMLInputElement>("group-creator-name");
@@ -127,7 +127,7 @@ mergeSelectedSession.addEventListener(
   "click",
   () => void mergeSelected("session"),
 );
-moveTabsOut.addEventListener("click", () => void moveSelectedTabsOut());
+moveEntriesUp.addEventListener("click", () => void moveSelectedEntriesUp());
 cancelGroupCreator.addEventListener("click", () => groupCreator.hidePopover());
 groupCreatorForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -644,10 +644,10 @@ async function restoreSelection(): Promise<void> {
   }
 }
 
-async function moveSelectedTabsOut(): Promise<void> {
+async function moveSelectedEntriesUp(): Promise<void> {
   await runSelectionAction(
-    { selection: selectionPayload(), type: "MOVE_ARCHIVE_TABS_OUT" },
-    "Selected tabs moved out of their windows.",
+    { selection: selectionPayload(), type: "MOVE_ARCHIVE_ENTRIES_UP" },
+    "Selected nested entries moved up a level.",
   );
 }
 
@@ -1459,7 +1459,7 @@ function updateSelectionControls(): void {
         allSelectedPinned &&= group.archivePinned === true;
     }
   };
-  let canMoveTabsOut = false;
+  let canMoveEntriesUp = false;
   let canMoveWindowsOut = false;
   for (const session of snapshot.sessions) {
     const sessionSelected = selectedSessionIds.has(session.sessionId);
@@ -1474,6 +1474,7 @@ function updateSelectionControls(): void {
       if (windowSelected) {
         selectedEntries += 1;
         canMoveWindowsOut = true;
+        canMoveEntriesUp ||= !sessionSelected;
         allSelectedPinned &&= window.archivePinned === true;
       }
       for (const tab of window.tabs) {
@@ -1488,7 +1489,10 @@ function updateSelectionControls(): void {
           selectedEntries += 1;
           selectedTabs += 1;
           allSelectedPinned &&= tab.archivePinned === true;
-          canMoveTabsOut = true;
+          canMoveEntriesUp ||=
+            !windowSelected &&
+            !groupSelected &&
+            selectedTabIds.has(tab.bookmarkId);
         }
       }
     }
@@ -1512,7 +1516,10 @@ function updateSelectionControls(): void {
         selectedEntries += 1;
         selectedTabs += 1;
         allSelectedPinned &&= tab.archivePinned === true;
-        canMoveTabsOut = true;
+        canMoveEntriesUp ||=
+          !windowSelected &&
+          !groupSelected &&
+          selectedTabIds.has(tab.bookmarkId);
       }
     }
   }
@@ -1558,7 +1565,7 @@ function updateSelectionControls(): void {
   restoreSelected.disabled = selectionBusy || selectedEntries === 0;
   mergeSelectedWindow.disabled = selectionBusy || !hasTabs;
   mergeSelectedSession.disabled = selectionBusy || !hasTabs;
-  moveTabsOut.disabled = selectionBusy || !canMoveTabsOut;
+  moveEntriesUp.disabled = selectionBusy || !canMoveEntriesUp;
   moveTabsToGroup.disabled = selectionBusy || !hasTabs;
   ungroupTabs.disabled =
     selectionBusy ||

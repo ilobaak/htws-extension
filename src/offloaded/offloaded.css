@@ -313,6 +313,16 @@ header p {
   height: 22px;
   object-fit: contain;
 }
+.selection-move-up-icon {
+  color: var(--archive-session-surface);
+  stroke-width: 5;
+}
+.selection-move-up-arrow {
+  stroke-width: 9;
+}
+.selection-move-up-arrowhead {
+  fill: currentcolor;
+}
 .selection-action-icon-restore {
   width: 24px;
   height: 22px;

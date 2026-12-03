@@ -63,7 +63,7 @@ worker.archive -> worker.capture: "capture eligible tabs before saving and closi
 worker.capture -> browser: "attach, capture viewport, detach"
 ui.table -> worker.messages: "clear offloading badge on page visit"
 ui.filter -> ui.table: "filtered snapshot + match IDs"
-ui.selection -> worker.messages: "restore / delete / duplicate / merge / regroup"
+ui.selection -> worker.messages: "restore / delete / duplicate / merge / regroup / move up"
 ui.selection -> settings.deletion_warning: "gate Delete / Backspace and bulk deletion"
 ui.drag -> worker.messages: "move item"
 ui.pinning -> worker.messages: "Toggle one entry or pin/unpin all selected entries and descendants in one undoable write"
@@ -83,6 +83,7 @@ edge_cases: "Important branches" {
   reciprocal: "Lower hierarchy item moves into higher item regardless of drag direction"
   nested_group: "Nested groups remain selectable, draggable, and valid drop targets"
   ungroup_root: "Ungrouping tabs from a top-level group creates standalone archive entries and leaves any unselected tabs grouped"
+  move_up: "Move selected tabs or windows one level up. Sessions hold promoted tabs in one-tab windows. Selected windows keep their descendants."
   ungroup_drop: "Dropping a grouped tab on its containing window removes group membership"
   collapsed_move: "Dragged groups carry their current collapsed state"
   sibling_state: "Unmoved groups keep their disclosure state after group mutations"
@@ -109,6 +110,7 @@ edge_cases: "Important branches" {
 
 ui.drag -> edge_cases.reciprocal
 ui.selection -> edge_cases.ungroup_root
+ui.selection -> edge_cases.move_up
 ui.drag -> edge_cases.ungroup_drop
 ui.drag -> edge_cases.collapsed_move
 ui.expansion -> edge_cases.sibling_state

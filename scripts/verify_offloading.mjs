@@ -1039,13 +1039,13 @@ try {
         ["merge-selected-window", "Move to new window"],
         ["merge-selected-session", "Move to new session"],
         ["move-tabs-to-group", "Move to new group"],
-        ["move-tabs-out", "Move tabs out"],
+        ["move-tabs-out", "Move selected nested entries up a level"],
       ].every(([id, label]) => {
         const button = document.getElementById(id);
         return (
           button?.textContent?.trim() === "" &&
           button.getAttribute("aria-label") === label &&
-          (id === "bookmark-selected"
+          (["bookmark-selected", "move-tabs-out"].includes(id)
             ? button.title === label
             : button.title.length > 0)
         );
@@ -1054,7 +1054,6 @@ try {
         "merge-selected-window",
         "merge-selected-session",
         "move-tabs-to-group",
-        "move-tabs-out",
       ].every((id) => document.querySelector(`#${id} img`)?.naturalWidth > 0) &&
       document.querySelector("#restore-selected img")?.naturalWidth > 0 &&
       document.querySelector(
@@ -1082,7 +1081,9 @@ try {
         erase?.getBoundingClientRect().width === 38 &&
         erase.querySelector("img")?.getBoundingClientRect().width === 27 &&
         moveTabs?.getBoundingClientRect().width === 72 &&
-        moveTabs.querySelector("img")?.getBoundingClientRect().width === 56 &&
+        moveTabs.querySelector("svg")?.getBoundingClientRect().width === 56 &&
+        getComputedStyle(moveTabs.querySelector(".selection-folder-window"))
+          .fill === "rgb(234, 108, 19)" &&
         document.querySelector("#bookmark-selected").getBoundingClientRect()
           .width === 38 &&
         deselect?.getBoundingClientRect().width === 36 &&

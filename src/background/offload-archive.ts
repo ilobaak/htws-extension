@@ -658,23 +658,83 @@ export async function mergeArchiveSelection(
   return { movedTabs: records.length, sessionId };
 }
 
-export async function moveArchiveTabsOut(
+export async function moveArchiveEntriesUp(
   selection: ArchiveSelection,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
 ): Promise<ArchiveRestructureResult> {
   const store = await loadStore(dependencies);
-  const expanded = expandArchiveSelection(store, selection);
-  const records = selectedTabRecords(store, expanded.tabIds).filter(
-    (record) =>
-      archiveEntryType(record.window) !== "tab" ||
-      record.window.sessionId !== undefined,
+  const selectedWindows = new Set(selection.windowIds);
+  const selectedSessions = new Set(selection.sessionIds);
+  const selectedGroups = new Set(selection.groupIds);
+  const tabs = selectedTabRecords(store, new Set(selection.tabIds)).filter(
+    ({ tab, window, windowId }) =>
+      archiveEntryType(window) !== "tab" &&
+      !selectedWindows.has(windowId) &&
+      !selectedSessions.has(window.sessionId ?? "") &&
+      (tab.groupKey === undefined ||
+        !selectedGroups.has(`${windowId}\u0000${tab.groupKey}`)),
   );
-  if (records.length === 0) {
-    throw new Error("Select at least one tab that is inside a window.");
+  let movedTabs = tabs.length;
+  const tabsToRoot: SelectedTabRecord[] = [];
+  const tabsLeavingWindows: SelectedTabRecord[] = [];
+  const ungroupedWindows = new Set<ArchivedWindowMetadata>();
+  for (const record of tabs) {
+    const { tab, window } = record;
+    const sessionId = window.sessionId;
+    const session =
+      sessionId === undefined ? undefined : store.sessions[sessionId];
+    if (archiveEntryType(window) === "group") {
+      delete tab.groupKey;
+      tabsToRoot.push(record);
+    } else if (tab.groupKey !== undefined) {
+      delete tab.groupKey;
+      ungroupedWindows.add(window);
+    } else if (session !== undefined) {
+      const entryId = createArchiveId("entry");
+      const promoted = createEmptyWindowMetadata(
+        uniqueWindowNameInSession(store, session, tab.title),
+        window.sourceWindowId,
+        tab.createdAt,
+        sessionId,
+        tab.incognito === true,
+      );
+      appendTabRecords(promoted, [record]);
+      store.windows[entryId] = promoted;
+      session.windowIds.push(entryId);
+      tabsLeavingWindows.push(record);
+    } else {
+      tabsToRoot.push(record);
+    }
   }
-  moveTabRecordsToRoot(store, records);
+  moveTabRecordsToRoot(store, tabsToRoot);
+  removeTabRecords(store, tabsLeavingWindows);
+  ungroupedWindows.forEach(normalizeWindowTabs);
+
+  for (const windowId of selectedWindows) {
+    const window = store.windows[windowId];
+    if (
+      window?.sessionId === undefined ||
+      selectedSessions.has(window.sessionId)
+    )
+      continue;
+    movedTabs += Object.keys(window.tabs).length;
+    detachWindowFromSession(store, windowId, window);
+  }
+  if (movedTabs === 0) {
+    throw new Error("Select a nested tab or a window inside a session.");
+  }
   await saveStore(store, dependencies);
-  return { movedTabs: records.length };
+  return { movedTabs };
+}
+
+function detachWindowFromSession(
+  store: ArchiveStore,
+  windowId: string,
+  window: ArchivedWindowMetadata,
+): void {
+  removeWindowFromSession(store, windowId);
+  delete window.sessionId;
+  window.entryType = "window";
 }
 
 export async function moveArchiveWindowsOut(
@@ -688,9 +748,7 @@ export async function moveArchiveWindowsOut(
     const window = store.windows[windowId];
     if (window?.sessionId === undefined) continue;
     movedTabs += Object.keys(window.tabs).length;
-    removeWindowFromSession(store, windowId);
-    delete window.sessionId;
-    window.entryType = "window";
+    detachWindowFromSession(store, windowId, window);
   }
   if (movedTabs === 0) {
     throw new Error("Select at least one window that is inside a session.");
@@ -3134,9 +3192,7 @@ function detachItemToRoot(
   if (source.type === "window") {
     const window = store.windows[source.id];
     if (window === undefined) throw new Error("That window no longer exists.");
-    removeWindowFromSession(store, source.id);
-    delete window.sessionId;
-    window.entryType = "window";
+    detachWindowFromSession(store, source.id, window);
   }
 }
 

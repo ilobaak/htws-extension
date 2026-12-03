@@ -15,7 +15,7 @@ import {
   mergeArchiveSelection,
   mergeArchiveItems,
   moveArchiveItem,
-  moveArchiveTabsOut,
+  moveArchiveEntriesUp,
   moveArchiveTabsToGroup,
   moveArchiveWindowsOut,
   planArchiveSelectionRestore,
@@ -1176,48 +1176,110 @@ describe("offload archive", () => {
     ).toEqual([false, true]);
   });
 
-  it("moves tabs and windows out while removing empty parents", async () => {
+  it("promotes explicit nested tabs and windows without flattening their parents", async () => {
+    harness.dependencies.tabGroups.get = async (groupId) => ({
+      collapsed: false,
+      color: "blue",
+      id: groupId,
+      shared: false,
+      title: "Research",
+      windowId: 7,
+    });
     await offloadsession(
-      [[sourceTab({ id: 10, windowId: 7 }), sourceTab({ id: 11, index: 1 })]],
-      "Detach tabs",
+      [
+        [
+          sourceTab({ id: 10, groupId: 44, title: "Grouped" }),
+          sourceTab({ id: 11, index: 1, title: "Nested" }),
+        ],
+        [sourceTab({ id: 12, windowId: 8, title: "Window child" })],
+      ],
+      "Move up",
       harness.dependencies,
     );
-    let snapshot = await getArchiveSnapshot(harness.dependencies);
+    await offloadTabs(
+      [
+        sourceTab({ id: 20, windowId: 9, title: "Move to root" }),
+        sourceTab({ id: 21, windowId: 9, index: 1, title: "Stay put" }),
+      ],
+      harness.dependencies,
+      "Top level",
+    );
+    await offloadTabs(
+      [sourceTab({ id: 22, windowId: 9, groupId: 45, title: "Top group tab" })],
+      harness.dependencies,
+      undefined,
+      "group",
+    );
+    const before = await getArchiveSnapshot(harness.dependencies);
+    const session = before.sessions[0]!;
+    const [original, movedWindow] = session.windows;
+    const [grouped, nested] = original!.tabs;
+    const groupedAtRoot = before.windows.find(
+      (window) => window.entryType === "group",
+    )!.tabs[0]!;
+    const top = before.windows.find((window) => window.name === "Top level")!;
     await expect(
-      moveArchiveTabsOut(
+      moveArchiveEntriesUp(
         {
-          sessionIds: [snapshot.sessions[0]!.sessionId],
-          tabIds: [],
-          windowIds: [],
+          sessionIds: [],
+          tabIds: [
+            grouped!.bookmarkId,
+            nested!.bookmarkId,
+            top.tabs[0]!.bookmarkId,
+            groupedAtRoot.bookmarkId,
+            movedWindow!.tabs[0]!.bookmarkId,
+          ],
+          windowIds: [movedWindow!.folderId, top.folderId],
         },
         harness.dependencies,
       ),
-    ).resolves.toEqual({ movedTabs: 2 });
-    snapshot = await getArchiveSnapshot(harness.dependencies);
-    expect(snapshot.sessions).toEqual([]);
-    expect(snapshot.windows).toEqual([]);
-    expect(snapshot.tabs).toHaveLength(2);
+    ).resolves.toEqual({ movedTabs: 4 });
+    const partial = await getArchiveSnapshot(harness.dependencies);
+    expect(
+      partial.sessions[0]?.windows.map((window) =>
+        window.tabs.map((tab) => tab.title),
+      ),
+    ).toEqual([["Grouped"], ["Nested"]]);
+    expect(partial.sessions[0]?.windows[0]?.tabs[0]?.groupKey).toBeUndefined();
+    expect(
+      partial.windows.find(
+        (window) => window.folderId === movedWindow!.folderId,
+      )?.tabs,
+    ).toEqual(movedWindow!.tabs);
+    expect(partial.tabs).toMatchObject([
+      { bookmarkId: groupedAtRoot.bookmarkId },
+    ]);
+    expect(partial.tabs[0]?.groupKey).toBeUndefined();
+    await moveArchiveEntriesUp(
+      { sessionIds: [], tabIds: [top.tabs[0]!.bookmarkId], windowIds: [] },
+      harness.dependencies,
+    );
+    const after = await getArchiveSnapshot(harness.dependencies);
+    expect(after.tabs.map((tab) => tab.title)).toContain("Move to root");
+    expect(
+      after.windows
+        .find((window) => window.folderId === top.folderId)
+        ?.tabs.map((tab) => tab.title),
+    ).toEqual(["Stay put"]);
+  });
 
+  it("moves a selected session's windows to the top level intact", async () => {
     await offloadsession(
       [[sourceTab({ id: 20, windowId: 8 })]],
       "Detach window",
       harness.dependencies,
     );
-    snapshot = await getArchiveSnapshot(harness.dependencies);
-    const nestedWindow = snapshot.sessions[0]!.windows[0]!;
+    const before = await getArchiveSnapshot(harness.dependencies);
+    const session = before.sessions[0]!;
     await expect(
       moveArchiveWindowsOut(
-        {
-          sessionIds: [],
-          tabIds: [],
-          windowIds: [nestedWindow.folderId],
-        },
+        { sessionIds: [session.sessionId], tabIds: [], windowIds: [] },
         harness.dependencies,
       ),
     ).resolves.toEqual({ movedTabs: 1 });
-    snapshot = await getArchiveSnapshot(harness.dependencies);
-    expect(snapshot.sessions).toEqual([]);
-    expect(snapshot.windows).toHaveLength(1);
+    const after = await getArchiveSnapshot(harness.dependencies);
+    expect(after.sessions).toEqual([]);
+    expect(after.windows).toEqual(session.windows);
   });
 
   it("restores every archive entry", async () => {

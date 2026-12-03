@@ -18,7 +18,7 @@ describe("archive worker messages", () => {
     },
     {
       selection: { sessionIds: [], tabIds: ["tab-1"], windowIds: [] },
-      type: "MOVE_ARCHIVE_TABS_OUT",
+      type: "MOVE_ARCHIVE_ENTRIES_UP",
     },
     {
       selection: { sessionIds: ["session-1"], tabIds: [], windowIds: [] },
@@ -190,7 +190,7 @@ describe("archive worker messages", () => {
     },
     {
       selection: { sessionIds: [], tabIds: [1], windowIds: [] },
-      type: "MOVE_ARCHIVE_TABS_OUT",
+      type: "MOVE_ARCHIVE_ENTRIES_UP",
     },
     {
       selection: { sessionIds: [], tabIds: [1], windowIds: [] },

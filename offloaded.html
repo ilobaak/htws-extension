@@ -287,17 +287,25 @@
             id="move-tabs-out"
             type="button"
             disabled
-            aria-label="Move tabs out"
-            title="Move selected nested tabs out as standalone offloaded rows"
+            aria-label="Move selected nested entries up a level"
+            title="Move selected nested entries up a level"
           >
-            <img
-              class="selection-action-icon selection-action-icon-transfer"
-              src="/icons/move-tabs-out.png"
-              width="56"
-              height="22"
-              alt=""
+            <svg
+              class="selection-action-icon selection-action-icon-transfer selection-move-up-icon"
+              viewBox="0 0 126 64"
               aria-hidden="true"
-            />
+            >
+              <path
+                class="selection-folder-window"
+                d="M3 47V9q0-6 6-6h19q3 0 5 3l5 4h25q7 0 7 7v30q0 5-6 5H9q-6 0-6-5Z"
+              />
+              <path
+                class="selection-folder-tab"
+                d="M12 54V25q0-6 6-6h20q3 0 5 3l4 4h25q6 0 6 6v22q0 6-6 6H18q-6 0-6-6Z"
+              />
+              <path class="selection-move-up-arrow" d="M86 44h10q17 0 17-23" />
+              <path class="selection-move-up-arrowhead" d="m113 3-10 16h20Z" />
+            </svg>
           </button>
           <button
             id="duplicate-selected"
