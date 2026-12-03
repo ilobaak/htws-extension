@@ -89,8 +89,47 @@ h1 {
   color: #526874;
 }
 
+.grid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 18px;
+}
+
+.grid-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.grid-toolbar select {
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #aebfc8;
+  border-radius: 5px;
+  background: #f8fbfc;
+  color: inherit;
+  font: inherit;
+}
+
+.grid-toolbar input {
+  width: 16px;
+  height: 16px;
+  accent-color: #211d5a;
+}
+
+.grid-group + .grid-group {
+  margin-top: 24px;
+}
+
+.grid-group h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
 #grid-status {
-  margin: 22px 0 10px;
+  margin: 14px 0 10px;
   color: #526874;
 }
 
@@ -157,12 +196,19 @@ h1 {
   font-weight: 650;
 }
 
-.grid-card-details h2 {
+.grid-card-name {
   display: -webkit-box;
   overflow: hidden;
   margin: 3px 0 0;
   font-size: 1rem;
+  font-weight: 700;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.grid-card-meta {
+  margin: 5px 0 0;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }

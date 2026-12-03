@@ -21,12 +21,26 @@
           to offload. Snapshots are saved on this device.
         </p>
       </section>
+      <div class="grid-toolbar">
+        <label for="grid-sort"
+          >Sort by
+          <select id="grid-sort">
+            <option value="date-desc">Date (newest first)</option>
+            <option value="date-asc">Date (oldest first)</option>
+            <option value="name-asc">Name (A?Z)</option>
+            <option value="name-desc">Name (Z?A)</option>
+            <option value="domain-asc">Domain (A?Z)</option>
+            <option value="domain-desc">Domain (Z?A)</option>
+            <option value="type-asc">Type (A?Z)</option>
+            <option value="type-desc">Type (Z?A)</option>
+          </select>
+        </label>
+        <label
+          ><input id="grid-group-type" type="checkbox" /> Group by type</label
+        >
+      </div>
       <p id="grid-status" role="status">Loading entries?</p>
-      <ul
-        class="archive-grid"
-        id="archive-grid"
-        aria-label="Offloaded entries"
-      ></ul>
+      <div id="archive-grid"></div>
     </main>
     <script type="module" src="/src/grid/grid.ts"></script>
   </body>

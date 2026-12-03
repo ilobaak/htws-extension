@@ -20,6 +20,7 @@ ui: "Offloaded page" {
 
 grid: "Archive Grid View" {
   cards: "Tab, group, window, and session thumbnails"
+  ordering: "Newest-first sorting and optional type sections"
   control: "Local snapshot capture switch"
 }
 
@@ -55,6 +56,7 @@ worker.archive -> storage.badge_count: "persist durable count (capped at 100)"
 storage.badge_count -> browser.badge: "restore badge after worker or browser restart"
 browser.popup -> worker.messages: "clear offloading badge on open"
 ui.table -> grid.cards: "Grid View link"
+grid.ordering -> grid.cards: "order by date, name, domain, or type"
 grid.cards -> worker.messages: "load snapshot previews / restore"
 grid.control -> storage: "enable capture on this device"
 worker.archive -> worker.capture: "capture eligible tabs before saving and closing"
