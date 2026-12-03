@@ -8,6 +8,7 @@ export interface ProtectSiteMessage {
   type: "PROTECT_SITE";
 }
 export interface GetArchivesMessage {
+  includePreviews?: boolean;
   type: "GET_ARCHIVES";
 }
 export interface ClearArchivesMessage {
@@ -296,8 +297,11 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
   const c = value as Record<string, unknown>;
   if (c.type === "GET_STATUS")
     return c.tabId === undefined || isInteger(c.tabId);
+  if (c.type === "GET_ARCHIVES")
+    return (
+      c.includePreviews === undefined || typeof c.includePreviews === "boolean"
+    );
   if (
-    c.type === "GET_ARCHIVES" ||
     c.type === "CLEAR_ARCHIVES" ||
     c.type === "RESTORE_ALL_ARCHIVES" ||
     c.type === "GET_ARCHIVE_HISTORY" ||

@@ -11,9 +11,9 @@ the developer, or include analytics.
 The use of information received from Google APIs adheres to the Chrome Web Store
 User Data Policy, including the Limited Use requirements. Offload Tabs, Windows,
 and Sessions uses browsing data only to provide its user-facing tab offloading,
-protection, activity-history, bookmark, and restore features. The developer does
-not receive this data, allow humans to read it, use it for advertising or credit
-decisions, or sell or transfer it to third parties.
+protection, preview, activity-history, bookmark, and restore features. The
+developer does not receive this data, allow humans to read it, use it for
+advertising or credit decisions, or sell or transfer it to third parties.
 
 Archive, activity, and Never-Offload site-rule exports are generated locally as
 JSON files only when the user selects **Export**. Imports read user-selected
@@ -28,7 +28,11 @@ optional website access it records only boolean signals for playing media,
 Picture-in-Picture, active streams, and modified forms. It never reads form
 values or page text.
 
-Offloading stores restoration metadata locally. When the user selects
+Offloading stores restoration metadata locally. When snapshot capture is enabled
+in Grid View, Tab Offloader uses the browser debugger to capture thumbnails of
+eligible web tabs, including background tabs, before closing them. Captures can
+include content visible on the page. Thumbnails stay with the local archive and
+are excluded from JSON exports and browser bookmarks. When the user selects
 **Bookmark** or **Bookmark Selected**, the extension copies that tab, window, or
 session into the separate **Tab Offloader Saved Bookmarks** folder. Bookmarking
 a session explicitly creates a real `Session / Window / Tab` hierarchy in that
@@ -51,6 +55,7 @@ delay. These timestamps are cleared when the browser session ends.
 - `contextMenus`: adds **Offload this tab**, **Offload this window**, and
   **Offload this session** to the tab-strip menu, plus **Never offload this
   site** to website page and tab-strip menus.
+- `debugger`: captures page thumbnails only with snapshot capture enabled.
 - `tabs`: reads tab state and closes explicitly or automatically offloaded tabs,
   then recreates restored tabs.
 - `tabGroups`: reads group names, colors, collapsed state, and membership so

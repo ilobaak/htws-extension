@@ -39,6 +39,7 @@ def main() -> None:
         "alarms",
         "bookmarks",
         "contextMenus",
+        "debugger",
         "scripting",
         "storage",
         "tabGroups",

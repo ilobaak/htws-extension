@@ -49,11 +49,15 @@
         modified forms. It never reads form values or page text.
       </p>
       <p>
-        Offloading stores restoration metadata locally. Local extension storage
-        also keeps a bounded activity log containing operation time, outcome,
-        tab title, and URL. General protection preferences may be synced by
-        Chromium when browser profile sync is enabled; archive metadata and
-        activity history remain local.
+        Offloading stores restoration metadata locally. If you enable snapshot
+        capture in Grid View, the browser debugger captures thumbnails of
+        eligible web tabs, including background tabs, before offloading.
+        Thumbnails may contain visible page content. They stay in the local
+        archive and are excluded from JSON exports and browser bookmarks. Local
+        extension storage also keeps a bounded activity log containing operation
+        time, outcome, tab title, and URL. General protection preferences may be
+        synced by Chromium when browser profile sync is enabled; archive
+        metadata and activity history remain local.
       </p>
       <p>
         Automatic offloading keeps per-tab last-active timestamps in temporary
@@ -115,6 +119,10 @@
           <strong>Scripting and optional website access:</strong> observes only
           boolean media, capture, Picture-in-Picture, and modified-form safety
           signals when the user enables that protection.
+        </li>
+        <li>
+          <strong>debugger:</strong> captures page thumbnails only when snapshot
+          capture is enabled.
         </li>
       </ul>
       <p>

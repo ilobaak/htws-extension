@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grid View | Tab Offloader</title>
+  </head>
+  <body>
+    <main class="grid-shell">
+      <header class="grid-header">
+        <h1>Offloaded Grid</h1>
+        <a class="grid-link" href="offloaded.html">Table View</a>
+      </header>
+      <section class="snapshot-settings" aria-label="Snapshot settings">
+        <label
+          ><input id="capture-snapshots" type="checkbox" disabled /> Capture
+          snapshots before offloading</label
+        >
+        <p>
+          Includes background tabs and any private tabs you allow the extension
+          to offload. Snapshots are saved on this device.
+        </p>
+      </section>
+      <p id="grid-status" role="status">Loading entries?</p>
+      <ul
+        class="archive-grid"
+        id="archive-grid"
+        aria-label="Offloaded entries"
+      ></ul>
+    </main>
+    <script type="module" src="/src/grid/grid.ts"></script>
+  </body>
+</html>

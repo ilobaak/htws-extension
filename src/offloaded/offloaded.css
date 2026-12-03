@@ -44,7 +44,17 @@ header p {
   font-size: 1.18rem;
   line-height: 1.45;
 }
-header > strong {
+.archive-view-links {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.archive-view-links a {
+  color: inherit;
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+.archive-view-links > strong {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;

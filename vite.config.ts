@@ -10,6 +10,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         activity: resolve(import.meta.dirname, "activity.html"),
+        grid: resolve(import.meta.dirname, "grid.html"),
         offloaded: resolve(import.meta.dirname, "offloaded.html"),
         options: resolve(import.meta.dirname, "options.html"),
         observer: resolve(import.meta.dirname, "src/content/observer.ts"),

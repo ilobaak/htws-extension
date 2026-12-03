@@ -18,16 +18,22 @@ ui: "Offloaded page" {
   actions: "Stable icon actions + clickable name/hover restore target"
 }
 
+grid: "Archive Grid View" {
+  cards: "Tab, group, window, and session thumbnails"
+  control: "Local snapshot capture switch"
+}
+
 worker: "Extension service worker" {
   messages: "Validated messages"
   initialization: "Single-flight runtime initialization"
   archive: "Serialized archive repository"
+  capture: "Bounded debugger capture before offload"
   history: "Byte-bounded delta undo / redo history"
   activity_queue: "Serialized activity-log repository"
 }
 
 storage: "chrome.storage.local + unlimitedStorage" {
-  store: "Sessions, windows, groups, tabs"
+  store: "Sessions, windows, groups, tabs, and local thumbnails"
   activity: "Activity log"
   badge_count: "Tabs offloaded since last archive view"
   access: "Trusted extension contexts only"
@@ -48,6 +54,11 @@ worker.archive -> browser.badge: "increment by successfully archived tabs"
 worker.archive -> storage.badge_count: "persist durable count (capped at 100)"
 storage.badge_count -> browser.badge: "restore badge after worker or browser restart"
 browser.popup -> worker.messages: "clear offloading badge on open"
+ui.table -> grid.cards: "Grid View link"
+grid.cards -> worker.messages: "load snapshot previews / restore"
+grid.control -> storage: "enable capture on this device"
+worker.archive -> worker.capture: "capture eligible tabs before saving and closing"
+worker.capture -> browser: "attach, capture viewport, detach"
 ui.table -> worker.messages: "clear offloading badge on page visit"
 ui.filter -> ui.table: "filtered snapshot + match IDs"
 ui.selection -> worker.messages: "restore / delete / duplicate / merge / regroup"

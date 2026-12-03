@@ -5,7 +5,12 @@ import {
   type ArchiveImportResult,
 } from "./archive-transfer";
 import { isBookmarkableUrl } from "../core/tab-url";
+import {
+  isArchivePreview,
+  SNAPSHOT_CAPTURE_KEY,
+} from "../shared/archive-preview";
 import { normalizeGroupColor } from "../shared/group-colors";
+import { captureArchivePreview } from "./archive-preview-capture";
 
 const ARCHIVE_STORE_KEY = "hibernateArchiveStore";
 const ARCHIVE_HISTORY_KEY = "hibernateArchiveHistory";
@@ -34,6 +39,7 @@ export interface ArchivedTabMetadata {
   incognito?: true;
   index: number;
   pinned: boolean;
+  preview?: string;
   savedBookmarkId?: string;
   title: string;
   url: string;
@@ -79,6 +85,7 @@ export interface ArchiveTabView {
   groupTitle?: string;
   incognito?: true;
   pinned: boolean;
+  preview?: string;
   title: string;
   url: string;
 }
@@ -1205,6 +1212,7 @@ export async function importArchiveData(
 }
 
 export interface ArchiveDependencies {
+  capturePreview?(tab: chrome.tabs.Tab): Promise<string | undefined>;
   bookmarks: {
     create(
       details: chrome.bookmarks.CreateDetails,
@@ -1337,7 +1345,9 @@ export async function offloadTabs(
     tabs: {},
   };
 
+  const capture = await getPreviewCapture(dependencies);
   for (const tab of eligibleTabs) {
+    const preview = await capture?.(tab);
     const tabId = createArchiveId("tab");
     windowMetadata.tabs[tabId] = {
       active: tab.active,
@@ -1347,6 +1357,7 @@ export async function offloadTabs(
       ...(tab.incognito ? { incognito: true as const } : {}),
       index: tab.index,
       pinned: tab.pinned,
+      ...(preview === undefined ? {} : { preview }),
       title: tab.title || tab.url,
       url: tab.url,
     };
@@ -1384,6 +1395,7 @@ export async function offloadsession(
     ...(sessionName === undefined ? {} : { name: sessionName }),
     windowIds: [],
   };
+  const capture = await getPreviewCapture(dependencies);
   try {
     for (const [windowIndex, tabs] of windows.entries()) {
       const entryId = createArchiveId("entry");
@@ -1398,6 +1410,7 @@ export async function offloadsession(
         tabs: {},
       };
       for (const tab of tabs) {
+        const preview = await capture?.(tab);
         const tabId = createArchiveId("tab");
         metadata.tabs[tabId] = {
           active: tab.active,
@@ -1409,6 +1422,7 @@ export async function offloadsession(
           ...(tab.incognito ? { incognito: true as const } : {}),
           index: tab.index,
           pinned: tab.pinned,
+          ...(preview === undefined ? {} : { preview }),
           title: tab.title || tab.url,
           url: tab.url,
         };
@@ -1434,14 +1448,16 @@ export async function offloadsession(
 
 export async function getArchiveSnapshot(
   dependencies: ArchiveDependencies = getDefaultDependencies(),
+  includePreviews = false,
 ): Promise<ArchiveSnapshot> {
   return serializeArchiveMutation(() =>
-    getArchiveSnapshotUnlocked(dependencies),
+    getArchiveSnapshotUnlocked(dependencies, includePreviews),
   );
 }
 
 async function getArchiveSnapshotUnlocked(
   dependencies: ArchiveDependencies,
+  includePreviews = false,
 ): Promise<ArchiveSnapshot> {
   const store = await loadStore(dependencies);
   await normalizeSavedFolderTitleSeparators(store, dependencies);
@@ -1467,7 +1483,7 @@ async function getArchiveSnapshotUnlocked(
           );
           const tabs = Object.values(metadata.tabs)
             .sort((left, right) => left.index - right.index)
-            .map((tabMetadata): ArchiveTabView => {
+            .map((tabMetadata, index): ArchiveTabView => {
               const group =
                 tabMetadata.groupKey === undefined
                   ? undefined
@@ -1495,6 +1511,11 @@ async function getArchiveSnapshotUnlocked(
                   : { groupTitle: group.title }),
                 ...(tabMetadata.incognito ? { incognito: true as const } : {}),
                 pinned: tabMetadata.pinned,
+                ...(includePreviews &&
+                index === 0 &&
+                isArchivePreview(tabMetadata.preview)
+                  ? { preview: tabMetadata.preview }
+                  : {}),
                 title: tabMetadata.title,
                 url: tabMetadata.url,
               };
@@ -4022,9 +4043,20 @@ async function getExistingBookmarks(
   }
 }
 
+async function getPreviewCapture(dependencies: ArchiveDependencies) {
+  if (dependencies.capturePreview === undefined) return undefined;
+  const stored = await dependencies.storage
+    .get(SNAPSHOT_CAPTURE_KEY)
+    .catch(() => ({}) as Record<string, unknown>);
+  return stored[SNAPSHOT_CAPTURE_KEY] === true
+    ? dependencies.capturePreview
+    : undefined;
+}
+
 function getDefaultDependencies(): ArchiveDependencies {
   return {
     bookmarks: chrome.bookmarks,
+    capturePreview: captureArchivePreview,
     delay: (milliseconds) =>
       new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds)),
     now: () => new Date(),

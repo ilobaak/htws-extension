@@ -432,7 +432,7 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
     case "GET_STATUS":
       return getStatus(message.tabId);
     case "GET_ARCHIVES":
-      return getArchiveSnapshot();
+      return getArchiveSnapshot(undefined, message.includePreviews === true);
     case "CLEAR_ARCHIVES":
       return recordArchiveMutation("Clear All", () => clearArchive());
     case "RESTORE_ALL_ARCHIVES":

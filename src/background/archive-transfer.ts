@@ -680,20 +680,27 @@ function windowFingerprint(window: ArchivedWindowMetadata): string {
     name: window.name,
     tabs: Object.values(window.tabs)
       .sort((left, right) => left.index - right.index)
-      .map(({ bookmarkId: _bookmarkId, savedBookmarkId: _saved, ...tab }) => {
-        const sourceGroupKey = tab.groupKey;
-        delete tab.groupKey;
-        if (sourceGroupKey === undefined) return tab;
-        let groupKey = groupKeys.get(sourceGroupKey);
-        if (groupKey === undefined) {
-          groupKey = `group-${groupKeys.size + 1}`;
-          groupKeys.set(sourceGroupKey, groupKey);
-        }
-        return {
-          ...tab,
-          group: { key: groupKey, metadata: window.groups[sourceGroupKey] },
-        };
-      }),
+      .map(
+        ({
+          bookmarkId: _bookmarkId,
+          savedBookmarkId: _saved,
+          preview: _preview,
+          ...tab
+        }) => {
+          const sourceGroupKey = tab.groupKey;
+          delete tab.groupKey;
+          if (sourceGroupKey === undefined) return tab;
+          let groupKey = groupKeys.get(sourceGroupKey);
+          if (groupKey === undefined) {
+            groupKey = `group-${groupKeys.size + 1}`;
+            groupKeys.set(sourceGroupKey, groupKey);
+          }
+          return {
+            ...tab,
+            group: { key: groupKey, metadata: window.groups[sourceGroupKey] },
+          };
+        },
+      ),
   });
 }
 
