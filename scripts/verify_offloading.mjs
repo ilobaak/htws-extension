@@ -2745,13 +2745,16 @@ try {
           const button = document.getElementById(id);
           const icon = button?.querySelector("img.offload-folder-icon");
           if (
-            !icon?.getAttribute("src")?.endsWith(`/icons/offload-${kind}.png`)
+            !icon?.getAttribute("src")?.endsWith(`/icons/offload-${kind}.svg`)
           )
             return false;
           const style = getComputedStyle(button);
           return (
-            icon.naturalWidth === 72 &&
-            icon.naturalHeight === 64 &&
+            icon.naturalWidth > 0 &&
+            icon.naturalHeight === icon.naturalWidth &&
+            icon.getBoundingClientRect().width === 58 &&
+            button.querySelector(".offload-icon-panel")?.getBoundingClientRect()
+              .width === 85 &&
             style.backgroundColor === background &&
             style.color === ink
           );
@@ -2828,9 +2831,11 @@ try {
       offloadHelpPresent: ["offload-window", "offload-session"].every((id) =>
         document.getElementById(id)?.getAttribute("title")?.trim(),
       ),
-      offloadButtonsCompact: ["offload-window", "offload-session"].every(
+      offloadButtonsEqualHeight: ["offload-window", "offload-session"].every(
         (id) =>
-          document.getElementById(id)?.getBoundingClientRect().height <= 34,
+          document.getElementById(id)?.getBoundingClientRect().height ===
+          document.getElementById("offload-current")?.getBoundingClientRect()
+            .height,
       ),
       archiveTransferControls: (() => {
         const heading = document.querySelector(".archive-section-heading");
@@ -2923,7 +2928,7 @@ try {
     !popupUi.tabActionsRightAligned ||
     !popupUi.titlesPresent ||
     !popupUi.offloadHelpPresent ||
-    !popupUi.offloadButtonsCompact ||
+    !popupUi.offloadButtonsEqualHeight ||
     !popupUi.archiveTransferControls ||
     !popupUi.popupDisclosure ||
     !popupUi.popupHierarchyBridge ||

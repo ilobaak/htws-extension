@@ -155,20 +155,29 @@ p {
     transform 120ms ease-out;
 }
 
-#offload-current,
-#offload-window,
-#offload-session {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+.offload-icon-panel {
+  display: grid;
+  width: 85px;
+  flex: none;
+  align-self: stretch;
+  place-items: center;
+  border-inline-end: 1px solid currentColor;
+  background: color-mix(
+    in srgb,
+    var(--offload-surface) 88%,
+    var(--offload-ink)
+  );
 }
 
 .offload-folder-icon {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  object-fit: contain;
+  display: block;
+  width: 58px;
+  height: 58px;
+}
+
+.offload-icon-panel + span {
+  flex: 1;
+  text-align: center;
 }
 
 #offload-current {
@@ -187,13 +196,15 @@ p {
 }
 
 :is(#offload-current, #offload-window, #offload-session) {
+  display: flex;
+  min-height: 65px;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--offload-ink);
+  border-radius: 7px;
   background: var(--offload-surface);
   color: var(--offload-ink);
-}
-
-:is(#offload-window, #offload-session) {
-  padding-block: 1px;
 }
 
 :is(#offload-current, #offload-window, #offload-session):hover:not(:disabled) {
@@ -266,8 +277,33 @@ p {
 }
 
 .current-tab-panel + .offload-controls,
-.offload-controls + .offload-controls {
+.offload-controls + .offload-card,
+.offload-card + .offload-card {
   margin-top: 10px;
+}
+
+.offload-card > summary {
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.offload-card > summary:focus-visible {
+  outline: 2px solid #205f95;
+  outline-offset: 2px;
+}
+
+.offload-card[open] > summary {
+  margin-bottom: 7px;
+}
+
+.popup-section.offload-card {
+  padding: 7px 10px;
+}
+
+.offload-card-actions {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
 }
 
 .offload-controls label {
@@ -325,8 +361,11 @@ p {
   border-radius: 4px;
   background: #f8fbfc;
 }
-.offload-controls > button {
+#offload-group {
   grid-column: 2;
+}
+
+.offload-controls > button {
   min-height: 32px;
   padding: 4px 8px;
   border: 1px solid #78909d;

@@ -11,7 +11,8 @@
         <section class="current-tab-heading" aria-label="Current tab">
           <h1><span id="current-tab-title" title="Loading…">Loading…</span></h1>
         </section>
-        <header class="current-tab-panel">
+        <details class="current-tab-panel offload-card" open>
+          <summary>Tab</summary>
           <p id="current-tab-url" class="current-tab-url" title="Loading…">
             Loading…
           </p>
@@ -45,17 +46,17 @@
             disabled
             title="Offload the current tab when it is not protected"
           >
-            <img
-              class="offload-folder-icon"
-              src="/icons/offload-tab.png"
-              width="30"
-              height="30"
-              alt=""
-              aria-hidden="true"
-            />
+            <span class="offload-icon-panel" aria-hidden="true"
+              ><img
+                class="offload-folder-icon"
+                src="/icons/offload-tab.svg"
+                width="58"
+                height="58"
+                alt=""
+            /></span>
             <span id="offload-tab-label">Offload tab</span>
           </button>
-        </header>
+        </details>
 
         <section
           id="offload-group-section"
@@ -83,69 +84,73 @@
           </button>
         </section>
 
-        <section
-          class="popup-section offload-controls"
-          aria-label="Offload window"
-        >
-          <div class="window-name-row">
-            <label for="window-name">Window name:</label>
-            <input id="window-name" maxlength="80" placeholder="(Optional)" />
+        <details class="popup-section offload-card" open>
+          <summary>Window</summary>
+          <div class="offload-controls offload-card-actions">
+            <div class="window-name-row">
+              <label for="window-name">Name:</label>
+              <input id="window-name" maxlength="80" placeholder="(Optional)" />
+            </div>
+            <label
+              class="ignore-protection-control"
+              title="Forces offloading ignoring any protection settings."
+            >
+              <input id="ignore-window-protection" type="checkbox" />
+              <span>Ignore protection</span>
+            </label>
+            <button
+              id="offload-window"
+              type="button"
+              title="Offloads every eligible tab in this window. Protected tabs stay open, and restoring recreates the saved tab order and state."
+            >
+              <span class="offload-icon-panel" aria-hidden="true"
+                ><img
+                  class="offload-folder-icon"
+                  src="/icons/offload-window.svg"
+                  width="58"
+                  height="58"
+                  alt=""
+              /></span>
+              <span id="offload-window-label">Offload window</span>
+            </button>
           </div>
-          <label
-            class="ignore-protection-control"
-            title="Forces offloading ignoring any protection settings."
-          >
-            <input id="ignore-window-protection" type="checkbox" />
-            <span>Ignore protection</span>
-          </label>
-          <button
-            id="offload-window"
-            type="button"
-            title="Offloads every eligible tab in this window. Protected tabs stay open, and restoring recreates the saved tab order and state."
-          >
-            <img
-              class="offload-folder-icon"
-              src="/icons/offload-window.png"
-              width="30"
-              height="30"
-              alt=""
-              aria-hidden="true"
-            />
-            <span id="offload-window-label">Offload window</span>
-          </button>
-        </section>
+        </details>
 
-        <section
-          class="popup-section offload-controls"
-          aria-label="Offload session"
-        >
-          <div class="window-name-row">
-            <label for="session-name">Session name:</label>
-            <input id="session-name" maxlength="80" placeholder="(Optional)" />
+        <details class="popup-section offload-card" open>
+          <summary>Session</summary>
+          <div class="offload-controls offload-card-actions">
+            <div class="window-name-row">
+              <label for="session-name">Name:</label>
+              <input
+                id="session-name"
+                maxlength="80"
+                placeholder="(Optional)"
+              />
+            </div>
+            <label
+              class="ignore-protection-control"
+              title="Forces offloading ignoring any protection settings."
+            >
+              <input id="ignore-session-protection" type="checkbox" />
+              <span>Ignore protection</span>
+            </label>
+            <button
+              id="offload-session"
+              type="button"
+              title="Offloads eligible tabs across available regular and private windows as one locally saved session. Browser bookmarks are created only when you use the bookmark button. Private-tab behavior follows Settings."
+            >
+              <span class="offload-icon-panel" aria-hidden="true"
+                ><img
+                  class="offload-folder-icon"
+                  src="/icons/offload-session.svg"
+                  width="58"
+                  height="58"
+                  alt=""
+              /></span>
+              <span id="offload-session-label">Offload session</span>
+            </button>
           </div>
-          <label
-            class="ignore-protection-control"
-            title="Forces offloading ignoring any protection settings."
-          >
-            <input id="ignore-session-protection" type="checkbox" />
-            <span>Ignore protection</span>
-          </label>
-          <button
-            id="offload-session"
-            type="button"
-            title="Offloads eligible tabs across available regular and private windows as one locally saved session. Browser bookmarks are created only when you use the bookmark button. Private-tab behavior follows Settings."
-          >
-            <img
-              class="offload-folder-icon"
-              src="/icons/offload-session.png"
-              width="30"
-              height="30"
-              alt=""
-              aria-hidden="true"
-            />
-            <span id="offload-session-label">Offload session</span>
-          </button>
-        </section>
+        </details>
 
         <section class="tab-meter" aria-label="Tab counts">
           <div class="meter-copy">

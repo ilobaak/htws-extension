@@ -453,12 +453,16 @@ try {
     archiveHeadingVisible: (() => {
       const heading = document.querySelector("#archive-title");
       const content = document.querySelector(".popup-content");
-      return (
-        heading !== null &&
-        content !== null &&
-        heading.getBoundingClientRect().bottom <=
-          content.getBoundingClientRect().bottom
+      if (!heading || !content) return false;
+      const initialScroll = content.scrollTop;
+      const viewport = content.getBoundingClientRect();
+      content.scrollTop += Math.max(
+        0,
+        Math.ceil(heading.getBoundingClientRect().bottom - viewport.bottom),
       );
+      const bounds = heading.getBoundingClientRect();
+      content.scrollTop = initialScroll;
+      return bounds.top >= viewport.top && bounds.bottom <= viewport.bottom;
     })(),
     offloadingControls:
       document.querySelector("#offload-current") !== null &&
@@ -666,26 +670,31 @@ try {
         .querySelector("#open-offloaded-footer")
         ?.compareDocumentPosition(document.querySelector("#open-activity")) ===
       Node.DOCUMENT_POSITION_FOLLOWING,
-    windowNameInline: (() => {
-      const labelBounds = document
-        .querySelector('.window-name-row label')
-        .getBoundingClientRect();
-      const inputBounds = document
-        .querySelector("#window-name")
-        .getBoundingClientRect();
+    offloadCards: ["current", "window", "session"].every((kind) => {
+      const button = document.querySelector("#offload-" + kind);
+      const card = button?.closest("details");
+      const summary = card?.querySelector("summary");
+      if (!card?.open || !summary || !button.checkVisibility()) return false;
+      const expandedHeight = card.offsetHeight;
+      summary.click();
+      const collapsed = !card.open && card.offsetHeight < expandedHeight;
+      summary.click();
+      if (!collapsed || !card.open || !button.checkVisibility()) return false;
+      if (kind === "current") return true;
+      const label = card.querySelector('label[for="' + kind + '-name"]');
+      const input = card.querySelector("#" + kind + "-name");
+      const options = card.querySelector(".ignore-protection-control");
+      const actions = card.querySelector(".offload-card-actions");
+      const bounds = button.getBoundingClientRect();
       return (
-        labelBounds.right < inputBounds.left &&
-        Math.abs(
-          labelBounds.top + labelBounds.height / 2 -
-            (inputBounds.top + inputBounds.height / 2),
-        ) < 4 &&
-      document.querySelector("#window-name")?.getAttribute("placeholder") ===
-        "(Optional)" &&
-      !document.querySelector(".window-name-row")?.textContent?.includes(
-        "optional",
-      )
+        label?.textContent === "Name:" &&
+        input?.placeholder === "(Optional)" &&
+        label.getBoundingClientRect().right < input.getBoundingClientRect().left &&
+        input.getBoundingClientRect().bottom <= options.getBoundingClientRect().top &&
+        options.getBoundingClientRect().bottom <= bounds.top &&
+        bounds.width === actions.getBoundingClientRect().width
       );
-    })(),
+    }),
     settingsIsIconButton: document.querySelector("#open-options svg") !== null,
     staleMruCopy: document.body.textContent?.includes(
       "The most recently used tab will open first",
@@ -720,7 +729,7 @@ try {
     !popupContract.footerFixedToPopup ||
     !popupContract.recentEventInFooter ||
     !popupContract.footerViewBeforeActivity ||
-    !popupContract.windowNameInline ||
+    !popupContract.offloadCards ||
     !popupContract.settingsIsIconButton ||
     popupContract.staleMruCopy ||
     popupContract.staleSavedCopy
@@ -756,8 +765,6 @@ try {
     setText("current-tab-title", "Project Dashboard");
     setText("current-tab-url", "https://app.example.com/dashboard");
     setText("protection-line", "Basic protection - eligible");
-    document.getElementById("protect-site-row").hidden = false;
-    document.getElementById("protect-activity-row").hidden = false;
     setText("action-note", "Offload session - Release Research");
   });
   await popup.screenshot({
