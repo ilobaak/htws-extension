@@ -1,3 +1,4 @@
+import { sessionTabs } from "../shared/archive-session";
 import { evaluateTab, snapshotTab } from "../core/tab-policy";
 import {
   planAutoOffloadBatches,
@@ -1010,13 +1011,22 @@ async function handleRestoreSession(sessionId: string) {
     (entry) => entry.sessionId === sessionId,
   );
   const tabs =
-    session?.windows.flatMap((window) =>
-      window.tabs.map(({ title, url }) => ({
-        title,
-        url,
-        windowKey: window.folderId,
-      })),
-    ) ?? [];
+    session === undefined
+      ? []
+      : [
+          ...(session.tabs ?? []).map(({ title, url }) => ({
+            title,
+            url,
+            windowKey: "standalone-tab",
+          })),
+          ...session.windows.flatMap((window) =>
+            window.tabs.map(({ title, url }) => ({
+              title,
+              url,
+              windowKey: window.folderId,
+            })),
+          ),
+        ];
   try {
     const result = await runArchiveMutationWithoutHistory(() =>
       restoreArchiveSession(sessionId),
@@ -1047,9 +1057,7 @@ async function handleRestoreTab(bookmarkId: string, targetWindowId?: number) {
   const found = [
     ...snapshot.tabs,
     ...snapshot.windows.flatMap((window) => window.tabs),
-    ...snapshot.sessions.flatMap((session) =>
-      session.windows.flatMap((window) => window.tabs),
-    ),
+    ...snapshot.sessions.flatMap(sessionTabs),
   ].find((tab) => tab.bookmarkId === bookmarkId);
   const tabs = found ? [{ title: found.title, url: found.url }] : [];
   try {
@@ -1283,9 +1291,7 @@ async function activityArchiveExists(
   return [
     ...snapshot.tabs,
     ...snapshot.windows.flatMap((window) => window.tabs),
-    ...snapshot.sessions.flatMap((session) =>
-      session.windows.flatMap((window) => window.tabs),
-    ),
+    ...snapshot.sessions.flatMap(sessionTabs),
   ].some((tab) => tab.bookmarkId === entry.archiveId);
 }
 
@@ -1303,6 +1309,10 @@ async function restoreLoggedTabs(
   }
   const windows = new Map<string, string[]>();
   for (const tab of tabs) {
+    if (tab.windowKey === "standalone-tab") {
+      await chrome.tabs.create({ active: true, url: tab.url });
+      continue;
+    }
     const key = tab.windowKey ?? "legacy-session";
     const urls = windows.get(key) ?? [];
     urls.push(tab.url);

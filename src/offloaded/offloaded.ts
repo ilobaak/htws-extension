@@ -1182,6 +1182,7 @@ function setSelectionValue(
     const session = currentSnapshot?.sessions.find(
       (candidate) => candidate.sessionId === id,
     );
+    session?.tabs?.forEach((tab) => selectedTabIds.delete(tab.bookmarkId));
     session?.windows.forEach((window) => {
       selectedWindowIds.delete(window.folderId);
       window.groups?.forEach((group) =>
@@ -1409,6 +1410,9 @@ function sanitizeSelection(snapshot: ArchiveSnapshot): void {
   const windowIds = new Set(allWindows.map((window) => window.folderId));
   const tabIds = new Set([
     ...snapshot.tabs.map((tab) => tab.bookmarkId),
+    ...snapshot.sessions.flatMap((session) =>
+      (session.tabs ?? []).map((tab) => tab.bookmarkId),
+    ),
     ...allWindows.flatMap((window) => window.tabs.map((tab) => tab.bookmarkId)),
   ]);
   const groupIds = new Set(
@@ -1456,6 +1460,14 @@ function updateSelectionControls(): void {
     if (sessionSelected) {
       selectedEntries += 1;
       allSelectedPinned &&= session.archivePinned === true;
+    }
+    for (const tab of session.tabs ?? []) {
+      if (sessionSelected || selectedTabIds.has(tab.bookmarkId)) {
+        selectedEntries += 1;
+        selectedTabs += 1;
+        allSelectedPinned &&= tab.archivePinned === true;
+        canMoveEntriesUp ||= !sessionSelected;
+      }
     }
     for (const window of session.windows) {
       const windowSelected =
@@ -1629,7 +1641,12 @@ function selectedArchiveTabs(): ArchiveTabView[] {
   });
   currentSnapshot.windows.forEach(includeWindow);
   currentSnapshot.sessions.forEach((session) => {
-    if (selectedSessionIds.has(session.sessionId)) {
+    const selectedSession = selectedSessionIds.has(session.sessionId);
+    (session.tabs ?? []).forEach((tab) => {
+      if (selectedSession || selectedTabIds.has(tab.bookmarkId))
+        selected.set(tab.bookmarkId, tab);
+    });
+    if (selectedSession) {
       session.windows.forEach((window) =>
         window.tabs.forEach((tab) => selected.set(tab.bookmarkId, tab)),
       );

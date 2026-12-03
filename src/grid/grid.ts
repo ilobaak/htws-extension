@@ -1,3 +1,4 @@
+import { sessionChildren } from "../shared/archive-session";
 import type { ArchiveSnapshot } from "../background/offload-archive";
 import type { WorkerMessage } from "../shared/messages";
 import { SNAPSHOT_CAPTURE_KEY } from "../shared/archive-preview";
@@ -98,7 +99,8 @@ function entriesFor(snapshot: ArchiveSnapshot): GridEntry[] {
     });
   }
   for (const session of snapshot.sessions) {
-    const firstTab = session.windows[0]?.tabs[0];
+    const first = sessionChildren(session)[0];
+    const firstTab = first?.tab ?? first?.window?.tabs[0];
     entries.push({
       domain: domainOf(firstTab?.url),
       kind: "Session",

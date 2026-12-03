@@ -1,3 +1,4 @@
+import { sessionTabs } from "../shared/archive-session";
 import {
   createArchiveExport,
   mergeArchiveExport,
@@ -120,6 +121,8 @@ export interface ArchiveSessionView {
   name?: string;
   sessionId: string;
   title: string;
+  tabs?: ArchiveTabView[];
+  entryOrder?: string[];
   windows: ArchiveWindowView[];
 }
 
@@ -593,13 +596,16 @@ export async function mergeArchiveSelection(
     windowIds: [],
   };
   const partialByWindow = new Map<string, SelectedTabRecord[]>();
-  const standaloneRecords = new Map<boolean, SelectedTabRecord[]>();
 
   for (const windowId of expanded.wholeWindowIds) {
     const window = store.windows[windowId];
     if (window === undefined) continue;
     removeWindowFromSession(store, windowId);
     window.sessionId = sessionId;
+    if (archiveEntryType(window) === "tab") {
+      session.windowIds.push(windowId);
+      continue;
+    }
     window.entryType = "window";
     window.name = uniqueWindowNameInSession(
       store,
@@ -610,14 +616,8 @@ export async function mergeArchiveSelection(
   }
   for (const record of records) {
     if (expanded.wholeWindowIds.has(record.windowId)) continue;
-    if (
-      archiveEntryType(record.window) === "tab" &&
-      record.window.sessionId === undefined
-    ) {
-      const incognito = record.tab.incognito === true;
-      const grouped = standaloneRecords.get(incognito) ?? [];
-      grouped.push(record);
-      standaloneRecords.set(incognito, grouped);
+    if (archiveEntryType(record.window) === "tab") {
+      createSessionTab(store, session, sessionId, record);
       continue;
     }
     const grouped = partialByWindow.get(record.windowId) ?? [];
@@ -626,7 +626,6 @@ export async function mergeArchiveSelection(
   }
 
   const partialGroups = [...partialByWindow.values()];
-  partialGroups.push(...standaloneRecords.values());
   for (const group of partialGroups) {
     const source = group[0]!.window;
     const windowId = createArchiveId("entry");
@@ -667,7 +666,7 @@ export async function moveArchiveEntriesUp(
   const selectedGroups = new Set(selection.groupIds);
   const tabs = selectedTabRecords(store, new Set(selection.tabIds)).filter(
     ({ tab, window, windowId }) =>
-      archiveEntryType(window) !== "tab" &&
+      (archiveEntryType(window) !== "tab" || window.sessionId !== undefined) &&
       !selectedWindows.has(windowId) &&
       !selectedSessions.has(window.sessionId ?? "") &&
       (tab.groupKey === undefined ||
@@ -688,18 +687,12 @@ export async function moveArchiveEntriesUp(
     } else if (tab.groupKey !== undefined) {
       delete tab.groupKey;
       ungroupedWindows.add(window);
-    } else if (session !== undefined) {
-      const entryId = createArchiveId("entry");
-      const promoted = createEmptyWindowMetadata(
-        uniqueWindowNameInSession(store, session, tab.title),
-        window.sourceWindowId,
-        tab.createdAt,
-        sessionId,
-        tab.incognito === true,
-      );
-      appendTabRecords(promoted, [record]);
-      store.windows[entryId] = promoted;
-      session.windowIds.push(entryId);
+    } else if (
+      sessionId !== undefined &&
+      session !== undefined &&
+      archiveEntryType(window) !== "tab"
+    ) {
+      createSessionTab(store, session, sessionId, record);
       tabsLeavingWindows.push(record);
     } else {
       tabsToRoot.push(record);
@@ -756,6 +749,7 @@ export async function bookmarkArchiveSelection(
     );
     const allTabs = [
       ...snapshot.tabs,
+      ...snapshot.sessions.flatMap((session) => session.tabs ?? []),
       ...allWindows.flatMap((window) => window.tabs),
     ];
     const tabById = new Map(allTabs.map((tab) => [tab.bookmarkId, tab]));
@@ -807,9 +801,9 @@ export async function bookmarkArchiveSelection(
     for (const sessionId of selectedSessions) {
       const session = sessionById.get(sessionId);
       if (session?.bookmarked === true) continue;
-      const tabs = (
-        session?.windows.flatMap((window) => window.tabs) ?? []
-      ).filter(isArchiveTabBookmarkable);
+      const tabs = (session === undefined ? [] : sessionTabs(session)).filter(
+        isArchiveTabBookmarkable,
+      );
       if (tabs.length === 0) continue;
       if (tabs.some((tab) => tab.bookmarked === true)) {
         await bookmarkMissingTabs(tabs);
@@ -1085,14 +1079,21 @@ export async function duplicateArchiveSelection(
       continue;
     if (archiveEntryType(found.windowMetadata) === "tab") {
       const nextWindowId = createArchiveId("entry");
-      const nextWindow = cloneArchiveWindow(found.windowMetadata);
+      const sessionId = found.windowMetadata.sessionId;
+      const nextWindow = cloneArchiveWindow(found.windowMetadata, sessionId);
       store.windows[nextWindowId] = nextWindow;
       duplicated += 1;
-      insertTopLevelCopy(
-        store,
-        `tab:${tabId}`,
-        `tab:${Object.keys(nextWindow.tabs)[0]}`,
-      );
+      const session =
+        sessionId === undefined ? undefined : store.sessions[sessionId];
+      if (session !== undefined) {
+        insertBeside(session.windowIds, nextWindowId, found.entryId, "after");
+      } else {
+        insertTopLevelCopy(
+          store,
+          `tab:${tabId}`,
+          `tab:${Object.keys(nextWindow.tabs)[0]}`,
+        );
+      }
     } else {
       insertTabCopies(
         found.windowMetadata,
@@ -1630,6 +1631,13 @@ async function getArchiveSnapshotUnlocked(
         const window = entryById.get(windowId);
         return window === undefined ? [] : [window];
       });
+      const standalone = sessionWindows.filter(
+        (window) => archiveEntryType(store.windows[window.folderId]) === "tab",
+      );
+      const windows = sessionWindows.filter(
+        (window) => archiveEntryType(store.windows[window.folderId]) !== "tab",
+      );
+      const tabs = standalone.flatMap((window) => window.tabs);
       const bookmarkableWindows = sessionWindows.filter((window) =>
         window.tabs.some(isArchiveTabBookmarkable),
       );
@@ -1637,17 +1645,27 @@ async function getArchiveSnapshotUnlocked(
         ...(metadata.archivePinned ? { archivePinned: true as const } : {}),
         ...(metadata.savedFolderId !== undefined &&
         bookmarkableWindows.length > 0 &&
-        bookmarkableWindows.every((window) => window.bookmarked === true)
+        bookmarkableWindows.every((window) =>
+          archiveEntryType(store.windows[window.folderId]) === "tab"
+            ? window.tabs
+                .filter(isArchiveTabBookmarkable)
+                .every((tab) => tab.bookmarked === true)
+            : window.bookmarked === true,
+        )
           ? { bookmarked: true as const }
           : {}),
         createdAt: metadata.createdAt,
         ...(metadata.name === undefined ? {} : { name: metadata.name }),
         sessionId,
         title: `${metadata.name ?? "Session"}${TITLE_SEPARATOR}${formatArchiveTimestamp(metadata.createdAt)}`,
-        windows: sessionWindows,
+        ...(tabs.length > 0 ? { tabs, entryOrder: metadata.windowIds } : {}),
+        windows,
       };
     })
-    .filter((session) => session.windows.length > 0)
+    .filter(
+      (session) =>
+        session.windows.length > 0 || (session.tabs?.length ?? 0) > 0,
+    )
     .sort((left, right) => right.createdAt - left.createdAt);
   return {
     ...((store.topLevelOrder?.length ?? 0) > 0
@@ -1846,11 +1864,19 @@ export async function restoreArchiveSession(
     (windowId) => initial.windows[windowId] !== undefined,
   );
   if (windowIds.length === 0)
-    throw new Error("That offloaded session has no windows to restore.");
+    throw new Error("That offloaded session has no entries to restore.");
   let restored = 0;
   for (const windowId of windowIds) {
-    const result = await restoreArchiveWindow(windowId, dependencies);
-    restored += result.restored;
+    const window = initial.windows[windowId]!;
+    if (archiveEntryType(window) === "tab") {
+      for (const tab of Object.values(window.tabs)) {
+        restored += (
+          await restoreArchiveTab(tab.bookmarkId, undefined, dependencies)
+        ).restored;
+      }
+    } else {
+      restored += (await restoreArchiveWindow(windowId, dependencies)).restored;
+    }
   }
   const store = await loadStore(dependencies);
   delete store.sessions[sessionId];
@@ -1988,6 +2014,14 @@ export async function toggleArchiveSessionBookmark(
   const complete =
     existingFolder !== undefined &&
     bookmarkableWindows.every(({ metadata, tabs }) => {
+      if (archiveEntryType(metadata) === "tab") {
+        return tabs.every((tab) => {
+          const bookmark = savedNodes.get(tab.savedBookmarkId ?? "");
+          return (
+            bookmark?.url === tab.url && bookmark.parentId === existingFolder.id
+          );
+        });
+      }
       if (metadata.savedFolderId === undefined) return false;
       const windowFolder = savedNodes.get(metadata.savedFolderId);
       return (
@@ -2034,11 +2068,14 @@ export async function toggleArchiveSessionBookmark(
   let changed = 0;
   try {
     for (const [index, { metadata, tabs }] of bookmarkableWindows.entries()) {
-      const windowFolder = await dependencies.bookmarks.create({
-        parentId: folder.id,
-        title: metadata.name ?? `Window ${index + 1}`,
-      });
-      metadata.savedFolderId = windowFolder.id;
+      const windowFolder =
+        archiveEntryType(metadata) === "tab"
+          ? folder
+          : await dependencies.bookmarks.create({
+              parentId: folder.id,
+              title: metadata.name ?? `Window ${index + 1}`,
+            });
+      if (windowFolder !== folder) metadata.savedFolderId = windowFolder.id;
       for (const tab of tabs.sort((left, right) => left.index - right.index)) {
         const bookmark = await dependencies.bookmarks.create({
           parentId: windowFolder.id,
@@ -2621,6 +2658,9 @@ export function planArchiveSelectionRestore(
   const selectedTabIds = new Set(selection.tabIds);
   const selectableTabs: Array<{ tab: ArchiveTabView; windowId?: string }> = [
     ...snapshot.tabs.map((tab) => ({ tab })),
+    ...snapshot.sessions
+      .filter((session) => !selectedSessionIds.has(session.sessionId))
+      .flatMap((session) => (session.tabs ?? []).map((tab) => ({ tab }))),
     ...allWindows.flatMap((window) =>
       window.tabs.map((tab) => ({ tab, windowId: window.folderId })),
     ),
@@ -2763,6 +2803,27 @@ function uniqueGroupKey(
   return candidate;
 }
 
+function createSessionTab(
+  store: ArchiveStore,
+  session: ArchivedSessionMetadata,
+  sessionId: string,
+  record: SelectedTabRecord,
+): void {
+  const entryId = createArchiveId("entry");
+  const tab = { ...record.tab, active: true, index: 0 };
+  delete tab.groupKey;
+  store.windows[entryId] = {
+    createdAt: tab.createdAt,
+    entryType: "tab",
+    groups: {},
+    ...(tab.incognito ? { incognito: true as const } : {}),
+    sessionId,
+    sourceWindowId: record.window.sourceWindowId,
+    tabs: { [tab.bookmarkId]: tab },
+  };
+  session.windowIds.push(entryId);
+}
+
 function moveTabRecordsToRoot(
   store: ArchiveStore,
   records: SelectedTabRecord[],
@@ -2835,7 +2896,7 @@ function moveItemInside(
     return;
   }
   if (target.type === "tab" && source.type !== "tab") {
-    moveTabIntoContainer(store, target.id, source, now);
+    moveTabIntoContainer(store, target.id, source);
     return;
   }
   if (source.type === "session" && target.type === "window") {
@@ -2855,7 +2916,7 @@ function moveItemInside(
     return;
   }
   if (source.type === "tab") {
-    moveTabInside(store, source.id, target, now);
+    moveTabInside(store, source.id, target);
     return;
   }
   if (source.type === "window") {
@@ -2883,7 +2944,6 @@ function moveTabInside(
   store: ArchiveStore,
   tabId: string,
   target: ArchiveItemReference,
-  now: number,
 ): void {
   const record = selectedTabRecords(store, new Set([tabId]))[0];
   if (record === undefined) throw new Error("That tab no longer exists.");
@@ -2891,22 +2951,13 @@ function moveTabInside(
     const session = store.sessions[target.id];
     if (session === undefined)
       throw new Error("That session no longer exists.");
-    const windowId = createArchiveId("entry");
-    const window = createEmptyWindowMetadata(
-      uniqueWindowNameInSession(
-        store,
-        session,
-        `Window ${session.windowIds.length + 1}`,
-      ),
-      record.window.sourceWindowId,
-      now,
-      target.id,
-      record.tab.incognito === true,
-    );
-    store.windows[windowId] = window;
-    session.windowIds.push(windowId);
+    if (
+      record.window.sessionId === target.id &&
+      archiveEntryType(record.window) === "tab"
+    )
+      return;
+    createSessionTab(store, session, target.id, record);
     removeTabRecords(store, [record]);
-    appendTabRecords(window, [record]);
     return;
   }
   if (target.type === "group") {
@@ -2940,7 +2991,6 @@ function moveTabIntoContainer(
   store: ArchiveStore,
   tabId: string,
   container: ArchiveItemReference,
-  now: number,
 ): void {
   if (container.type === "session") {
     const found = findArchivedTab(store, tabId);
@@ -2950,7 +3000,7 @@ function moveTabIntoContainer(
     ) {
       moveWindowInside(store, found.entryId, container);
     } else {
-      moveTabInside(store, tabId, container, now);
+      moveTabInside(store, tabId, container);
     }
     return;
   }
@@ -2968,7 +3018,7 @@ function moveTabIntoContainer(
     moveTabToGroup(store, tabId, container.id, groupKey);
     return;
   }
-  moveTabInside(store, tabId, container, now);
+  moveTabInside(store, tabId, container);
 }
 
 function moveTabToGroup(
@@ -3226,6 +3276,24 @@ function moveItemBeside(
     reorderGroup(window, source.groupKey!, target.groupKey!, placement);
     return;
   }
+  const sourceChild = directSessionChild(store, source);
+  const targetChild = directSessionChild(store, target);
+  if (
+    sourceChild &&
+    targetChild &&
+    sourceChild.sessionId === targetChild.sessionId
+  ) {
+    const session = store.sessions[sourceChild.sessionId];
+    if (session !== undefined) {
+      insertBeside(
+        session.windowIds,
+        sourceChild.id,
+        targetChild.id,
+        placement,
+      );
+      return;
+    }
+  }
   if (source.type === "tab" && target.type === "tab") {
     const sourceRecord = selectedTabRecords(store, new Set([source.id]))[0];
     const targetRecord = selectedTabRecords(store, new Set([target.id]))[0];
@@ -3408,6 +3476,21 @@ function insertTabCopies(
     nextTabs.map((tab, index) => [tab.bookmarkId, { ...tab, index }]),
   );
   normalizeWindowTabs(window);
+}
+
+function directSessionChild(store: ArchiveStore, item: ArchiveItemReference) {
+  if (item.type === "window") {
+    const sessionId = store.windows[item.id]?.sessionId;
+    return sessionId === undefined ? undefined : { id: item.id, sessionId };
+  }
+  if (item.type !== "tab") return undefined;
+  const found = findArchivedTab(store, item.id);
+  const sessionId = found?.windowMetadata.sessionId;
+  return found &&
+    sessionId !== undefined &&
+    archiveEntryType(found.windowMetadata) === "tab"
+    ? { id: found.entryId, sessionId }
+    : undefined;
 }
 
 function isTopLevelItem(

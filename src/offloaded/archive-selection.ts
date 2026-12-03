@@ -66,6 +66,10 @@ export function effectiveArchiveSelection(
     const sessionSelected = selection.sessionIds.has(session.sessionId);
     if (sessionSelected) effective.sessionIds.add(session.sessionId);
     session.windows.forEach((window) => includeWindow(window, sessionSelected));
+    (session.tabs ?? []).forEach((tab) => {
+      if (sessionSelected || selection.tabIds.has(tab.bookmarkId))
+        effective.tabIds.add(tab.bookmarkId);
+    });
   }
   snapshot.windows.forEach((window) => includeWindow(window, false));
   for (const tab of snapshot.tabs) {
@@ -124,18 +128,23 @@ export function deselectArchiveMatches(
   };
 
   for (const session of snapshot.sessions) {
-    const allDescendantsSelected = session.windows.every(
-      (window) =>
-        desired.windowIds.has(window.folderId) &&
-        (window.groups ?? []).every((group) =>
-          desired.groupIds.has(groupSelectionId(window.folderId, group.key)),
-        ) &&
-        window.tabs.every((tab) => desired.tabIds.has(tab.bookmarkId)),
-    );
+    const allDescendantsSelected =
+      (session.tabs ?? []).every((tab) => desired.tabIds.has(tab.bookmarkId)) &&
+      session.windows.every(
+        (window) =>
+          desired.windowIds.has(window.folderId) &&
+          (window.groups ?? []).every((group) =>
+            desired.groupIds.has(groupSelectionId(window.folderId, group.key)),
+          ) &&
+          window.tabs.every((tab) => desired.tabIds.has(tab.bookmarkId)),
+      );
     if (desired.sessionIds.has(session.sessionId) && allDescendantsSelected) {
       next.sessionIds.add(session.sessionId);
     } else {
       session.windows.forEach(rebuildWindow);
+      (session.tabs ?? []).forEach((tab) => {
+        if (desired.tabIds.has(tab.bookmarkId)) next.tabIds.add(tab.bookmarkId);
+      });
     }
   }
   snapshot.windows.forEach(rebuildWindow);

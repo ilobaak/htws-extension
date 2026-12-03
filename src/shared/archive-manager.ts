@@ -1,3 +1,4 @@
+import { sessionChildren, sessionTabs } from "./archive-session";
 import type {
   ArchiveSnapshot,
   ArchiveGroupView,
@@ -234,10 +235,8 @@ function createArchiveSession(
     ? (session.name ?? "Session")
     : session.title;
   title.title = title.textContent;
-  const tabCount = session.windows.reduce(
-    (total, window) => total + window.tabs.length,
-    0,
-  );
+  const tabs = sessionTabs(session);
+  const tabCount = tabs.length;
   const count = document.createElement("span");
   count.className = "archive-window-count";
   count.textContent = `${session.windows.length} window${session.windows.length === 1 ? "" : "s"}, ${tabCount} tab${tabCount === 1 ? "" : "s"}`;
@@ -305,9 +304,7 @@ function createArchiveSession(
       actions.toggleBookmarkSession(session.sessionId),
     ).catch((error) => actions.showError(errorMessage(error)));
   });
-  const canBookmark = session.windows.some((window) =>
-    window.tabs.some(canBookmarkTab),
-  );
+  const canBookmark = tabs.some(canBookmarkTab);
   if (showRename) actionBar.append(rename);
   actionBar.append(restore, erase);
   if (tableColumns) {
@@ -344,21 +341,39 @@ function createArchiveSession(
   details.append(summary);
   const windows = document.createElement("div");
   windows.className = "archive-session-windows";
-  pinnedFirst(session.windows).forEach((window) =>
+  const children = sessionChildren(session).map((entry) => ({
+    ...entry,
+    ...((entry.tab ?? entry.window).archivePinned
+      ? { archivePinned: true as const }
+      : {}),
+  }));
+  pinnedFirst(children).forEach((entry) =>
     windows.append(
-      createArchiveWindow(
-        window,
-        actions,
-        openWindowIds?.has(window.folderId) === true,
-        showFullUrl,
-        tableColumns,
-        showRename,
-        true,
-        groupOpenState,
-        selection,
-        selected,
-        dragDrop,
-      ),
+      entry.tab
+        ? createArchiveTab(
+            entry.tab,
+            actions,
+            showFullUrl,
+            true,
+            tableColumns,
+            showRename,
+            selection,
+            selected,
+            dragDrop,
+          )
+        : createArchiveWindow(
+            entry.window,
+            actions,
+            openWindowIds?.has(entry.window.folderId) === true,
+            showFullUrl,
+            tableColumns,
+            showRename,
+            true,
+            groupOpenState,
+            selection,
+            selected,
+            dragDrop,
+          ),
     ),
   );
   details.append(windows);

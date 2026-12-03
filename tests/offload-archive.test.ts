@@ -8,6 +8,8 @@ import {
   deleteArchiveGroup,
   deleteArchiveTab,
   deleteArchiveWindow,
+  exportArchiveData,
+  importArchiveData,
   duplicateArchiveSelection,
   getArchiveSnapshot,
   offloadsession,
@@ -1105,7 +1107,10 @@ describe("offload archive", () => {
     const mergedSession = snapshot.sessions.find(
       (session) => session.name === "Merged",
     )!;
-    expect(mergedSession.windows).toHaveLength(2);
+    expect(mergedSession.windows).toHaveLength(1);
+    expect(mergedSession.tabs).toMatchObject([
+      { bookmarkId: standalone.bookmarkId },
+    ]);
     expect(
       snapshot.sessions.find((session) => session.name === "Source")?.windows,
     ).toHaveLength(1);
@@ -1159,7 +1164,7 @@ describe("offload archive", () => {
     ).toMatchObject({ name: "Research", tabs: [{ title: "Moved tab" }] });
   });
 
-  it("keeps private and regular tabs in separate archived windows", async () => {
+  it("keeps private and regular tabs separate in a session", async () => {
     await offloadTabs(
       [sourceTab({ id: 10, incognito: false, windowId: 7 })],
       harness.dependencies,
@@ -1197,10 +1202,11 @@ describe("offload archive", () => {
     ).resolves.toMatchObject({ movedTabs: 2 });
     const merged = (await getArchiveSnapshot(harness.dependencies))
       .sessions[0]!;
-    expect(merged.windows).toHaveLength(2);
+    expect(merged.windows).toHaveLength(0);
+    expect(merged.tabs).toHaveLength(2);
     expect(
-      merged.windows
-        .map((window) => window.incognito === true)
+      merged
+        .tabs!.map((tab) => tab.incognito === true)
         .sort((left, right) => Number(left) - Number(right)),
     ).toEqual([false, true]);
   });
@@ -1268,7 +1274,10 @@ describe("offload archive", () => {
       partial.sessions[0]?.windows.map((window) =>
         window.tabs.map((tab) => tab.title),
       ),
-    ).toEqual([["Grouped"], ["Nested"]]);
+    ).toEqual([["Grouped"]]);
+    expect(partial.sessions[0]?.tabs).toMatchObject([
+      { title: "Nested", bookmarkId: nested!.bookmarkId },
+    ]);
     expect(partial.sessions[0]?.windows[0]?.tabs[0]?.groupKey).toBeUndefined();
     expect(
       partial.windows.find(
@@ -1290,6 +1299,70 @@ describe("offload archive", () => {
         .find((window) => window.folderId === top.folderId)
         ?.tabs.map((tab) => tab.title),
     ).toEqual(["Stay put"]);
+  });
+
+  it("round-trips standalone session tabs and restores them without creating windows", async () => {
+    await offloadTabs(
+      [
+        sourceTab({
+          id: 10,
+          title: "Direct tab",
+          pinned: true,
+          url: "https://example.com/direct",
+        }),
+      ],
+      harness.dependencies,
+    );
+    const { tabs } = await getArchiveSnapshot(harness.dependencies);
+    const moved = await mergeArchiveSelection(
+      { sessionIds: [], tabIds: [tabs[0]!.bookmarkId], windowIds: [] },
+      "session",
+      "Direct tabs",
+      harness.dependencies,
+    );
+    const before = await getArchiveSnapshot(harness.dependencies);
+    expect(before.sessions[0]).toMatchObject({
+      windows: [],
+      tabs: [{ title: "Direct tab" }],
+    });
+    expect(
+      planArchiveSelectionRestore(before, {
+        sessionIds: [moved.sessionId!],
+        tabIds: [tabs[0]!.bookmarkId],
+        windowIds: [],
+      }).tabIds,
+    ).toEqual([]);
+    const portable = await exportArchiveData(harness.dependencies);
+    expect(portable.archive.summary).toEqual({
+      sessions: 1,
+      windows: 0,
+      tabs: 1,
+    });
+    await restoreArchiveTab(
+      tabs[0]!.bookmarkId,
+      undefined,
+      harness.dependencies,
+    );
+    expect(harness.createdTabs).toMatchObject([
+      { active: true, pinned: true, url: "https://example.com/direct" },
+    ]);
+    expect(harness.createdWindows).toEqual([]);
+    expect((await getArchiveSnapshot(harness.dependencies)).sessions).toEqual(
+      [],
+    );
+    await importArchiveData(portable, harness.dependencies);
+    const imported = (await getArchiveSnapshot(harness.dependencies))
+      .sessions[0]!;
+    expect(imported).toMatchObject({
+      windows: [],
+      tabs: [{ title: "Direct tab" }],
+    });
+    await restoreArchiveSession(imported.sessionId, harness.dependencies);
+    expect(harness.createdTabs).toHaveLength(2);
+    expect(harness.createdWindows).toEqual([]);
+    expect((await getArchiveSnapshot(harness.dependencies)).sessions).toEqual(
+      [],
+    );
   });
 
   it("restores every archive entry", async () => {
@@ -1552,7 +1625,10 @@ describe("offload archive", () => {
       harness.dependencies,
     );
     snapshot = await getArchiveSnapshot(harness.dependencies);
-    expect(snapshot.sessions[0]?.windows).toHaveLength(2);
+    expect(snapshot.sessions[0]?.windows).toHaveLength(1);
+    expect(snapshot.sessions[0]?.tabs).toMatchObject([
+      { bookmarkId: sourceTabId },
+    ]);
 
     await moveArchiveItem(
       { id: sourceTabId, type: "tab" },

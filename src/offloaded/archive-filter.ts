@@ -41,7 +41,10 @@ export function filterArchiveSnapshot(
       const filtered = filterWindow(window, query);
       return filtered === undefined ? [] : [filtered];
     });
-    return windows.length === 0 ? [] : [{ ...session, windows }];
+    const tabs = (session.tabs ?? []).filter((tab) => matchesTab(tab, query));
+    return windows.length === 0 && tabs.length === 0
+      ? []
+      : [{ ...session, tabs, windows }];
   });
   const windows = snapshot.windows.flatMap((window) => {
     const filtered = filterWindow(window, query);
@@ -159,6 +162,10 @@ function collectMatches(
     if (query === "" || matchesSession(session, query))
       result.sessionIds.add(session.sessionId);
     session.windows.forEach(includeWindow);
+    for (const tab of session.tabs ?? []) {
+      if (query === "" || matchesTab(tab, query))
+        result.tabIds.add(tab.bookmarkId);
+    }
   }
   snapshot.windows.forEach(includeWindow);
   for (const tab of snapshot.tabs) {
@@ -179,6 +186,7 @@ function countMatches(snapshot: ArchiveSnapshot, query: string): number {
       (total, session) =>
         total +
         Number(matchesSession(session, query)) +
+        (session.tabs ?? []).filter((tab) => matchesTab(tab, query)).length +
         session.windows.reduce(
           (windowTotal, window) =>
             windowTotal +
@@ -214,6 +222,7 @@ function countEntries(snapshot: ArchiveSnapshot): number {
       (total, session) =>
         total +
         1 +
+        (session.tabs?.length ?? 0) +
         session.windows.reduce(
           (windowTotal, window) =>
             windowTotal +
@@ -245,6 +254,7 @@ function countTabs(
     snapshot.sessions.reduce(
       (total, session) =>
         total +
+        (session.tabs?.length ?? 0) +
         session.windows.reduce(
           (windowTotal, window) => windowTotal + window.tabs.length,
           0,

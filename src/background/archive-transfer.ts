@@ -35,7 +35,7 @@ interface PortableTab {
 interface PortableWindow {
   archivePinned?: true;
   createdAt: string;
-  kind?: "group";
+  kind?: "group" | "tab";
   name?: string;
   private?: true;
   tabs: PortableTab[];
@@ -84,7 +84,7 @@ export function createArchiveExport(store: ArchiveStore): ArchiveExportFile {
     (total, entry) =>
       total +
       (entry.type === "session"
-        ? entry.windows.length
+        ? entry.windows.filter((window) => window.kind !== "tab").length
         : entry.type === "window"
           ? 1
           : 0),
@@ -118,7 +118,7 @@ export function createArchiveExport(store: ArchiveStore): ArchiveExportFile {
       groups:
         "Tabs with the same group.key inside one window belong to the same browser tab group; the accompanying title, color, and collapsed fields describe that group.",
       hierarchy:
-        "archive.entries is the top-level display order. A session contains windows, a window contains tabs, and a top-level tab stands alone.",
+        "archive.entries is the top-level display order. A session contains windows and standalone tabs. A session window record with kind=tab represents one standalone tab.",
       ordering:
         "Array order is authoritative. Each tab position also records its original zero-based tab-strip position.",
       privacy:
@@ -197,7 +197,7 @@ export function mergeArchiveExport(
       const remapped = remapWindow(window, sessionId, createId);
       store.windows[remapped.id] = remapped.window;
       windowIds.push(remapped.id);
-      summary.importedWindows += 1;
+      if (window.entryType !== "tab") summary.importedWindows += 1;
       summary.importedTabs += Object.keys(remapped.window.tabs).length;
     }
     store.sessions[sessionId] = {
@@ -319,7 +319,7 @@ function parseVersion2Archive(value: unknown): ArchiveStore {
     }
     if (raw.type === "session") {
       if (!Array.isArray(raw.windows) || raw.windows.length === 0) {
-        throw new Error("Imported sessions must contain at least one window.");
+        throw new Error("Imported sessions must contain at least one entry.");
       }
       const sessionId = `import-v2-session-${(nextSession += 1)}`;
       const windowIds = raw.windows.map(
@@ -391,13 +391,25 @@ function parsePortableWindow(
     }
     tabs[tabId] = parsed.tab;
   }
+  if (
+    raw.kind === "tab" &&
+    (sessionId === undefined ||
+      Object.keys(tabs).length !== 1 ||
+      Object.keys(groups).length !== 0)
+  ) {
+    throw new Error("A standalone session tab must contain one ungrouped tab.");
+  }
   return {
     ...(optionalBoolean(raw.archivePinned, "window archive pin state")
       ? { archivePinned: true as const }
       : {}),
     createdAt: validIsoTimestamp(raw.createdAt, "window"),
     entryType:
-      raw.kind === "group" && sessionId === undefined ? "group" : "window",
+      raw.kind === "tab"
+        ? "tab"
+        : raw.kind === "group" && sessionId === undefined
+          ? "group"
+          : "window",
     groups,
     ...(incognito ? { incognito: true as const } : {}),
     ...optionalName(raw.name),
@@ -582,7 +594,9 @@ function createPortableWindow(window: ArchivedWindowMetadata): PortableWindow {
   return {
     ...(window.archivePinned ? { archivePinned: true as const } : {}),
     createdAt: timestampToIso(window.createdAt, "window"),
-    ...(window.entryType === "group" ? { kind: "group" as const } : {}),
+    ...(window.entryType === "group" || window.entryType === "tab"
+      ? { kind: window.entryType }
+      : {}),
     ...(window.name === undefined ? {} : { name: window.name }),
     ...(window.incognito ? { private: true as const } : {}),
     tabs,
