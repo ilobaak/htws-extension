@@ -1027,7 +1027,7 @@ try {
         ).length,
     bulkActionCopy:
       [
-        ["bookmark-selected", "Bookmark selected"],
+        ["bookmark-selected", "Bookmark Selected"],
         ["pin-selected", "Pin selected entries"],
         ["merge-selected", "Merge selected"],
         ["move-windows-out", "Move windows out"],
@@ -1045,7 +1045,9 @@ try {
         return (
           button?.textContent?.trim() === "" &&
           button.getAttribute("aria-label") === label &&
-          button.title.length > 0
+          (id === "bookmark-selected"
+            ? button.title === label
+            : button.title.length > 0)
         );
       }) &&
       [
