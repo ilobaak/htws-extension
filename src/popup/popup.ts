@@ -319,7 +319,7 @@ async function offloadGroup(): Promise<void> {
       el.offloadGroup.disabled = false;
       el.offloadGroup.textContent = "Offload group";
       showAction(
-        "The group stayed open because at least one tab is protected. Select Ignore protection to offload it anyway.",
+        "The group stayed open because at least one tab is protected. Select Ignore Protection to offload it anyway.",
       );
       return;
     }
@@ -609,8 +609,8 @@ function renderStatus(status: ExtensionStatus): void {
   el.protect.checked = siteMode !== "none";
   el.protectLabel.textContent =
     siteMode === "broader"
-      ? "Manage site exclusion"
-      : "Never offload this site";
+      ? "Manage Site Exclusion"
+      : "Never Offload This Site";
   el.protectRow.title =
     siteMode === "broader"
       ? "Open Settings to manage this site's never-offload rule"

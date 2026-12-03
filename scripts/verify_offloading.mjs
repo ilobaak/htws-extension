@@ -740,7 +740,7 @@ try {
       ),
       protectionCopy:
         document.querySelector("#protect-activity-row span")?.textContent ===
-          "Protect site's media and forms" &&
+          "Protect Site's Media and Forms" &&
         (document.querySelector("#protect-site-row")?.getAttribute("title")
           ?.length ?? 0) > 0,
       sessionGutterMatches:

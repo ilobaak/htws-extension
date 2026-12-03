@@ -580,7 +580,7 @@ try {
         "Forces offloading ignoring any protection settings.",
     protectionCopy:
       document.querySelector("#protect-activity-row span")?.textContent?.trim() ===
-        "Protect site's media and forms" &&
+        "Protect Site's Media and Forms" &&
       document.querySelector("#protect-site-row")?.getAttribute("title")
         ?.length > 0,
     largerNavigationIcons:
