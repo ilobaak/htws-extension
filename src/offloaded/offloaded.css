@@ -313,29 +313,6 @@ header p {
   height: 22px;
   object-fit: contain;
 }
-.selection-session-transfer-icon,
-.selection-duplicate-icon {
-  color: var(--archive-session-surface);
-}
-.selection-session-transfer-icon {
-  stroke-width: 4;
-}
-.selection-folder-session {
-  fill: var(--archive-session-surface);
-}
-.selection-duplicate-icon {
-  stroke-width: 6.5;
-}
-.selection-move-up-icon {
-  color: var(--archive-session-surface);
-  stroke-width: 5;
-}
-.selection-move-up-arrow {
-  stroke-width: 9;
-}
-.selection-move-up-arrowhead {
-  fill: currentcolor;
-}
 .selection-action-icon-restore {
   width: 24px;
   height: 22px;
@@ -344,16 +321,6 @@ header p {
 .selection-icon-wide {
   width: 46px;
   height: 22px;
-}
-.selection-folder-tab,
-.selection-folder-window {
-  stroke: var(--archive-session-surface);
-}
-.selection-folder-tab {
-  fill: var(--archive-tab-surface);
-}
-.selection-folder-window {
-  fill: var(--archive-window-surface);
 }
 .selection-action-icon-deselect {
   width: 27px;
@@ -381,6 +348,22 @@ header p {
   width: 27px;
   height: 27px;
   object-fit: contain;
+}
+.selection-folder-tab {
+  fill: var(--archive-tab-surface);
+}
+.selection-folder-window {
+  fill: var(--archive-window-surface);
+}
+.selection-folder-session {
+  fill: var(--archive-session-surface);
+}
+.selection-actions svg:has(use[href="#selection-folder"]) {
+  color: var(--archive-session-surface);
+  stroke-width: 2.5;
+}
+.selection-actions .selection-action-icon-restore:has(use) {
+  stroke-width: 2;
 }
 .selection-group-circle {
   fill: #4285d4;

@@ -1058,15 +1058,31 @@ try {
             : button.title.length > 0)
         );
       }) &&
-      ["merge-selected-window", "move-tabs-to-group"].every(
-        (id) => document.querySelector(`#${id} img`)?.naturalWidth > 0,
-      ) &&
+      [
+        ["merge-selected", 1],
+        ["merge-selected-window", 3],
+        ["merge-selected-session", 3],
+        ["move-tabs-to-group", 2],
+        ["ungroup-tabs", 2],
+        ["move-tabs-out", 2],
+        ["duplicate-selected", 2],
+        ["restore-selected", 1],
+      ].every(([id, count]) => {
+        const folders = [...document.querySelectorAll("#" + id + " use")];
+        return (
+          folders.length === count &&
+          folders.every(
+            (folder) =>
+              folder.getAttribute("href") === "#selection-folder" &&
+              folder.getBBox().width > 0,
+          )
+        );
+      }) &&
       getComputedStyle(
         document.querySelector(
           "#merge-selected-session .selection-folder-window",
         ),
       ).fill === "rgb(234, 108, 19)" &&
-      document.querySelector("#restore-selected img")?.naturalWidth > 0 &&
       document.querySelector(
         "#delete-selected img.archive-action-icon-erase",
       ) !== null &&
@@ -1099,11 +1115,6 @@ try {
           .width === 38 &&
         deselect?.getBoundingClientRect().width === 36 &&
         deselect.querySelector("svg").getBoundingClientRect().width === 27 &&
-        document.querySelector("#merge-selected img")?.naturalWidth > 0 &&
-        document
-          .querySelector("#duplicate-selected svg image")
-          ?.getAttribute("href")
-          ?.endsWith("/icons/duplicate-selected.png") &&
         document.querySelector("#duplicate-selected svg path") !== null &&
         document.querySelector("#ungroup-tabs svg .selection-folder-tab") !==
           null
