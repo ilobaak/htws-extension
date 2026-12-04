@@ -12,6 +12,10 @@ import {
 } from "../shared/archive-preview";
 import { normalizeGroupColor } from "../shared/group-colors";
 import { captureArchivePreview } from "./archive-preview-capture";
+import {
+  archivePreviewStore,
+  type ArchivePreviewStore,
+} from "./archive-preview-store";
 
 const ARCHIVE_STORE_KEY = "hibernateArchiveStore";
 const ARCHIVE_HISTORY_KEY = "hibernateArchiveHistory";
@@ -23,6 +27,7 @@ const LEGACY_SAVED_ROOT_TITLE = "HTWS Saved Bookmarks";
 const TITLE_SEPARATOR = " - ";
 const NO_GROUP_ID = -1;
 let archiveMutationQueue: Promise<void> = Promise.resolve();
+let previewCleanupTimer: ReturnType<typeof setTimeout> | undefined;
 
 export interface ArchivedGroupMetadata {
   archivePinned?: true;
@@ -41,6 +46,7 @@ export interface ArchivedTabMetadata {
   index: number;
   pinned: boolean;
   preview?: string;
+  previewKey?: string;
   savedBookmarkId?: string;
   title: string;
   url: string;
@@ -1247,8 +1253,10 @@ export async function recordArchiveMutation<T>(
     const result = await action();
     const after = cloneStore(await loadStore(dependencies));
     const changes = createArchivePatch(before, after);
-    if (changes.length > 0)
+    if (changes.length > 0) {
       await pushHistory({ changes, kind: "patch", label }, dependencies);
+      schedulePreviewCleanup(dependencies);
+    }
     return result;
   });
 }
@@ -1282,6 +1290,7 @@ export async function runArchiveMutationWithoutHistory<T>(
       return await action();
     } finally {
       await saveHistory({ future: [], past: [], version: 1 }, dependencies);
+      schedulePreviewCleanup(dependencies);
     }
   });
 }
@@ -1377,6 +1386,7 @@ export async function importArchiveData(
 }
 
 export interface ArchiveDependencies {
+  previewStore?: ArchivePreviewStore;
   capturePreview?(tab: chrome.tabs.Tab): Promise<string | undefined>;
   bookmarks: {
     create(
@@ -1674,6 +1684,26 @@ async function getArchiveSnapshotUnlocked(
     }
     await saveStore(store, dependencies);
   }
+  const previewKeys = includePreviews
+    ? new Set(
+        metadataEntries.flatMap((metadata) => {
+          const first = Object.values(metadata.tabs).reduce<
+            ArchivedTabMetadata | undefined
+          >(
+            (first, tab) =>
+              first === undefined || tab.index < first.index ? tab : first,
+            undefined,
+          );
+          return first?.previewKey ? [first.previewKey] : [];
+        }),
+      )
+    : new Set<string>();
+  const previews =
+    previewKeys.size > 0
+      ? await dependencies.previewStore
+          ?.read([...previewKeys])
+          .catch(() => undefined)
+      : undefined;
   const entries = Object.entries(store.windows)
     .map(([entryId, metadata]): ArchiveWindowView => {
       const tabs = Object.values(metadata.tabs)
@@ -1683,6 +1713,11 @@ async function getArchiveSnapshotUnlocked(
             tabMetadata.groupKey === undefined
               ? undefined
               : metadata.groups[tabMetadata.groupKey];
+          const preview =
+            includePreviews && index === 0
+              ? (previews?.get(tabMetadata.previewKey ?? "") ??
+                tabMetadata.preview)
+              : undefined;
           return {
             ...(tabMetadata.archivePinned
               ? { archivePinned: true as const }
@@ -1702,11 +1737,7 @@ async function getArchiveSnapshotUnlocked(
             ...(group?.title === undefined ? {} : { groupTitle: group.title }),
             ...(tabMetadata.incognito ? { incognito: true as const } : {}),
             pinned: tabMetadata.pinned,
-            ...(includePreviews &&
-            index === 0 &&
-            isArchivePreview(tabMetadata.preview)
-              ? { preview: tabMetadata.preview }
-              : {}),
+            ...(isArchivePreview(preview) ? { preview } : {}),
             title: tabMetadata.title,
             url: tabMetadata.url,
           };
@@ -3954,8 +3985,13 @@ async function loadStore(
     }
   }
   normalizeTopLevelOrder(store);
-  if (legacyCandidate?.schemaVersion !== 4 || repairedGroupMetadata) {
-    await saveStore(store, dependencies);
+  const migratedPreviews = await migrateInlinePreviews(store, dependencies);
+  if (
+    legacyCandidate?.schemaVersion !== 4 ||
+    repairedGroupMetadata ||
+    migratedPreviews
+  ) {
+    await dependencies.storage.set({ [ARCHIVE_STORE_KEY]: store });
   }
   if (store.legacyRootFolderId !== undefined) {
     await removeLegacyArchiveRoot(store, dependencies);
@@ -3989,10 +4025,13 @@ async function pushHistory(
   dependencies: ArchiveDependencies,
 ): Promise<void> {
   const history = await loadHistory(dependencies);
+  const discardedHistory =
+    history.future.length > 0 || history.past.length >= ARCHIVE_HISTORY_LIMIT;
   history.past.push(entry);
   history.past = history.past.slice(-ARCHIVE_HISTORY_LIMIT);
   history.future = [];
   await saveHistory(history, dependencies);
+  if (discardedHistory) schedulePreviewCleanup(dependencies);
 }
 
 async function saveHistory(
@@ -4220,11 +4259,62 @@ async function synchronizeSavedBookmarkTitles(
   }
 }
 
-function saveStore(
+async function saveStore(
   store: ArchiveStore,
   dependencies: ArchiveDependencies,
 ): Promise<void> {
-  return dependencies.storage.set({ [ARCHIVE_STORE_KEY]: store });
+  await migrateInlinePreviews(store, dependencies);
+  await dependencies.storage.set({ [ARCHIVE_STORE_KEY]: store });
+}
+
+async function migrateInlinePreviews(
+  store: ArchiveStore,
+  dependencies: ArchiveDependencies,
+): Promise<boolean> {
+  if (dependencies.previewStore === undefined) return false;
+  const inline = Object.values(store.windows).flatMap((window) =>
+    Object.values(window.tabs).filter((tab) => isArchivePreview(tab.preview)),
+  );
+  if (inline.length === 0) return false;
+  const records = new Map(
+    inline.map((tab) => [`preview:${tab.bookmarkId}`, tab.preview!]),
+  );
+  try {
+    await dependencies.previewStore.write(records);
+  } catch {
+    // The original copy remains available if the thumbnail store cannot be written.
+    return false;
+  }
+  for (const tab of inline) {
+    tab.previewKey = `preview:${tab.bookmarkId}`;
+    delete tab.preview;
+  }
+  return true;
+}
+
+function schedulePreviewCleanup(dependencies: ArchiveDependencies): void {
+  const previews = dependencies.previewStore;
+  if (previews === undefined || previewCleanupTimer !== undefined) return;
+  previewCleanupTimer = setTimeout(() => {
+    previewCleanupTimer = undefined;
+    void serializeArchiveMutation(async () => {
+      const [store, history] = await Promise.all([
+        loadStore(dependencies),
+        loadHistory(dependencies),
+      ]);
+      const keep = new Set<string>();
+      const visit = (value: unknown): void => {
+        if (typeof value === "string") {
+          if (value.startsWith("preview:")) keep.add(value);
+        } else if (value !== null && typeof value === "object") {
+          for (const child of Object.values(value)) visit(child);
+        }
+      };
+      visit(store);
+      visit(history);
+      await previews.prune(keep);
+    }).catch(() => undefined);
+  }, 750);
 }
 
 async function removeLegacyArchiveRoot(
@@ -4302,6 +4392,7 @@ function getDefaultDependencies(): ArchiveDependencies {
   return {
     bookmarks: chrome.bookmarks,
     capturePreview: captureArchivePreview,
+    previewStore: archivePreviewStore,
     delay: (milliseconds) =>
       new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds)),
     now: () => new Date(),

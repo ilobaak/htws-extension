@@ -2502,6 +2502,45 @@ describe("offload archive", () => {
     );
   });
 
+  it("migrates legacy previews without loading them for a bookmark click", async () => {
+    await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
+    const store = harness.storage.hibernateArchiveStore as ArchiveStore;
+    const tab = Object.values(Object.values(store.windows)[0]!.tabs)[0]!;
+    tab.preview = "/9j/AAAA";
+    const previews = new Map<string, string>();
+    let reads = 0;
+    harness.dependencies.previewStore = {
+      async read(keys) {
+        reads += 1;
+        return new Map(
+          keys.flatMap((key) => {
+            const preview = previews.get(key);
+            return preview === undefined ? [] : [[key, preview]];
+          }),
+        );
+      },
+      async write(records) {
+        records.forEach((preview, key) => previews.set(key, preview));
+      },
+      async prune() {},
+    };
+
+    const snapshot = await getArchiveSnapshot(harness.dependencies);
+    expect(snapshot.tabs[0]?.preview).toBeUndefined();
+    expect(JSON.stringify(harness.storage.hibernateArchiveStore)).not.toContain(
+      "/9j/AAAA",
+    );
+    await toggleArchiveTabBookmark(tab.bookmarkId, harness.dependencies);
+    expect(reads).toBe(0);
+    expect(
+      (await getArchiveSnapshot(harness.dependencies, true)).tabs[0]?.preview,
+    ).toBe("/9j/AAAA");
+    expect(reads).toBe(1);
+    expect(
+      JSON.stringify(await exportArchiveData(harness.dependencies)),
+    ).not.toContain("preview:");
+  });
+
   it("toggles only selected website bookmarks and batches selection writes", async () => {
     for (let index = 0; index < 27; index += 1) {
       await offloadTabs(

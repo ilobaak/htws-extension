@@ -24,6 +24,8 @@ grid: "Archive Grid View" {
   control: "Local snapshot capture switch"
 }
 
+previews: "IndexedDB thumbnail cache (local only)"
+
 worker: "Extension service worker" {
   messages: "Validated messages"
   initialization: "Single-flight runtime initialization"
@@ -34,7 +36,7 @@ worker: "Extension service worker" {
 }
 
 storage: "chrome.storage.local + unlimitedStorage" {
-  store: "Sessions, windows, groups, tabs, and local thumbnails"
+  store: "Sessions, windows, groups, tabs, and preview references"
   activity: "Activity log"
   badge_count: "Tabs offloaded since last archive view"
   access: "Trusted extension contexts only"
@@ -60,6 +62,7 @@ grid.ordering -> grid.cards: "order by date, name, domain, or type"
 grid.cards -> worker.messages: "load snapshot previews / restore"
 grid.control -> storage: "enable capture on this device"
 worker.archive -> worker.capture: "capture eligible tabs before saving and closing"
+worker.archive -> previews: "migrate and store thumbnails / read grid covers / prune expired references"
 worker.capture -> browser: "attach, capture viewport, detach"
 ui.table -> worker.messages: "clear offloading badge on page visit"
 ui.filter -> ui.table: "filtered snapshot + match IDs"

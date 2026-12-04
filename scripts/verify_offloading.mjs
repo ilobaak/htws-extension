@@ -1911,7 +1911,10 @@ try {
       ) &&
       aggregateMessage?.textContent?.includes(" · ") === true &&
       aggregateMessage.textContent.includes("undo") === false;
-    aggregateDialog.querySelector('button[value="cancel"]')?.click();
+    await new Promise((resolve) => {
+      aggregateDialog.addEventListener("close", resolve, { once: true });
+      aggregateDialog.querySelector('button[value="cancel"]')?.click();
+    });
     document.querySelector("#clear-selection")?.click();
     return {
       aggregateUsesCounts,

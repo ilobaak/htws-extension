@@ -699,6 +699,7 @@ function windowFingerprint(window: ArchivedWindowMetadata): string {
           bookmarkId: _bookmarkId,
           savedBookmarkId: _saved,
           preview: _preview,
+          previewKey: _previewKey,
           ...tab
         }) => {
           const sourceGroupKey = tab.groupKey;
