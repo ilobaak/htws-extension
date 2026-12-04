@@ -752,6 +752,7 @@ header p {
   box-shadow: inset 4px 0 #d1a900;
 }
 .offloaded-shell .archive-list {
+  --archive-indent: 38px;
   min-width: 1080px;
   gap: 14px;
   padding: 14px 0;
@@ -803,7 +804,7 @@ header p {
   position: absolute;
   right: 0;
   bottom: 0;
-  left: 38px;
+  left: var(--archive-indent);
   border-bottom: 1px solid var(--archive-row-border);
   content: "";
   pointer-events: none;
@@ -818,7 +819,7 @@ header p {
     inset -1px 0 var(--archive-row-border);
 }
 .offloaded-shell .archive-tabs {
-  margin-left: 38px;
+  margin-left: var(--archive-indent);
   background: var(--archive-window-surface);
   box-shadow: inset 2px 0 var(--archive-window-border);
 }
@@ -873,8 +874,39 @@ header p {
   line-height: 1.1;
   user-select: text;
 }
-.offloaded-shell .archive-session-windows {
-  margin-left: 38px;
+.offloaded-shell .archive-session-windows,
+.offloaded-shell .archive-group-tabs {
+  margin-left: var(--archive-indent);
+}
+.offloaded-shell .archive-group {
+  box-shadow: inset 1px 0 var(--archive-group-row-border);
+}
+.offloaded-shell .archive-tab-url-control {
+  display: flex;
+  align-items: start;
+  gap: 5px;
+}
+.offloaded-shell .archive-tab-url-control .archive-tab-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-inline-size: 72ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.offloaded-shell .archive-tab-url-control.is-expanded .archive-tab-url {
+  max-inline-size: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.offloaded-shell .archive-tab-url-control button {
+  width: 25px;
+  min-width: 25px;
+  min-height: 22px;
+  padding: 0;
+  line-height: 1;
+}
+.offloaded-shell .archive-tab-url-control button[hidden] {
+  display: none;
 }
 .offloaded-shell .archive-window-actions,
 .offloaded-shell .archive-session-actions,
@@ -985,7 +1017,7 @@ header p {
   h1 {
     font-size: 2.4rem;
   }
-  .offloaded-shell .archive-tabs {
-    margin-left: 28px;
+  .offloaded-shell .archive-list {
+    --archive-indent: 28px;
   }
 }

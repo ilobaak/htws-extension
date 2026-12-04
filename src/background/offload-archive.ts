@@ -188,6 +188,7 @@ export interface ArchiveHistoryStatus {
 export interface BookmarkSelectionResult {
   bookmarked: number;
   changed: number;
+  removed?: true;
 }
 
 export interface OffloadArchiveResult {
@@ -736,7 +737,11 @@ export async function bookmarkArchiveSelection(
   return serializeArchiveMutation(async () => {
     const store = await loadStore(dependencies);
     const expanded = expandArchiveSelection(store, selection);
-    const snapshot = await getArchiveSnapshotUnlocked(dependencies);
+    const snapshot = await getArchiveSnapshotUnlocked(
+      dependencies,
+      false,
+      store,
+    );
     const sessionById = new Map(
       snapshot.sessions.map((session) => [session.sessionId, session]),
     );
@@ -782,78 +787,200 @@ export async function bookmarkArchiveSelection(
     ) {
       throw new Error("Select at least one archived entry.");
     }
+    const eligible = allTabs.filter(
+      (tab) =>
+        expanded.tabIds.has(tab.bookmarkId) && isArchiveTabBookmarkable(tab),
+    );
+    const remove =
+      eligible.length > 0 && eligible.every((tab) => tab.bookmarked === true);
     const changedItems: ArchiveItemReference[] = [];
+    const pendingTabs = new Set<string>();
     let changed = 0;
-    const bookmarkMissingTabs = async (
-      tabs: readonly ArchiveTabView[],
-    ): Promise<void> => {
+    const queueMissing = (tabs: readonly ArchiveTabView[]): void => {
       for (const tab of tabs) {
-        if (!isArchiveTabBookmarkable(tab)) continue;
-        if (tab.bookmarked === true) continue;
-        const result = await toggleArchiveTabBookmark(
-          tab.bookmarkId,
-          dependencies,
-        );
-        changed += result.changed;
-        changedItems.push({ id: tab.bookmarkId, type: "tab" });
+        if (isArchiveTabBookmarkable(tab) && !tab.bookmarked)
+          pendingTabs.add(tab.bookmarkId);
       }
     };
-    for (const sessionId of selectedSessions) {
-      const session = sessionById.get(sessionId);
-      if (session?.bookmarked === true) continue;
-      const tabs = (session === undefined ? [] : sessionTabs(session)).filter(
-        isArchiveTabBookmarkable,
-      );
-      if (tabs.length === 0) continue;
-      if (tabs.some((tab) => tab.bookmarked === true)) {
-        await bookmarkMissingTabs(tabs);
-        continue;
+    if (remove) {
+      eligible.forEach((tab) => pendingTabs.add(tab.bookmarkId));
+    } else {
+      for (const sessionId of selectedSessions) {
+        const session = sessionById.get(sessionId);
+        if (session === undefined) continue;
+        const tabs = sessionTabs(session).filter(isArchiveTabBookmarkable);
+        if (tabs.length === 0) continue;
+        if (tabs.some((tab) => tab.bookmarked)) {
+          queueMissing(tabs);
+        } else {
+          const result = await toggleArchiveSessionBookmark(
+            sessionId,
+            dependencies,
+          );
+          changed += result.changed;
+          changedItems.push({ id: sessionId, type: "session" });
+        }
       }
-      const result = await toggleArchiveSessionBookmark(
-        sessionId,
+      for (const windowId of selectedWindows) {
+        const window = windowById.get(windowId);
+        if (window === undefined || !window.tabs.some(isArchiveTabBookmarkable))
+          continue;
+        if (window.tabs.some((tab) => tab.bookmarked)) {
+          queueMissing(window.tabs);
+        } else {
+          const result = await toggleArchiveWindowBookmark(
+            windowId,
+            dependencies,
+          );
+          changed += result.changed;
+          changedItems.push({ id: windowId, type: "window" });
+        }
+      }
+      queueMissing(
+        selectedTabs.flatMap((id) => {
+          const tab = tabById.get(id);
+          return tab ? [tab] : [];
+        }),
+      );
+    }
+    let batchError: unknown;
+    if (pendingTabs.size > 0) {
+      const result = await updateSelectedTabBookmarks(
+        pendingTabs,
+        remove,
         dependencies,
       );
-      changed += result.changed;
-      changedItems.push({ id: sessionId, type: "session" });
-    }
-    for (const windowId of selectedWindows) {
-      const window = windowById.get(windowId);
-      if (window === undefined || !window.tabs.some(isArchiveTabBookmarkable)) {
-        continue;
-      }
-      if (window?.bookmarked === true) continue;
-      if (window?.tabs.some((tab) => tab.bookmarked === true) === true) {
-        await bookmarkMissingTabs(window.tabs);
-        continue;
-      }
-      const result = await toggleArchiveWindowBookmark(windowId, dependencies);
-      changed += result.changed;
-      changedItems.push({ id: windowId, type: "window" });
-    }
-    for (const tabId of selectedTabs) {
-      const tab = tabById.get(tabId);
-      if (tab === undefined || !isArchiveTabBookmarkable(tab)) continue;
-      if (tab.bookmarked === true) continue;
-      const result = await toggleArchiveTabBookmark(tabId, dependencies);
-      changed += result.changed;
-      changedItems.push({ id: tabId, type: "tab" });
+      changed += result.ids.length;
+      changedItems.push(
+        ...result.ids.map((id) => ({ id, type: "tab" as const })),
+      );
+      batchError = result.error;
     }
     if (changedItems.length > 0) {
       await pushHistory(
         {
           items: changedItems,
           kind: "bookmark",
-          label: "Bookmark Selected",
+          label: remove ? "Remove Selected Bookmarks" : "Bookmark Selected",
         },
         dependencies,
       );
     }
+    if (batchError !== undefined) throw batchError;
     return {
+      ...(remove ? { removed: true as const } : {}),
       bookmarked:
         selectedSessions.size + selectedWindows.size + selectedTabs.length,
       changed,
     };
   });
+}
+
+async function updateSelectedTabBookmarks(
+  tabIds: Set<string>,
+  remove: boolean,
+  dependencies: ArchiveDependencies,
+): Promise<{ ids: string[]; error?: unknown }> {
+  const store = await loadStore(dependencies);
+  const records = selectedTabRecords(store, tabIds);
+  const saved = await getExistingBookmarks(
+    records.flatMap(({ tab }) =>
+      tab.savedBookmarkId ? [tab.savedBookmarkId] : [],
+    ),
+    dependencies,
+  );
+  const savedById = new Map(saved.map((bookmark) => [bookmark.id, bookmark]));
+  const rootId = remove
+    ? undefined
+    : await ensureSavedBookmarksRoot(dependencies);
+  const ids: string[] = [];
+  const created: string[] = [];
+  const removed: string[] = [];
+  const affectedFolders = new Set<string>();
+  let error: unknown;
+  for (let index = 0; index < records.length; index += 24) {
+    const results = await Promise.allSettled(
+      records.slice(index, index + 24).map(async ({ tab }) => {
+        const existing = savedById.get(tab.savedBookmarkId ?? "");
+        if (remove && existing !== undefined) {
+          await dependencies.bookmarks.remove(existing.id);
+          removed.push(existing.id);
+          if (existing.parentId) affectedFolders.add(existing.parentId);
+          delete tab.savedBookmarkId;
+          return tab.bookmarkId;
+        }
+        if (rootId !== undefined && existing === undefined) {
+          const bookmark = await dependencies.bookmarks.create({
+            parentId: rootId,
+            title: tab.title,
+            url: tab.url,
+          });
+          created.push(bookmark.id);
+          tab.savedBookmarkId = bookmark.id;
+          return tab.bookmarkId;
+        }
+        return undefined;
+      }),
+    );
+    for (const result of results) {
+      if (result.status === "rejected") error ??= result.reason;
+      else if (result.value !== undefined) ids.push(result.value);
+    }
+  }
+  if (ids.length > 0) {
+    try {
+      if (removed.length > 0)
+        await waitForBookmarksRemoved(removed, dependencies);
+    } catch (failure) {
+      error ??= failure;
+    }
+    try {
+      await saveStore(store, dependencies);
+    } catch (failure) {
+      await Promise.allSettled(
+        created.map((id) => dependencies.bookmarks.remove(id)),
+      );
+      throw failure;
+    }
+    if (removed.length > 0) {
+      try {
+        await pruneEmptySelectionBookmarkFolders(
+          store,
+          affectedFolders,
+          dependencies,
+        );
+      } catch (failure) {
+        error ??= failure;
+      }
+    }
+  }
+  return { ids, ...(error === undefined ? {} : { error }) };
+}
+
+async function pruneEmptySelectionBookmarkFolders(
+  store: ArchiveStore,
+  folders: Set<string>,
+  dependencies: ArchiveDependencies,
+): Promise<void> {
+  let changed = false;
+  for (const entry of [
+    ...Object.values(store.windows),
+    ...Object.values(store.sessions),
+  ]) {
+    const id = entry.savedFolderId;
+    if (!id || !folders.has(id)) continue;
+    const children = await dependencies.bookmarks
+      .getChildren(id)
+      .catch(() => undefined);
+    if (children?.length !== 0) continue;
+    const [folder] = await getExistingBookmarks([id], dependencies);
+    if (folder?.parentId) folders.add(folder.parentId);
+    await dependencies.bookmarks.removeTree(id);
+    delete entry.savedFolderId;
+    changed = true;
+  }
+  if (changed) await saveStore(store, dependencies);
+  await removeSavedRootIfEmpty(dependencies);
 }
 
 export async function moveArchiveItem(
@@ -1496,116 +1623,138 @@ export async function getArchiveSnapshot(
 async function getArchiveSnapshotUnlocked(
   dependencies: ArchiveDependencies,
   includePreviews = false,
+  loadedStore?: ArchiveStore,
 ): Promise<ArchiveSnapshot> {
-  const store = await loadStore(dependencies);
+  const store = loadedStore ?? (await loadStore(dependencies));
   await normalizeSavedFolderTitleSeparators(store, dependencies);
-  let savedMetadataChanged = false;
-  for (const metadata of Object.values(store.windows)) {
-    if (await reconcileSavedWindowChildren(metadata, dependencies)) {
-      savedMetadataChanged = true;
+  const metadataEntries = Object.values(store.windows);
+  const savedIds = new Set(
+    metadataEntries
+      .flatMap((metadata) => [
+        metadata.savedFolderId,
+        ...Object.values(metadata.tabs).map((tab) => tab.savedBookmarkId),
+      ])
+      .filter((id): id is string => id !== undefined),
+  );
+  const confirmedSavedById = new Map(
+    (await getExistingBookmarks([...savedIds], dependencies)).map(
+      (bookmark) => [bookmark.id, bookmark],
+    ),
+  );
+  const reconciled = await Promise.all(
+    metadataEntries.map(async (metadata) => {
+      if (
+        !metadata.savedFolderId ||
+        !confirmedSavedById.has(metadata.savedFolderId) ||
+        Object.values(metadata.tabs)
+          .filter(isArchiveTabBookmarkable)
+          .every(
+            (tab) =>
+              confirmedSavedById.get(tab.savedBookmarkId ?? "")?.parentId ===
+              metadata.savedFolderId,
+          )
+      )
+        return false;
+      return reconcileSavedWindowChildren(metadata, dependencies);
+    }),
+  );
+  if (reconciled.some(Boolean)) {
+    const recovered = metadataEntries.flatMap((metadata) =>
+      Object.values(metadata.tabs).flatMap((tab) =>
+        tab.savedBookmarkId && !confirmedSavedById.has(tab.savedBookmarkId)
+          ? [tab.savedBookmarkId]
+          : [],
+      ),
+    );
+    for (const bookmark of await getExistingBookmarks(
+      [...new Set(recovered)],
+      dependencies,
+    )) {
+      confirmedSavedById.set(bookmark.id, bookmark);
     }
+    await saveStore(store, dependencies);
   }
-  if (savedMetadataChanged) await saveStore(store, dependencies);
-  const entries = (
-    await Promise.all(
-      Object.entries(store.windows).map(
-        async ([entryId, metadata]): Promise<ArchiveWindowView> => {
-          const savedIds = [
-            metadata.savedFolderId,
-            ...Object.values(metadata.tabs).map((tab) => tab.savedBookmarkId),
-          ].filter((id): id is string => id !== undefined);
-          const confirmedSavedById = new Map(
-            (await getExistingBookmarks(savedIds, dependencies)).map(
-              (bookmark) => [bookmark.id, bookmark],
-            ),
-          );
-          const tabs = Object.values(metadata.tabs)
-            .sort((left, right) => left.index - right.index)
-            .map((tabMetadata, index): ArchiveTabView => {
-              const group =
-                tabMetadata.groupKey === undefined
-                  ? undefined
-                  : metadata.groups[tabMetadata.groupKey];
-              return {
-                ...(tabMetadata.archivePinned
-                  ? { archivePinned: true as const }
-                  : {}),
-                bookmarkId: tabMetadata.bookmarkId,
-                ...(tabMetadata.savedBookmarkId !== undefined &&
-                confirmedSavedById.get(tabMetadata.savedBookmarkId)?.url !==
-                  undefined
-                  ? { bookmarked: true as const }
-                  : {}),
-                createdAt: tabMetadata.createdAt,
-                folderId: entryId,
-                ...(tabMetadata.groupKey === undefined
-                  ? {}
-                  : { groupKey: tabMetadata.groupKey }),
-                ...(group?.color === undefined
-                  ? {}
-                  : { groupColor: group.color }),
-                ...(group?.title === undefined
-                  ? {}
-                  : { groupTitle: group.title }),
-                ...(tabMetadata.incognito ? { incognito: true as const } : {}),
-                pinned: tabMetadata.pinned,
-                ...(includePreviews &&
-                index === 0 &&
-                isArchivePreview(tabMetadata.preview)
-                  ? { preview: tabMetadata.preview }
-                  : {}),
-                title: tabMetadata.title,
-                url: tabMetadata.url,
-              };
-            });
+  const entries = Object.entries(store.windows)
+    .map(([entryId, metadata]): ArchiveWindowView => {
+      const tabs = Object.values(metadata.tabs)
+        .sort((left, right) => left.index - right.index)
+        .map((tabMetadata, index): ArchiveTabView => {
+          const group =
+            tabMetadata.groupKey === undefined
+              ? undefined
+              : metadata.groups[tabMetadata.groupKey];
           return {
-            ...(metadata.archivePinned ||
-            (archiveEntryType(metadata) === "group" &&
-              Object.values(metadata.groups)[0]?.archivePinned)
+            ...(tabMetadata.archivePinned
               ? { archivePinned: true as const }
               : {}),
-            ...(isSavedWindowComplete(metadata, confirmedSavedById)
+            bookmarkId: tabMetadata.bookmarkId,
+            ...(tabMetadata.savedBookmarkId !== undefined &&
+            confirmedSavedById.get(tabMetadata.savedBookmarkId)?.url !==
+              undefined
               ? { bookmarked: true as const }
               : {}),
-            createdAt: metadata.createdAt,
-            entryType:
-              archiveEntryType(metadata) === "group" ? "group" : "window",
+            createdAt: tabMetadata.createdAt,
             folderId: entryId,
-            groups: Object.entries(metadata.groups).flatMap(
-              ([key, group]): ArchiveGroupView[] => {
-                const groupTabs = tabs.filter((tab) => tab.groupKey === key);
-                return groupTabs.length === 0
-                  ? []
-                  : [
-                      {
-                        ...(group.archivePinned
-                          ? { archivePinned: true as const }
-                          : {}),
-                        collapsed: group.collapsed,
-                        color: group.color,
-                        folderId: entryId,
-                        key,
-                        tabs: groupTabs,
-                        ...(group.title === undefined
-                          ? {}
-                          : { title: group.title }),
-                      },
-                    ];
-              },
-            ),
-            ...(metadata.incognito ? { incognito: true as const } : {}),
-            ...(metadata.name === undefined ? {} : { name: metadata.name }),
-            tabs,
-            title: formatWindowFolderTitle(
-              metadata.createdAt,
-              tabs.length,
-              metadata.name,
-            ),
+            ...(tabMetadata.groupKey === undefined
+              ? {}
+              : { groupKey: tabMetadata.groupKey }),
+            ...(group?.color === undefined ? {} : { groupColor: group.color }),
+            ...(group?.title === undefined ? {} : { groupTitle: group.title }),
+            ...(tabMetadata.incognito ? { incognito: true as const } : {}),
+            pinned: tabMetadata.pinned,
+            ...(includePreviews &&
+            index === 0 &&
+            isArchivePreview(tabMetadata.preview)
+              ? { preview: tabMetadata.preview }
+              : {}),
+            title: tabMetadata.title,
+            url: tabMetadata.url,
           };
-        },
-      ),
-    )
-  )
+        });
+      return {
+        ...(metadata.archivePinned ||
+        (archiveEntryType(metadata) === "group" &&
+          Object.values(metadata.groups)[0]?.archivePinned)
+          ? { archivePinned: true as const }
+          : {}),
+        ...(isSavedWindowComplete(metadata, confirmedSavedById)
+          ? { bookmarked: true as const }
+          : {}),
+        createdAt: metadata.createdAt,
+        entryType: archiveEntryType(metadata) === "group" ? "group" : "window",
+        folderId: entryId,
+        groups: Object.entries(metadata.groups).flatMap(
+          ([key, group]): ArchiveGroupView[] => {
+            const groupTabs = tabs.filter((tab) => tab.groupKey === key);
+            return groupTabs.length === 0
+              ? []
+              : [
+                  {
+                    ...(group.archivePinned
+                      ? { archivePinned: true as const }
+                      : {}),
+                    collapsed: group.collapsed,
+                    color: group.color,
+                    folderId: entryId,
+                    key,
+                    tabs: groupTabs,
+                    ...(group.title === undefined
+                      ? {}
+                      : { title: group.title }),
+                  },
+                ];
+          },
+        ),
+        ...(metadata.incognito ? { incognito: true as const } : {}),
+        ...(metadata.name === undefined ? {} : { name: metadata.name }),
+        tabs,
+        title: formatWindowFolderTitle(
+          metadata.createdAt,
+          tabs.length,
+          metadata.name,
+        ),
+      };
+    })
     .filter((window) => window.tabs.length > 0)
     .sort((left, right) => right.createdAt - left.createdAt);
   const windows = entries.filter((entry) => {
@@ -2210,15 +2359,9 @@ export async function toggleArchiveWindowBookmark(
       await saveStore(store, dependencies);
     }
   }
-  const snapshot = await getArchiveSnapshotUnlocked(dependencies);
-  const window = [
-    ...snapshot.windows,
-    ...snapshot.sessions.flatMap((session) => session.windows),
-  ].find((candidate) => candidate.folderId === folderId);
-  if (window === undefined || window.tabs.length === 0) {
-    throw new Error("That offloaded window no longer exists.");
-  }
-  const bookmarkableTabs = window.tabs.filter(isArchiveTabBookmarkable);
+  const bookmarkableTabs = Object.values(metadata.tabs)
+    .filter(isArchiveTabBookmarkable)
+    .sort((left, right) => left.index - right.index);
   if (bookmarkableTabs.length === 0) {
     throw new Error("This window has no website tabs to bookmark.");
   }
@@ -2244,7 +2387,7 @@ export async function toggleArchiveWindowBookmark(
   } else {
     folder = await dependencies.bookmarks.create({
       parentId: rootId,
-      title: `${window.name ?? "Saved window"}${TITLE_SEPARATOR}${formatArchiveTimestamp(dependencies.now().getTime())}`,
+      title: `${metadata.name ?? "Saved window"}${TITLE_SEPARATOR}${formatArchiveTimestamp(dependencies.now().getTime())}`,
     });
   }
   try {
@@ -4124,23 +4267,28 @@ async function getExistingBookmarks(
   dependencies: ArchiveDependencies,
 ): Promise<chrome.bookmarks.BookmarkTreeNode[]> {
   if (bookmarkIds.length === 0) return [];
+  if (bookmarkIds.length > 256) {
+    const batches = [];
+    for (let index = 0; index < bookmarkIds.length; index += 256) {
+      batches.push(
+        getExistingBookmarks(
+          bookmarkIds.slice(index, index + 256),
+          dependencies,
+        ),
+      );
+    }
+    return (await Promise.all(batches)).flat();
+  }
   try {
     return await dependencies.bookmarks.get(bookmarkIds);
   } catch {
-    const results = await Promise.all(
-      bookmarkIds.map(async (bookmarkId) => {
-        try {
-          const [bookmark] = await dependencies.bookmarks.get(bookmarkId);
-          return bookmark;
-        } catch {
-          return undefined;
-        }
-      }),
-    );
-    return results.filter(
-      (bookmark): bookmark is chrome.bookmarks.BookmarkTreeNode =>
-        bookmark !== undefined,
-    );
+    if (bookmarkIds.length === 1) return [];
+    const middle = Math.floor(bookmarkIds.length / 2);
+    const [left, right] = await Promise.all([
+      getExistingBookmarks(bookmarkIds.slice(0, middle), dependencies),
+      getExistingBookmarks(bookmarkIds.slice(middle), dependencies),
+    ]);
+    return [...left, ...right];
   }
 }
 

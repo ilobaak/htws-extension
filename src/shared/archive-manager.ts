@@ -984,7 +984,30 @@ function createArchiveTab(
   url.title = tab.url;
   suspendParentDragging(url, item, dragDrop !== undefined);
   url.addEventListener("click", (event) => event.stopPropagation());
-  copy.append(titleLine, url);
+  copy.append(titleLine);
+  if (tableColumns && showFullUrl) {
+    const control = document.createElement("div");
+    control.className = "archive-tab-url-control";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.hidden = true;
+    toggle.textContent = "?";
+    toggle.title = "Expand URL";
+    toggle.setAttribute("aria-label", toggle.title);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const expanded = control.classList.toggle("is-expanded");
+      toggle.textContent = expanded ? "?" : "?";
+      toggle.title = expanded ? "Collapse URL" : "Expand URL";
+      toggle.setAttribute("aria-label", toggle.title);
+      toggle.setAttribute("aria-expanded", String(expanded));
+    });
+    control.append(url, toggle);
+    copy.append(control);
+  } else {
+    copy.append(url);
+  }
   if (
     tab.pinned ||
     tab.groupTitle !== undefined ||

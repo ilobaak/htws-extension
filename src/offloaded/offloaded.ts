@@ -100,6 +100,8 @@ const selectedSessionIds = new Set<string>();
 const selectedWindowIds = new Set<string>();
 const selectedTabIds = new Set<string>();
 let refreshTimer: number | undefined;
+let refreshGeneration = 0;
+let urlDisclosureFrame: number | undefined;
 let transferBusy = false;
 let selectionBusy = false;
 let sortDirection: "ascending" | "descending" = "descending";
@@ -251,6 +253,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 chrome.bookmarks.onCreated.addListener(scheduleRefresh);
 chrome.bookmarks.onChanged.addListener(scheduleRefresh);
 chrome.bookmarks.onRemoved.addListener(scheduleRefresh);
+window.addEventListener("resize", scheduleUrlDisclosures);
+list.addEventListener("toggle", scheduleUrlDisclosures, true);
 
 const actions: ArchiveManagerActions = {
   confirmDelete: confirmArchiveDeletion,
@@ -434,17 +438,33 @@ async function renameWithMerge(
 renderGroupCreatorColors();
 void refresh();
 
-async function refresh(message?: string): Promise<void> {
+async function refresh(
+  message?: string,
+  retainedTabs?: readonly string[],
+): Promise<void> {
+  window.clearTimeout(refreshTimer);
+  const generation = ++refreshGeneration;
   try {
     const snapshot = await getArchives();
+    if (generation !== refreshGeneration) return;
     currentSnapshot = snapshot;
+    if (retainedTabs !== undefined) {
+      const coveredTabs = effectiveArchiveSelection(
+        snapshot,
+        selectionSets(),
+      ).tabIds;
+      retainedTabs.forEach((id) => {
+        if (!coveredTabs.has(id)) selectedTabIds.add(id);
+      });
+    }
     sanitizeSelection(snapshot);
     updateTransferControls();
     renderArchiveSummary(snapshot);
     renderSnapshot(snapshot);
-    await updateHistoryControls();
     if (message) showStatus(message, false);
+    void updateHistoryControls().catch(() => undefined);
   } catch (error) {
+    if (generation !== refreshGeneration) return;
     summary.textContent = "Unavailable";
     list.replaceChildren();
     empty.hidden = false;
@@ -559,18 +579,16 @@ async function bookmarkSelection(): Promise<void> {
     const response = (await chrome.runtime.sendMessage({
       selection: selectionPayload(),
       type: "BOOKMARK_ARCHIVE_SELECTION",
-    })) as
-      { bookmarked?: number; changed?: number; error?: string } | undefined;
+    })) as { changed?: number; removed?: true; error?: string } | undefined;
     if (typeof response?.changed !== "number") {
       throw new Error(
         response?.error ?? "The selected entries could not be bookmarked.",
       );
     }
-    clearSelection();
     await refresh(
       response.changed === 0
         ? "No new website bookmarks were needed."
-        : `Saved ${response.changed} bookmark${response.changed === 1 ? "" : "s"} for the selected entries.`,
+        : `${response.removed ? "Removed" : "Saved"} ${response.changed} bookmark${response.changed === 1 ? "" : "s"} for the selected entries.`,
     );
   } catch (error) {
     showStatus(
@@ -626,7 +644,6 @@ async function restoreSelection(): Promise<void> {
         response?.error ?? "The selected entries could not be restored.",
       );
     }
-    clearSelection();
     entryOrder = undefined;
     await refresh(
       `${response.restored} selected tab${response.restored === 1 ? "" : "s"} restored.`,
@@ -731,6 +748,7 @@ async function runGroupAction(
   message: Record<string, unknown>,
   successMessage: string,
 ): Promise<void> {
+  const retainedTabs = selectedArchiveTabs().map((tab) => tab.bookmarkId);
   selectionBusy = true;
   updateSelectionControls();
   try {
@@ -739,9 +757,8 @@ async function runGroupAction(
     if (typeof response?.movedTabs !== "number") {
       throw new Error(response?.error ?? "The group change failed.");
     }
-    clearSelection();
     entryOrder = undefined;
-    await refresh(successMessage);
+    await refresh(successMessage, retainedTabs);
   } catch (error) {
     showStatus(errorMessage(error, "The group change failed."), true);
   } finally {
@@ -754,6 +771,7 @@ async function runSelectionAction(
   message: Record<string, unknown>,
   successMessage: string,
 ): Promise<void> {
+  const retainedTabs = selectedArchiveTabs().map((tab) => tab.bookmarkId);
   selectionBusy = true;
   updateSelectionControls();
   try {
@@ -764,9 +782,8 @@ async function runSelectionAction(
         response?.error ?? "The selected entries could not be moved.",
       );
     }
-    clearSelection();
     entryOrder = undefined;
-    await refresh(successMessage);
+    await refresh(successMessage, retainedTabs);
   } catch (error) {
     showStatus(
       errorMessage(error, "The selected entries could not be moved."),
@@ -890,7 +907,6 @@ async function runBulkSelectionAction(
     })) as Record<string, unknown> | undefined;
     if (typeof response?.[resultKey] !== "number")
       throw new Error("The selected entries could not be updated.");
-    clearSelection();
     entryOrder = undefined;
     await refresh(successMessage);
   } catch (error) {
@@ -1026,6 +1042,7 @@ function renderSnapshot(snapshot: ArchiveSnapshot): void {
     tableColumns: true,
     typePriority,
   });
+  scheduleUrlDisclosures();
   highlightFilterMatches(textFilter.value, filtered.matches);
   selectMatched.disabled =
     textFilter.value.trim() === "" || filtered.matchCount === 0;
@@ -1078,7 +1095,6 @@ async function changeHistory(direction: "redo" | "undo"): Promise<void> {
     })) as { changed?: boolean; error?: string; label?: string } | undefined;
     if (response?.changed !== true)
       throw new Error(response?.error ?? `Nothing to ${direction}.`);
-    clearSelection();
     entryOrder = undefined;
     await refresh(
       `${direction === "undo" ? "Undid" : "Redid"} ${response.label ?? "archive change"}.`,
@@ -1747,9 +1763,36 @@ function nextTypePriority(current: TypePriority): TypePriority {
   return typeCycle[nextIndex] ?? "session";
 }
 
+function scheduleUrlDisclosures(): void {
+  if (urlDisclosureFrame !== undefined) return;
+  urlDisclosureFrame = window.requestAnimationFrame(() => {
+    urlDisclosureFrame = undefined;
+    updateUrlDisclosures();
+  });
+}
+
+function updateUrlDisclosures(): void {
+  const controls = [
+    ...list.querySelectorAll<HTMLElement>(
+      ".archive-tab-url-control:not(.is-expanded)",
+    ),
+  ];
+  for (const control of controls)
+    control.querySelector("button")!.hidden = true;
+  const overflowing = controls.filter((control) => {
+    const url = control.querySelector<HTMLElement>(".archive-tab-url")!;
+    return url.clientWidth > 0 && url.scrollWidth > url.clientWidth;
+  });
+  for (const control of overflowing)
+    control.querySelector("button")!.hidden = false;
+}
+
 function scheduleRefresh(): void {
   if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
-  refreshTimer = window.setTimeout(() => void refresh(), 100);
+  refreshTimer = window.setTimeout(() => {
+    if (selectionBusy || transferBusy) scheduleRefresh();
+    else void refresh();
+  }, 100);
 }
 
 async function getArchives(): Promise<ArchiveSnapshot> {

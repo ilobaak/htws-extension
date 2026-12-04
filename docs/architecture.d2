@@ -11,7 +11,7 @@ ui: "Offloaded page" {
   table: "Archive table renderer with direct session tab rows"
   expansion: "Session, window, and group open-state memory"
   selection: "Checkbox/row selection + visible-order Shift ranges + hierarchy-aware actions"
-  sticky_actions: "Sticky selection action bar"
+  sticky_actions: "Sticky selection action bar retains surviving selections"
   drag: "Scope-aware hierarchy drag and drop"
   pinning: "Pinned-first sorting"
   sorting: "Active sort reconciliation"
@@ -84,6 +84,8 @@ edge_cases: "Important branches" {
   nested_group: "Nested groups remain selectable, draggable, and valid drop targets"
   ungroup_root: "Ungrouping tabs from a top-level group creates standalone archive entries and leaves any unselected tabs grouped"
   move_up: "Move selected tabs or windows one level up. Sessions hold promoted tabs as direct tab rows. Selected windows keep their descendants."
+  bookmark_toggle: "Remove bookmarks when every eligible selected tab is bookmarked, or save only missing bookmarks"
+  long_urls: "Constrain long table URLs and let users expand them inline"
   window_name: "New saved windows can share names. Merge targets an existing entry by ID."
   ungroup_drop: "Dropping a grouped tab on its containing window removes group membership"
   collapsed_move: "Dragged groups carry their current collapsed state"
@@ -97,7 +99,7 @@ edge_cases: "Important branches" {
   range_selection: "Shift-click selects the inclusive range in the currently rendered entry order"
   row_selection: "Non-interactive row clicks toggle selection; text, actions, disclosure, and drag remain isolated"
   disclosure_target: "Expand/collapse uses surface-sized circular pointer targets isolated from restore and drag actions"
-  hierarchy_bridge: "Expanded full-page and popup rows leave the hierarchy gutter open so parent/child borders read as one L shape"
+  hierarchy_bridge: "Expanded rows keep a continuous parent edge and matching table gutters"
   sort_indicator: "Date and name sort use circular arrows. Bookmark and pin sort use a yellow filled icon when marked entries are first and the outline otherwise."
   delete_shortcut: "Delete / Backspace ignores editable targets and uses the same warning gate as the button"
   delete_summary: "Single entries show names and descendant counts; aggregate deletion shows hierarchy totals"
@@ -113,6 +115,8 @@ ui.drag -> edge_cases.reciprocal
 ui.selection -> edge_cases.ungroup_root
 ui.selection -> edge_cases.move_up
 ui.selection -> edge_cases.window_name
+ui.selection -> edge_cases.bookmark_toggle
+ui.table -> edge_cases.long_urls
 ui.drag -> edge_cases.ungroup_drop
 ui.drag -> edge_cases.collapsed_move
 ui.expansion -> edge_cases.sibling_state

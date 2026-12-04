@@ -1027,7 +1027,7 @@ try {
         ).length,
     bulkActionCopy:
       [
-        ["bookmark-selected", "Bookmark Selected"],
+        ["bookmark-selected", "Toggle Bookmark"],
         ["pin-selected", "Pin selected entries"],
         ["merge-selected", "Merge selected"],
         ["ungroup-tabs", "Ungroup selected tabs"],

@@ -2502,6 +2502,51 @@ describe("offload archive", () => {
     );
   });
 
+  it("toggles only selected website bookmarks and batches selection writes", async () => {
+    for (let index = 0; index < 27; index += 1) {
+      await offloadTabs(
+        [sourceTab({ id: index + 10, url: `https://example.com/${index}` })],
+        harness.dependencies,
+      );
+    }
+    const snapshot = await getArchiveSnapshot(harness.dependencies);
+    const [existing, untouched, ...missing] = snapshot.tabs;
+    await toggleArchiveTabBookmark(existing!.bookmarkId, harness.dependencies);
+    await toggleArchiveTabBookmark(untouched!.bookmarkId, harness.dependencies);
+    const originalSet = harness.dependencies.storage.set;
+    let archiveWrites = 0;
+    harness.dependencies.storage.set = async (items) => {
+      if (Object.hasOwn(items, "hibernateArchiveStore")) archiveWrites += 1;
+      await originalSet(items);
+    };
+    const selection = {
+      sessionIds: [],
+      tabIds: [existing!, ...missing].map((tab) => tab.bookmarkId),
+      windowIds: [],
+    };
+    await expect(
+      bookmarkArchiveSelection(selection, harness.dependencies),
+    ).resolves.toMatchObject({ changed: missing.length });
+    expect(archiveWrites).toBe(1);
+    await expect(
+      bookmarkArchiveSelection(selection, harness.dependencies),
+    ).resolves.toMatchObject({
+      changed: selection.tabIds.length,
+      removed: true,
+    });
+    expect(archiveWrites).toBe(2);
+    const after = await getArchiveSnapshot(harness.dependencies);
+    expect(
+      after.tabs.filter((tab) => tab.bookmarked).map((tab) => tab.bookmarkId),
+    ).toEqual([untouched!.bookmarkId]);
+    await undoArchiveChange(harness.dependencies);
+    expect(
+      (await getArchiveSnapshot(harness.dependencies)).tabs.every(
+        (tab) => tab.bookmarked,
+      ),
+    ).toBe(true);
+  });
+
   it("invalidates stale history when a non-reversible archive action runs", async () => {
     await offloadTabs([sourceTab({ id: 10 })], harness.dependencies);
     const tabId = (await getArchiveSnapshot(harness.dependencies)).tabs[0]!
