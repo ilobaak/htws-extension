@@ -1024,7 +1024,7 @@ async function pruneEmptySelectionBookmarkFolders(
     changed = true;
   }
   if (changed) await saveStore(store, dependencies);
-  await removeSavedRootIfEmpty(dependencies);
+  await removeSavedRootIfEmpty(dependencies, folders);
 }
 
 export async function moveArchiveItem(
@@ -1444,9 +1444,6 @@ export interface ArchiveDependencies {
     ): Promise<chrome.bookmarks.BookmarkTreeNode>;
     remove(id: string): Promise<void>;
     removeTree(id: string): Promise<void>;
-    search(
-      query: string | chrome.bookmarks.SearchQuery,
-    ): Promise<chrome.bookmarks.BookmarkTreeNode[]>;
     update(
       id: string,
       changes: chrome.bookmarks.UpdateChanges,
@@ -2347,12 +2344,19 @@ export async function toggleArchiveTabBookmark(
       await waitForBookmarksRemoved([saved.id], dependencies);
       mark?.("browser removal verified");
       delete metadata.savedBookmarkId;
+      const affectedFolders = new Set<string>();
+      if (saved.parentId) affectedFolders.add(saved.parentId);
       const savedFolderId = windowMetadata?.savedFolderId;
       if (savedFolderId !== undefined && saved.parentId === savedFolderId) {
         const remaining = await dependencies.bookmarks
           .getChildren(savedFolderId)
           .catch(() => []);
         if (remaining.length === 0) {
+          const [folder] = await getExistingBookmarks(
+            [savedFolderId],
+            dependencies,
+          );
+          if (folder?.parentId) affectedFolders.add(folder.parentId);
           await dependencies.bookmarks
             .removeTree(savedFolderId)
             .catch(() => undefined);
@@ -2362,7 +2366,7 @@ export async function toggleArchiveTabBookmark(
           }
         }
       }
-      await removeSavedRootIfEmpty(dependencies);
+      await removeSavedRootIfEmpty(dependencies, affectedFolders);
       mark?.("empty bookmark folders checked");
       await saveStore(store, dependencies);
       mark?.("archive saved");
@@ -2587,14 +2591,11 @@ async function reconcileSavedWindowChildren(
 async function ensureSavedBookmarksRoot(
   dependencies: ArchiveDependencies,
 ): Promise<string> {
-  const [existing] = await findSavedBookmarkRoots(
-    dependencies,
-    SAVED_ROOT_TITLE,
-  );
+  const roots = await findSavedBookmarkRoots(dependencies);
+  const existing = roots.find((folder) => folder.title === SAVED_ROOT_TITLE);
   if (existing !== undefined) return existing.id;
-  const [legacy] = await findSavedBookmarkRoots(
-    dependencies,
-    LEGACY_SAVED_ROOT_TITLE,
+  const legacy = roots.find(
+    (folder) => folder.title === LEGACY_SAVED_ROOT_TITLE,
   );
   if (legacy !== undefined) {
     await dependencies.bookmarks.update(legacy.id, { title: SAVED_ROOT_TITLE });
@@ -2631,32 +2632,46 @@ async function normalizeSavedFolderTitleSeparators(
   );
 }
 
+function isSavedBookmarkRoot(node: chrome.bookmarks.BookmarkTreeNode): boolean {
+  return (
+    node.url === undefined &&
+    (node.title === SAVED_ROOT_TITLE || node.title === LEGACY_SAVED_ROOT_TITLE)
+  );
+}
+
 async function findSavedBookmarkRoots(
   dependencies: ArchiveDependencies,
-  title: string,
 ): Promise<chrome.bookmarks.BookmarkTreeNode[]> {
-  return (await dependencies.bookmarks.search(title)).filter(
-    (node) => node.url === undefined && node.title === title,
+  // Chromium creates parentless extension bookmarks under a permanent folder.
+  // Read only the permanent folders and their direct children.
+  const folders = await dependencies.bookmarks.getChildren("0");
+  const children = await Promise.all(
+    folders
+      .filter((folder) => folder.url === undefined)
+      .map((folder) =>
+        dependencies.bookmarks.getChildren(folder.id).catch(() => []),
+      ),
   );
+  return children.flat().filter(isSavedBookmarkRoot);
 }
 
 async function removeSavedRootIfEmpty(
   dependencies: ArchiveDependencies,
+  affectedIds?: Iterable<string>,
 ): Promise<void> {
-  const roots = (
-    await Promise.all([
-      findSavedBookmarkRoots(dependencies, SAVED_ROOT_TITLE),
-      findSavedBookmarkRoots(dependencies, LEGACY_SAVED_ROOT_TITLE),
-    ])
-  ).flat();
+  const roots =
+    affectedIds === undefined
+      ? await findSavedBookmarkRoots(dependencies)
+      : (await getExistingBookmarks([...affectedIds], dependencies)).filter(
+          isSavedBookmarkRoot,
+        );
   for (const root of roots) {
-    const [existingRoot] = await getExistingBookmarks([root.id], dependencies);
-    if (existingRoot === undefined) continue;
     const children = await dependencies.bookmarks
       .getChildren(root.id)
-      .catch(() => []);
-    if (children.length > 0) continue;
-    await dependencies.bookmarks.removeTree(root.id);
+      .catch(() => undefined);
+    if (children?.length !== 0) continue;
+    // Non-recursive removal also protects bookmarks added after the check.
+    await dependencies.bookmarks.remove(root.id);
     await waitForBookmarksRemoved([root.id], dependencies);
   }
 }

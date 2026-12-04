@@ -1,4 +1,4 @@
-/* global chrome, console, document, performance */
+/* global chrome, console, document, performance, setTimeout */
 
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -79,6 +79,26 @@ try {
       },
     });
   });
+  // Model the slow profile's global folder search in the real worker.
+  const serviceWorker = await worker.worker();
+  assert.ok(serviceWorker);
+  await serviceWorker.evaluate(() => {
+    globalThis.savedFolderSearches = 0;
+    const search = chrome.bookmarks.search.bind(chrome.bookmarks);
+    chrome.bookmarks.search = async (query) => {
+      if (typeof query === "string" && query.endsWith("Saved Bookmarks")) {
+        globalThis.savedFolderSearches += 1;
+        await new Promise((resolveDelay) => setTimeout(resolveDelay, 1250));
+      }
+      return search(query);
+    };
+  });
+  const legacyFolderId = await extensionPage.evaluate(async () => {
+    const folder = await chrome.bookmarks.create({
+      title: "HTWS Saved Bookmarks",
+    });
+    return folder.id;
+  });
   const page = await browser.newPage();
   await page.goto(
     `chrome-extension://${extensionId}/offloaded.html?bookmarkDiagnostics=1`,
@@ -153,13 +173,43 @@ try {
           .length,
     );
     assert.equal(saved, Number(pressed));
+    if (results.length === 0) {
+      const parentId = await extensionPage.evaluate(
+        async () =>
+          (await chrome.bookmarks.search({ url: "https://example.com/0" }))[0]
+            ?.parentId,
+      );
+      assert.equal(
+        parentId,
+        legacyFolderId,
+        "reuse the existing legacy folder",
+      );
+    }
+    if (!pressed) {
+      const remaining = await extensionPage.evaluate(async () => {
+        const permanentFolders = await chrome.bookmarks.getChildren("0");
+        const children = await Promise.all(
+          permanentFolders.map((folder) =>
+            chrome.bookmarks.getChildren(folder.id),
+          ),
+        );
+        return children
+          .flat()
+          .filter((folder) => folder.title.endsWith("Saved Bookmarks")).length;
+      });
+      assert.equal(remaining, 0, "remove the now-empty saved folder");
+    }
     results.push({
       source,
       confirmedMs,
       ...trace,
     });
   }
-  console.log(JSON.stringify(results, null, 2));
+  const globalFolderSearches = await serviceWorker.evaluate(
+    () => globalThis.savedFolderSearches,
+  );
+  assert.equal(globalFolderSearches, 0);
+  console.log(JSON.stringify({ globalFolderSearches, results }, null, 2));
 } finally {
   if (browser !== undefined) await browser.close();
   await rm(profilePath, { force: true, recursive: true });

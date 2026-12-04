@@ -2700,7 +2700,24 @@ function createHarness(): Harness {
         const ids = Array.isArray(idOrIds) ? idOrIds : [idOrIds];
         return ids.flatMap((id) => (nodes.has(id) ? [nodes.get(id)!] : []));
       },
-      getChildren: async (id) => childrenOf(id),
+      getChildren: async (id) => {
+        if (id === "0") {
+          return [
+            {
+              id: "other-bookmarks",
+              parentId: "0",
+              title: "Other Bookmarks",
+              syncing: false,
+            },
+          ];
+        }
+        if (id === "other-bookmarks") {
+          return [...nodes.values()].filter(
+            (node) => node.parentId === undefined,
+          );
+        }
+        return childrenOf(id);
+      },
       move: async (id, destination) => {
         const current = nodes.get(id);
         if (current === undefined) throw new Error("Bookmark not found");
@@ -2723,10 +2740,6 @@ function createHarness(): Harness {
       },
       removeTree: async (id) => {
         removeNode(id);
-      },
-      search: async (query) => {
-        const text = typeof query === "string" ? query : (query.query ?? "");
-        return [...nodes.values()].filter((node) => node.title.includes(text));
       },
       update: async (id, changes) => {
         const current = nodes.get(id);
