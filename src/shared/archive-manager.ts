@@ -24,9 +24,9 @@ export interface ArchiveManagerActions {
   restoreTab(bookmarkId: string): Promise<void>;
   restoreWindow(folderId: string): Promise<void>;
   showError(message: string): void;
-  toggleBookmarkSession(sessionId: string): Promise<void>;
-  toggleBookmarkTab(bookmarkId: string): Promise<void>;
-  toggleBookmarkWindow(folderId: string): Promise<void>;
+  toggleBookmarkSession(sessionId: string): Promise<boolean | void>;
+  toggleBookmarkTab(bookmarkId: string): Promise<boolean | void>;
+  toggleBookmarkWindow(folderId: string): Promise<boolean | void>;
   togglePin?(item: ArchiveItemReference): Promise<void>;
   updateGroup?(
     folderId: string,
@@ -215,14 +215,7 @@ function createArchiveSession(
     dragDrop,
     details,
   );
-  attachRowSelection(
-    summary,
-    "session",
-    session.sessionId,
-    selected,
-    false,
-    selection,
-  );
+  attachRowSelection(summary, "session", session.sessionId, false, selection);
   const chevron = createDisclosureControl(
     details,
     "session",
@@ -290,20 +283,14 @@ function createArchiveSession(
       actions,
     );
   });
-  const bookmarkLabel = session.bookmarked
-    ? "Remove session bookmarks"
-    : "Bookmark session";
-  const bookmark = actionButton(
-    bookmarkLabel,
-    "bookmark",
-    "bookmark-action",
+  const bookmark = createRowBookmark(
+    details,
+    "session",
     session.bookmarked === true,
+    () => actions.toggleBookmarkSession(session.sessionId),
+    actions,
+    undefined,
   );
-  bookmark.addEventListener("click", () => {
-    void runAction(bookmark, "Updating…", bookmarkLabel, () =>
-      actions.toggleBookmarkSession(session.sessionId),
-    ).catch((error) => actions.showError(errorMessage(error)));
-  });
   const canBookmark = tabs.some(canBookmarkTab);
   if (showRename) actionBar.append(rename);
   actionBar.append(restore, erase);
@@ -432,7 +419,6 @@ function createArchiveWindow(
     summary,
     "window",
     window.folderId,
-    selected,
     ancestorSelected,
     selection,
   );
@@ -494,21 +480,14 @@ function createArchiveWindow(
     actions,
     restoreKind,
   );
-  const bookmarkLabel = window.bookmarked ? "Remove bookmark" : "Bookmark";
-  const bookmark = actionButton(
-    bookmarkLabel,
-    "bookmark",
-    "bookmark-action",
+  const bookmark = createRowBookmark(
+    details,
+    "window",
     window.bookmarked === true,
+    () => actions.toggleBookmarkWindow(window.folderId),
+    actions,
+    undefined,
   );
-  bookmark.addEventListener("click", () => {
-    void runAction(
-      bookmark,
-      window.bookmarked ? "Removing…" : "Saving…",
-      bookmarkLabel,
-      () => actions.toggleBookmarkWindow(window.folderId),
-    ).catch((error) => actions.showError(errorMessage(error)));
-  });
   const canBookmark = window.tabs.some(canBookmarkTab);
   const erase = actionButton(
     isGroupEntry ? "Erase group" : "Erase window",
@@ -679,14 +658,7 @@ function createArchiveGroupRow(
     dragDrop,
     details,
   );
-  attachRowSelection(
-    summary,
-    "group",
-    groupId,
-    selected,
-    ancestorSelected,
-    selection,
-  );
+  attachRowSelection(summary, "group", groupId, ancestorSelected, selection);
   const chevron = createDisclosureControl(
     details,
     "group",
@@ -942,14 +914,7 @@ function createArchiveTab(
   attachDragDrop(item, { id: tab.bookmarkId, type: "tab" }, dragDrop);
   const selected =
     ancestorSelected || selection?.tabIds.has(tab.bookmarkId) === true;
-  attachRowSelection(
-    item,
-    "tab",
-    tab.bookmarkId,
-    selected,
-    ancestorSelected,
-    selection,
-  );
+  attachRowSelection(item, "tab", tab.bookmarkId, ancestorSelected, selection);
   item.classList.toggle("is-selected", selected);
   setSortData(
     item,
@@ -1058,22 +1023,14 @@ function createArchiveTab(
       actions.restoreTab(tab.bookmarkId),
     ).catch((error) => actions.showError(errorMessage(error)));
   });
-  const bookmarkLabel = tab.bookmarked ? "Remove bookmark" : "Bookmark";
-  const bookmark = actionButton(
-    bookmarkLabel,
-    "bookmark",
-    "bookmark-action",
+  const bookmark = createRowBookmark(
+    item,
+    "tab",
     tab.bookmarked === true,
+    () => actions.toggleBookmarkTab(tab.bookmarkId),
+    actions,
+    tab.title,
   );
-  bookmark.setAttribute("aria-label", `${bookmarkLabel} ${tab.title}`);
-  bookmark.addEventListener("click", () => {
-    void runAction(
-      bookmark,
-      tab.bookmarked ? "Removing…" : "Saving…",
-      bookmarkLabel,
-      () => actions.toggleBookmarkTab(tab.bookmarkId),
-    ).catch((error) => actions.showError(errorMessage(error)));
-  });
   const canBookmark = canBookmarkTab(tab);
   const erase = actionButton("Erase", "erase", "danger-action");
   erase.setAttribute("aria-label", `Erase ${tab.title}`);
@@ -1341,13 +1298,13 @@ function attachRowSelection(
   element: HTMLElement,
   type: "group" | "session" | "tab" | "window",
   id: string,
-  selected: boolean,
   disabled: boolean,
   selection: ArchiveManagerSelection | undefined,
 ): void {
-  if (selection === undefined || disabled) return;
-  element.classList.add("archive-row-selectable");
+  if (selection === undefined) return;
+  element.classList.toggle("archive-row-selectable", !disabled);
   element.addEventListener("click", (event) => {
+    if (!element.classList.contains("archive-row-selectable")) return;
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     if (event.target.closest(".archive-chevron") !== null) return;
     if (
@@ -1357,7 +1314,13 @@ function attachRowSelection(
     )
       return;
     if (element.tagName === "SUMMARY") event.preventDefault();
-    selection.onChange(type, id, !selected, event.shiftKey);
+    const row = element.tagName === "SUMMARY" ? element.parentElement : element;
+    selection.onChange(
+      type,
+      id,
+      !row?.classList.contains("is-selected"),
+      event.shiftKey,
+    );
   });
 }
 
@@ -1583,6 +1546,50 @@ function typePriorityOrder(
   ];
   const start = cycle.indexOf(first);
   return [...cycle.slice(start), ...cycle.slice(0, start)];
+}
+
+export function updateArchiveRowBookmark(
+  row: HTMLElement,
+  button: HTMLButtonElement,
+  kind: "session" | "tab" | "window",
+  bookmarked: boolean,
+  tabTitle?: string,
+): void {
+  const label =
+    kind === "session"
+      ? bookmarked
+        ? "Remove session bookmarks"
+        : "Bookmark session"
+      : bookmarked
+        ? "Remove bookmark"
+        : "Bookmark";
+  row.dataset.bookmarked = String(bookmarked);
+  button.classList.toggle("is-bookmarked", bookmarked);
+  button.setAttribute("aria-pressed", String(bookmarked));
+  button.title = label;
+  button.setAttribute("aria-label", tabTitle ? `${label} ${tabTitle}` : label);
+  setButtonLabel(button, label);
+}
+
+function createRowBookmark(
+  row: HTMLElement,
+  kind: "session" | "tab" | "window",
+  bookmarked: boolean,
+  toggle: () => Promise<boolean | void>,
+  actions: ArchiveManagerActions,
+  tabTitle?: string,
+): HTMLButtonElement {
+  const button = actionButton("Bookmark", "bookmark", "bookmark-action");
+  updateArchiveRowBookmark(row, button, kind, bookmarked, tabTitle);
+  button.addEventListener("click", () => {
+    void runIconAction(button, async () => {
+      const result = await toggle();
+      if (typeof result === "boolean") {
+        updateArchiveRowBookmark(row, button, kind, result, tabTitle);
+      }
+    }).catch((error) => actions.showError(errorMessage(error)));
+  });
+  return button;
 }
 
 function actionButton(

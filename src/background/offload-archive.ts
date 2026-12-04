@@ -1253,17 +1253,17 @@ export async function recordArchiveMutation<T>(
   });
 }
 
-export async function recordArchiveBookmarkMutation<T>(
+export async function recordArchiveBookmarkMutation<
+  T extends ToggleBookmarkResult,
+>(
   label: string,
   item: ArchiveItemReference,
   action: () => Promise<T>,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
 ): Promise<T> {
   return serializeArchiveMutation(async () => {
-    const before = JSON.stringify(await loadStore(dependencies));
     const result = await action();
-    const after = JSON.stringify(await loadStore(dependencies));
-    if (before !== after) {
+    if (result.changed > 0) {
       await pushHistory(
         { items: [item], kind: "bookmark", label },
         dependencies,
@@ -3664,29 +3664,25 @@ function topLevelKey(
 }
 
 function normalizeTopLevelOrder(store: ArchiveStore): void {
-  const valid = new Set<string>();
-  Object.keys(store.sessions).forEach((id) => valid.add(`session:${id}`));
+  const valid = new Map<string, number>();
+  for (const [id, session] of Object.entries(store.sessions)) {
+    valid.set(`session:${id}`, session.createdAt);
+  }
   for (const [id, window] of Object.entries(store.windows)) {
     if (window.sessionId !== undefined) continue;
     if (archiveEntryType(window) === "tab") {
       const tabId = Object.keys(window.tabs)[0];
-      if (tabId !== undefined) valid.add(`tab:${tabId}`);
-    } else valid.add(`window:${id}`);
+      if (tabId !== undefined)
+        valid.set(`tab:${tabId}`, window.tabs[tabId]!.createdAt);
+    } else {
+      valid.set(`window:${id}`, window.createdAt);
+    }
   }
   const existing = (store.topLevelOrder ?? []).filter((id) => valid.delete(id));
-  const missing = [...valid].sort((left, right) => {
-    const leftTime = topLevelCreatedAt(store, left);
-    const rightTime = topLevelCreatedAt(store, right);
-    return rightTime - leftTime;
-  });
-  store.topLevelOrder = [...existing, ...missing];
-}
-
-function topLevelCreatedAt(store: ArchiveStore, key: string): number {
-  const [type, id] = key.split(":", 2);
-  if (type === "session") return store.sessions[id!]?.createdAt ?? 0;
-  if (type === "window") return store.windows[id!]?.createdAt ?? 0;
-  return findArchivedTab(store, id!)?.metadata.createdAt ?? 0;
+  const missing = [...valid.entries()].sort(
+    (left, right) => right[1] - left[1],
+  );
+  store.topLevelOrder = [...existing, ...missing.map(([id]) => id)];
 }
 
 function countItemTabs(

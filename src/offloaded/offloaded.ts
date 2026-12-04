@@ -11,6 +11,7 @@ import {
   createPinIcon,
   reconcileArchiveEntryOrder,
   renderArchiveManager,
+  updateArchiveRowBookmark,
   type ArchiveManagerActions,
   type ArchiveItemReference,
 } from "../shared/archive-manager";
@@ -101,6 +102,16 @@ const selectedWindowIds = new Set<string>();
 const selectedTabIds = new Set<string>();
 let refreshTimer: number | undefined;
 let refreshGeneration = 0;
+let visibleSelectionRows: {
+  checkbox: HTMLInputElement;
+  controlRow: HTMLElement;
+  id: string;
+  parent: HTMLElement | null;
+  row: HTMLElement;
+  type: keyof ReturnType<typeof selectionSets>;
+}[] = [];
+let renderedFilterMatches:
+  ReturnType<typeof filterArchiveSnapshot>["matches"] | undefined;
 let urlDisclosureFrame: number | undefined;
 let transferBusy = false;
 let selectionBusy = false;
@@ -158,7 +169,7 @@ document.addEventListener("keydown", (event) => {
 });
 clearSelectionButton.addEventListener("click", () => {
   clearSelection();
-  if (currentSnapshot !== undefined) renderSnapshot(currentSnapshot);
+  updateSelectedRows();
 });
 selectAllArchives.addEventListener("change", () => {
   if (currentSnapshot === undefined) return;
@@ -172,7 +183,7 @@ selectAllArchives.addEventListener("change", () => {
     );
     currentSnapshot.tabs.forEach((tab) => selectedTabIds.add(tab.bookmarkId));
   }
-  renderSnapshot(currentSnapshot);
+  updateSelectedRows();
 });
 archiveImportFile.addEventListener("change", () => void importArchiveJson());
 textFilter.addEventListener("input", () => {
@@ -275,17 +286,21 @@ const actions: ArchiveManagerActions = {
         ? `${result.changed} session bookmark${result.changed === 1 ? "" : "s"} saved.`
         : "Saved session bookmarks removed; offloading entry remains.",
     );
+    return result.bookmarked;
   },
   async toggleBookmarkTab(bookmarkId) {
     const result = await toggleBookmark({
       bookmarkId,
       type: "TOGGLE_ARCHIVE_TAB_BOOKMARK",
     });
-    await refresh(
+    showStatus(
       result.bookmarked
         ? "Bookmark saved."
         : "Saved bookmark removed; offloading entry remains.",
+      false,
     );
+    scheduleRefresh();
+    return result.bookmarked;
   },
   async toggleBookmarkWindow(folderId) {
     const result = await toggleBookmark({
@@ -297,6 +312,7 @@ const actions: ArchiveManagerActions = {
         ? `${result.changed} bookmark${result.changed === 1 ? "" : "s"} saved.`
         : "Saved window bookmarks removed; offloading entry remains.",
     );
+    return result.bookmarked;
   },
   async togglePin(item) {
     const response = (await chrome.runtime.sendMessage({
@@ -447,6 +463,7 @@ async function refresh(
   try {
     const snapshot = await getArchives();
     if (generation !== refreshGeneration) return;
+    const previous = currentSnapshot;
     currentSnapshot = snapshot;
     if (retainedTabs !== undefined) {
       const coveredTabs = effectiveArchiveSelection(
@@ -459,14 +476,25 @@ async function refresh(
     }
     sanitizeSelection(snapshot);
     updateTransferControls();
-    renderArchiveSummary(snapshot);
-    renderSnapshot(snapshot);
+    if (
+      previous !== undefined &&
+      retainedTabs === undefined &&
+      sortKey !== "bookmarked" &&
+      sameArchiveStructure(previous, snapshot)
+    ) {
+      updateBookmarkRows(snapshot);
+    } else {
+      renderArchiveSummary(snapshot);
+      renderSnapshot(snapshot);
+    }
     if (message) showStatus(message, false);
     void updateHistoryControls().catch(() => undefined);
   } catch (error) {
     if (generation !== refreshGeneration) return;
     summary.textContent = "Unavailable";
     list.replaceChildren();
+    visibleSelectionRows = [];
+    currentSnapshot = undefined;
     empty.hidden = false;
     empty.textContent = errorMessage(
       error,
@@ -1042,18 +1070,48 @@ function renderSnapshot(snapshot: ArchiveSnapshot): void {
     tableColumns: true,
     typePriority,
   });
+  visibleSelectionRows = [
+    ...list.querySelectorAll<HTMLInputElement>(".archive-selection-cell input"),
+  ].flatMap((checkbox) => {
+    const controlRow = checkbox.closest<HTMLElement>("summary, .archive-tab");
+    const row =
+      controlRow?.tagName === "SUMMARY" ? controlRow.parentElement : controlRow;
+    const id = checkbox.dataset.selectionId;
+    const type = checkbox.dataset.selectionType;
+    const setKey =
+      type === "session"
+        ? "sessionIds"
+        : type === "window"
+          ? "windowIds"
+          : type === "group"
+            ? "groupIds"
+            : "tabIds";
+    return row && controlRow && id
+      ? [
+          {
+            checkbox,
+            controlRow,
+            row,
+            id: decodeURIComponent(id),
+            type: setKey,
+            parent:
+              row.parentElement?.closest<HTMLElement>(
+                ".archive-session, .archive-window, .archive-group",
+              ) ?? null,
+          },
+        ]
+      : [];
+  });
   scheduleUrlDisclosures();
   highlightFilterMatches(textFilter.value, filtered.matches);
-  selectMatched.disabled =
-    textFilter.value.trim() === "" || filtered.matchCount === 0;
-  const allMatchesSelected = areAllMatchesSelected(filtered.matches);
-  selectMatched.classList.toggle("is-pressed", allMatchesSelected);
-  selectMatched.setAttribute("aria-pressed", String(allMatchesSelected));
-  selectMatched.title = allMatchesSelected
-    ? "Deselect every directly matched entry"
-    : "Select every directly matched entry";
+  renderedFilterMatches =
+    textFilter.value.trim() === "" || filtered.matchCount === 0
+      ? undefined
+      : filtered.matches;
+  selectMatched.disabled = renderedFilterMatches === undefined;
+  updateSelectMatched();
   hasRendered = true;
-  updateSelectionControls();
+  updateSelectedRows();
 }
 
 async function dragMove(
@@ -1173,7 +1231,7 @@ function handleSelectionChange(
     : [target];
   entries.forEach((entry) => setSelectionValue(entry.type, entry.id, selected));
   selectionAnchor = target;
-  if (currentSnapshot !== undefined) renderSnapshot(currentSnapshot);
+  updateSelectedRows();
 }
 
 function setSelectionValue(
@@ -1260,7 +1318,92 @@ function selectFilterMatches(): void {
     add(matches.tabIds, selectedTabIds);
     add(matches.groupIds, selectedGroupIds);
   }
-  renderSnapshot(currentSnapshot);
+  updateSelectedRows();
+}
+
+function updateSelectedRows(): void {
+  const selection = selectionSets();
+  for (const {
+    checkbox,
+    controlRow,
+    id,
+    parent,
+    row,
+    type,
+  } of visibleSelectionRows) {
+    const inherited = parent?.classList.contains("is-selected") === true;
+    const selected = inherited || selection[type].has(id);
+    if (checkbox.checked !== selected) checkbox.checked = selected;
+    if (checkbox.disabled !== inherited) checkbox.disabled = inherited;
+    row.classList.toggle("is-selected", selected);
+    row.classList.toggle("is-directly-selected", selected && !inherited);
+    controlRow.classList.toggle("archive-row-selectable", !inherited);
+  }
+  updateSelectMatched();
+  updateSelectionControls();
+}
+
+function updateSelectMatched(): void {
+  const selected =
+    renderedFilterMatches !== undefined &&
+    areAllMatchesSelected(renderedFilterMatches);
+  selectMatched.classList.toggle("is-pressed", selected);
+  selectMatched.setAttribute("aria-pressed", String(selected));
+  selectMatched.title = selected
+    ? "Deselect every directly matched entry"
+    : "Select every directly matched entry";
+}
+
+function sameArchiveStructure(
+  previous: ArchiveSnapshot,
+  snapshot: ArchiveSnapshot,
+): boolean {
+  const omitBookmark = (key: string, value: unknown) =>
+    key === "bookmarked" ? undefined : value;
+  return (
+    JSON.stringify(previous, omitBookmark) ===
+    JSON.stringify(snapshot, omitBookmark)
+  );
+}
+
+function updateBookmarkRows(snapshot: ArchiveSnapshot): void {
+  const tabs = new Map(snapshot.tabs.map((tab) => [tab.bookmarkId, tab]));
+  const windows = new Map(
+    snapshot.windows.map((window) => [window.folderId, window]),
+  );
+  const sessions = new Map(
+    snapshot.sessions.map((session) => [session.sessionId, session]),
+  );
+  for (const session of snapshot.sessions) {
+    for (const tab of session.tabs ?? []) tabs.set(tab.bookmarkId, tab);
+    for (const window of session.windows) windows.set(window.folderId, window);
+  }
+  for (const window of windows.values()) {
+    for (const tab of window.tabs) tabs.set(tab.bookmarkId, tab);
+  }
+  for (const { controlRow, id, row, type } of visibleSelectionRows) {
+    if (type === "groupIds") continue;
+    const kind =
+      type === "tabIds" ? "tab" : type === "windowIds" ? "window" : "session";
+    const entry =
+      kind === "tab"
+        ? tabs.get(id)
+        : kind === "window"
+          ? windows.get(id)
+          : sessions.get(id);
+    if (row.dataset.bookmarked === String(entry?.bookmarked === true)) continue;
+    const button = controlRow.querySelector<HTMLButtonElement>(
+      ":scope > .archive-bookmark-cell > .bookmark-action",
+    );
+    if (button && entry)
+      updateArchiveRowBookmark(
+        row,
+        button,
+        kind,
+        entry.bookmarked === true,
+        kind === "tab" ? entry.title : undefined,
+      );
+  }
 }
 
 function areAllMatchesSelected(

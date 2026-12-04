@@ -753,6 +753,7 @@ header p {
 }
 .offloaded-shell .archive-list {
   --archive-indent: 38px;
+  --archive-selection-border: #2c6eaa;
   min-width: 1080px;
   gap: 14px;
   padding: 14px 0;
@@ -814,9 +815,84 @@ header p {
 .offloaded-shell .archive-group.is-selected > summary,
 .offloaded-shell .archive-tab.is-selected {
   box-shadow:
-    inset 0 0 0 2px #2c6eaa,
+    inset 0 0 0 2px var(--archive-selection-border),
     inset 1px 0 var(--archive-row-border),
     inset -1px 0 var(--archive-row-border);
+}
+/* Continue the header outline down the selected entry's hierarchy gutter. */
+.offloaded-shell details.is-directly-selected[open] > summary {
+  box-shadow:
+    inset 0 2px var(--archive-selection-border),
+    inset 2px 0 var(--archive-selection-border),
+    inset -2px 0 var(--archive-selection-border);
+}
+.offloaded-shell details.is-directly-selected[open] > summary::after {
+  border-bottom: 2px solid var(--archive-selection-border);
+}
+.offloaded-shell
+  details.is-directly-selected[open]
+  > :is(.archive-session-windows, .archive-tabs, .archive-group-tabs) {
+  position: relative;
+}
+.offloaded-shell
+  details.is-directly-selected[open]
+  > :is(.archive-session-windows, .archive-tabs, .archive-group-tabs)::before {
+  position: absolute;
+  inset: 0 100% 0 auto;
+  z-index: 1;
+  width: var(--archive-indent);
+  border: 2px solid var(--archive-selection-border);
+  border-top: 0;
+  background: color-mix(
+    in srgb,
+    var(--archive-selection-border) 15%,
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+}
+/* Nested rows include the portion of the parent gutter beside the row. */
+.offloaded-shell
+  :is(.archive-session-windows, .archive-tabs, .archive-group-tabs)
+  > .archive-tab.is-directly-selected,
+.offloaded-shell
+  :is(.archive-session-windows, .archive-tabs, .archive-group-tabs)
+  > details.is-directly-selected
+  > summary {
+  position: relative;
+  box-shadow:
+    inset 0 2px var(--archive-selection-border),
+    inset -2px 0 var(--archive-selection-border),
+    inset 0 -2px var(--archive-selection-border);
+}
+.offloaded-shell
+  :is(.archive-session-windows, .archive-tabs, .archive-group-tabs)
+  > details.is-directly-selected[open]
+  > summary {
+  box-shadow:
+    inset 0 2px var(--archive-selection-border),
+    inset -2px 0 var(--archive-selection-border);
+}
+.offloaded-shell
+  :is(.archive-session-windows, .archive-tabs, .archive-group-tabs)
+  > .archive-tab.is-directly-selected::before,
+.offloaded-shell
+  :is(.archive-session-windows, .archive-tabs, .archive-group-tabs)
+  > details.is-directly-selected
+  > summary::before {
+  position: absolute;
+  inset: 0 100% 0 auto;
+  z-index: 1;
+  width: var(--archive-indent);
+  border: 2px solid var(--archive-selection-border);
+  border-right: 0;
+  background: color-mix(
+    in srgb,
+    var(--archive-selection-border) 15%,
+    transparent
+  );
+  content: "";
+  pointer-events: none;
 }
 .offloaded-shell .archive-tabs {
   margin-left: var(--archive-indent);

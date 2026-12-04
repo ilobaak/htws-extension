@@ -1555,12 +1555,25 @@ try {
     row()?.querySelector(".archive-type")?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     const rowDeselected = !selected();
+    const nested = document.querySelector(
+      ".archive-group-tabs > .archive-tab, .archive-tabs > .archive-tab",
+    );
+    const checkbox = nested?.querySelector(".archive-selection-cell input");
+    checkbox?.click();
+    const gutter = nested ? getComputedStyle(nested, "::before") : undefined;
+    const nestedGutterSelected =
+      nested?.classList.contains("is-directly-selected") === true &&
+      gutter?.borderLeftColor === "rgb(44, 110, 170)" &&
+      gutter.borderLeftStyle === "solid";
+    checkbox?.click();
     return {
+      nestedGutterSelected,
       compactDateTarget,
       dateCellDeselected,
       dateCellSelected,
       rowDeselected,
       rowSelected,
+      rowReused: row() === initialRow,
       textClicksIgnored,
     };
   });
@@ -1570,6 +1583,8 @@ try {
     !rowSelectionClickContract.dateCellSelected ||
     !rowSelectionClickContract.dateCellDeselected ||
     !rowSelectionClickContract.rowSelected ||
+    !rowSelectionClickContract.rowReused ||
+    !rowSelectionClickContract.nestedGutterSelected ||
     !rowSelectionClickContract.rowDeselected
   ) {
     throw new Error(
@@ -1934,6 +1949,7 @@ try {
         (item) => !item.disabled && item.getClientRects().length > 0,
       );
     const before = await chrome.runtime.sendMessage({ type: "GET_ARCHIVES" });
+    document.querySelector("#clear-selection")?.click();
     const first = firstSelectable();
     if (before.tabCount < 1 || !(first instanceof HTMLInputElement))
       return undefined;
@@ -1975,6 +1991,15 @@ try {
       }))
     )
       return undefined;
+    if (
+      !(await waitFor(
+        () =>
+          document.getElementById("page-status")?.textContent ===
+          "Selected entries erased.",
+      ))
+    )
+      return undefined;
+    document.querySelector("#clear-selection")?.click();
     if (!(await waitFor(() => firstSelectable()))) return undefined;
     firstSelectable().click();
     document.dispatchEvent(
