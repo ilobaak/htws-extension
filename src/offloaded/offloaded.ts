@@ -601,11 +601,19 @@ async function mergeSelection(): Promise<void> {
 }
 
 async function bookmarkSelection(): Promise<void> {
+  const selection = selectionPayload();
+  const singleId =
+    selection.tabIds.length === 1 &&
+    selection.sessionIds.length === 0 &&
+    selection.windowIds.length === 0 &&
+    selection.groupIds.length === 0
+      ? selection.tabIds[0]
+      : undefined;
   selectionBusy = true;
   updateSelectionControls();
   try {
     const response = (await chrome.runtime.sendMessage({
-      selection: selectionPayload(),
+      selection,
       type: "BOOKMARK_ARCHIVE_SELECTION",
     })) as { changed?: number; removed?: true; error?: string } | undefined;
     if (typeof response?.changed !== "number") {
@@ -613,11 +621,26 @@ async function bookmarkSelection(): Promise<void> {
         response?.error ?? "The selected entries could not be bookmarked.",
       );
     }
-    await refresh(
+    const message =
       response.changed === 0
         ? "No new website bookmarks were needed."
-        : `${response.removed ? "Removed" : "Saved"} ${response.changed} bookmark${response.changed === 1 ? "" : "s"} for the selected entries.`,
-    );
+        : `${response.removed ? "Removed" : "Saved"} ${response.changed} bookmark${response.changed === 1 ? "" : "s"} for the selected entries.`;
+    if (singleId !== undefined && response.changed === 1) {
+      const row = visibleSelectionRows.find(
+        (entry) => entry.type === "tabIds" && entry.id === singleId,
+      )?.row;
+      const button = row?.querySelector<HTMLButtonElement>(".bookmark-action");
+      if (row && button) {
+        const title =
+          row.querySelector<HTMLElement>(".archive-tab-title-line strong")
+            ?.textContent ?? undefined;
+        updateArchiveRowBookmark(row, button, "tab", !response.removed, title);
+      }
+      showStatus(message, false);
+      scheduleRefresh();
+    } else {
+      await refresh(message);
+    }
   } catch (error) {
     showStatus(
       errorMessage(error, "The selected entries could not be bookmarked."),

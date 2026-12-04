@@ -2541,6 +2541,58 @@ describe("offload archive", () => {
     ).not.toContain("preview:");
   });
 
+  it("resolves stale bookmark references without scanning them for single-tab toggles", async () => {
+    const ids: string[] = [];
+    for (let index = 0; index < 40; index += 1) {
+      const archived = await offloadTabs(
+        [sourceTab({ id: index + 10 })],
+        harness.dependencies,
+      );
+      ids.push(archived.bookmarkIds[0]!);
+    }
+    const stored = harness.storage.hibernateArchiveStore as ArchiveStore;
+    for (const window of Object.values(stored.windows).slice(1)) {
+      const tab = Object.values(window.tabs)[0]!;
+      tab.savedBookmarkId = `stale-${tab.bookmarkId}`;
+    }
+    const originalGet = harness.dependencies.bookmarks.get;
+    let gets = 0;
+    let treeReads = 0;
+    harness.dependencies.bookmarks.get = async (ids) => {
+      gets += 1;
+      if (
+        (Array.isArray(ids) ? ids : [ids]).some((id) => id.startsWith("stale-"))
+      ) {
+        throw new Error("Missing bookmark");
+      }
+      return originalGet(ids);
+    };
+    harness.dependencies.bookmarks.getTree = async () => {
+      treeReads += 1;
+      return [...harness.nodes.values()];
+    };
+    const selection = { sessionIds: [], tabIds: [ids[0]!], windowIds: [] };
+    await expect(
+      bookmarkArchiveSelection(selection, harness.dependencies),
+    ).resolves.toEqual({ bookmarked: 1, changed: 1 });
+    expect(gets).toBe(0);
+    expect(treeReads).toBe(0);
+
+    const snapshot = await getArchiveSnapshot(harness.dependencies);
+    expect(
+      snapshot.tabs
+        .filter((tab) => tab.bookmarked)
+        .map((tab) => tab.bookmarkId),
+    ).toEqual([ids[0]]);
+    expect(treeReads).toBe(1);
+    expect(gets).toBe(1);
+
+    await expect(
+      bookmarkArchiveSelection(selection, harness.dependencies),
+    ).resolves.toEqual({ bookmarked: 1, changed: 1, removed: true });
+    expect(treeReads).toBe(1);
+  });
+
   it("toggles only selected website bookmarks and batches selection writes", async () => {
     for (let index = 0; index < 27; index += 1) {
       await offloadTabs(

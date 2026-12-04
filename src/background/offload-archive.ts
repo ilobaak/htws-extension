@@ -742,6 +742,34 @@ export async function bookmarkArchiveSelection(
 ): Promise<BookmarkSelectionResult> {
   return serializeArchiveMutation(async () => {
     const store = await loadStore(dependencies);
+    if (
+      selection.tabIds.length === 1 &&
+      selection.sessionIds.length === 0 &&
+      selection.windowIds.length === 0 &&
+      (selection.groupIds?.length ?? 0) === 0
+    ) {
+      const id = selection.tabIds[0]!;
+      const tab = findArchivedTab(store, id)?.metadata;
+      if (tab === undefined)
+        throw new Error("Select at least one archived entry.");
+      if (!isArchiveTabBookmarkable(tab)) return { bookmarked: 1, changed: 0 };
+      const result = await toggleArchiveTabBookmark(id, dependencies, store);
+      await pushHistory(
+        {
+          items: [{ id, type: "tab" }],
+          kind: "bookmark",
+          label: result.bookmarked
+            ? "Bookmark Selected"
+            : "Remove Selected Bookmarks",
+        },
+        dependencies,
+      );
+      return {
+        bookmarked: 1,
+        changed: result.changed,
+        ...(result.bookmarked ? {} : { removed: true as const }),
+      };
+    }
     const expanded = expandArchiveSelection(store, selection);
     const snapshot = await getArchiveSnapshotUnlocked(
       dependencies,
@@ -1396,6 +1424,7 @@ export interface ArchiveDependencies {
       idOrIds: string | string[],
     ): Promise<chrome.bookmarks.BookmarkTreeNode[]>;
     getChildren(id: string): Promise<chrome.bookmarks.BookmarkTreeNode[]>;
+    getTree?(): Promise<chrome.bookmarks.BookmarkTreeNode[]>;
     move(
       id: string,
       destination: chrome.bookmarks.MoveDestination,
@@ -2278,8 +2307,9 @@ export async function toggleArchiveSessionBookmark(
 export async function toggleArchiveTabBookmark(
   bookmarkId: string,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
+  loadedStore?: ArchiveStore,
 ): Promise<ToggleBookmarkResult> {
-  const store = await loadStore(dependencies);
+  const store = loadedStore ?? (await loadStore(dependencies));
   const found = findArchivedTab(store, bookmarkId);
   if (found === undefined) {
     throw new Error("That offloaded tab no longer exists.");
@@ -4353,29 +4383,56 @@ async function getExistingBookmarks(
   dependencies: ArchiveDependencies,
 ): Promise<chrome.bookmarks.BookmarkTreeNode[]> {
   if (bookmarkIds.length === 0) return [];
-  if (bookmarkIds.length > 256) {
-    const batches = [];
-    for (let index = 0; index < bookmarkIds.length; index += 256) {
-      batches.push(
-        getExistingBookmarks(
-          bookmarkIds.slice(index, index + 256),
-          dependencies,
-        ),
-      );
+  let lookup:
+    | Promise<Map<string, chrome.bookmarks.BookmarkTreeNode> | undefined>
+    | undefined;
+  const readTree = async () => {
+    try {
+      const nodes = await dependencies.bookmarks.getTree?.();
+      if (nodes === undefined) return undefined;
+      const wanted = new Set(bookmarkIds);
+      const matches = new Map<string, chrome.bookmarks.BookmarkTreeNode>();
+      const pending = [...nodes];
+      while (pending.length > 0 && matches.size < wanted.size) {
+        const node = pending.pop()!;
+        if (wanted.has(node.id)) matches.set(node.id, node);
+        if (node.children)
+          for (const child of node.children) pending.push(child);
+      }
+      return matches;
+    } catch {
+      return undefined;
     }
-    return (await Promise.all(batches)).flat();
+  };
+  const getBatch = async (
+    ids: string[],
+  ): Promise<chrome.bookmarks.BookmarkTreeNode[]> => {
+    try {
+      return await dependencies.bookmarks.get(ids);
+    } catch {
+      if (ids.length === 1) return [];
+      // Chromium rejects the entire batch when even one saved ID is stale.
+      if (bookmarkIds.length >= 16 && dependencies.bookmarks.getTree) {
+        const matches = await (lookup ??= readTree());
+        if (matches)
+          return ids.flatMap((id) => {
+            const node = matches.get(id);
+            return node ? [node] : [];
+          });
+      }
+      const middle = Math.floor(ids.length / 2);
+      const [left, right] = await Promise.all([
+        getBatch(ids.slice(0, middle)),
+        getBatch(ids.slice(middle)),
+      ]);
+      return [...left, ...right];
+    }
+  };
+  const batches = [];
+  for (let index = 0; index < bookmarkIds.length; index += 256) {
+    batches.push(getBatch(bookmarkIds.slice(index, index + 256)));
   }
-  try {
-    return await dependencies.bookmarks.get(bookmarkIds);
-  } catch {
-    if (bookmarkIds.length === 1) return [];
-    const middle = Math.floor(bookmarkIds.length / 2);
-    const [left, right] = await Promise.all([
-      getExistingBookmarks(bookmarkIds.slice(0, middle), dependencies),
-      getExistingBookmarks(bookmarkIds.slice(middle), dependencies),
-    ]);
-    return [...left, ...right];
-  }
+  return (await Promise.all(batches)).flat();
 }
 
 async function getPreviewCapture(dependencies: ArchiveDependencies) {
