@@ -88,6 +88,7 @@ edge_cases: "Important branches" {
   ungroup_root: "Ungrouping tabs from a top-level group creates standalone archive entries and leaves any unselected tabs grouped"
   move_up: "Move selected tabs or windows one level up. Sessions hold promoted tabs as direct tab rows. Selected windows keep their descendants."
   bookmark_refresh: "Acknowledge bookmarks after their write; reconcile snapshots in place with bounded external bookmark lookups"
+  bookmark_diagnostics: "Opt-in timing log for toolbar and row clicks, worker queue, browser operations, persistence, and first render opportunity"
   bookmark_toggle: "Remove bookmarks when every eligible selected tab is bookmarked, or save only missing bookmarks"
   long_urls: "Constrain long table URLs and let users expand them inline"
   window_name: "New saved windows can share names. Merge targets an existing entry by ID."
@@ -120,6 +121,7 @@ ui.selection -> edge_cases.ungroup_root
 ui.selection -> edge_cases.move_up
 ui.selection -> edge_cases.window_name
 ui.selection -> edge_cases.bookmark_toggle
+ui.table -> edge_cases.bookmark_diagnostics
 ui.table -> edge_cases.bookmark_refresh
 ui.table -> edge_cases.long_urls
 ui.drag -> edge_cases.ungroup_drop

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "acceptance:offloading": "npm run build && node scripts/verify_offloading.mjs",
+    "acceptance:bookmarking": "npm run build && node scripts/verify_bookmarking.mjs",
     "acceptance:auto-offload": "npm run build && node scripts/verify_auto_offload.mjs",
     "build": "npm run typecheck && vite build",
     "acceptance:full-access": "npm run build && python scripts/create_full_access_test_build.py",

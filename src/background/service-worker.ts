@@ -1,3 +1,7 @@
+import {
+  startBookmarkTiming,
+  type BookmarkTimingMark,
+} from "../shared/bookmark-timing";
 import { sessionTabs } from "../shared/archive-session";
 import { evaluateTab, snapshotTab } from "../core/tab-policy";
 import {
@@ -139,8 +143,23 @@ chrome.runtime.onMessage.addListener(
       sendResponse({ error: "Extension request rejected.", ok: false });
       return false;
     }
-    void handleWorkerMessage(message)
-      .then(sendResponse)
+    const timing =
+      (message.type === "BOOKMARK_ARCHIVE_SELECTION" ||
+        message.type === "TOGGLE_ARCHIVE_TAB_BOOKMARK") &&
+      (message as { bookmarkDiagnostics?: boolean }).bookmarkDiagnostics ===
+        true
+        ? startBookmarkTiming()
+        : undefined;
+    timing?.mark("worker received request");
+    void handleWorkerMessage(message, timing?.mark)
+      .then((result) => {
+        if (!timing || typeof result !== "object" || result === null) {
+          sendResponse(result);
+          return;
+        }
+        timing.mark("worker sending response");
+        sendResponse({ ...result, bookmarkTiming: timing.stages });
+      })
       .catch((error: unknown) =>
         sendResponse({
           error:
@@ -148,6 +167,7 @@ chrome.runtime.onMessage.addListener(
               ? error.message
               : "Extension request failed.",
           ok: false,
+          ...(timing ? { bookmarkTiming: timing.stages } : {}),
         }),
       );
     return true;
@@ -427,7 +447,10 @@ function replaceTabAccess(
   });
 }
 
-async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
+async function handleWorkerMessage(
+  message: WorkerMessage,
+  mark?: BookmarkTimingMark,
+): Promise<unknown> {
   switch (message.type) {
     case "GET_STATUS":
       return getStatus(message.tabId);
@@ -438,7 +461,7 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
     case "RESTORE_ALL_ARCHIVES":
       return handleRestoreAll();
     case "BOOKMARK_ARCHIVE_SELECTION":
-      return bookmarkArchiveSelection(message.selection);
+      return bookmarkArchiveSelection(message.selection, undefined, mark);
     case "PIN_ARCHIVE_SELECTION":
       return recordArchiveMutation("Pin or Unpin Selected", () =>
         pinArchiveSelection(message.selection),
@@ -587,7 +610,15 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
       return recordArchiveBookmarkMutation(
         "Toggle Tab Bookmark",
         { id: message.bookmarkId, type: "tab" },
-        () => toggleArchiveTabBookmark(message.bookmarkId),
+        () =>
+          toggleArchiveTabBookmark(
+            message.bookmarkId,
+            undefined,
+            undefined,
+            mark,
+          ),
+        undefined,
+        mark,
       );
     case "TOGGLE_ARCHIVE_WINDOW_BOOKMARK":
       return recordArchiveBookmarkMutation(

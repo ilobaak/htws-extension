@@ -1,3 +1,4 @@
+import type { BookmarkTimingMark } from "../shared/bookmark-timing";
 import { sessionTabs } from "../shared/archive-session";
 import {
   createArchiveExport,
@@ -739,9 +740,12 @@ function detachWindowFromSession(
 export async function bookmarkArchiveSelection(
   selection: ArchiveSelection,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
+  mark?: BookmarkTimingMark,
 ): Promise<BookmarkSelectionResult> {
   return serializeArchiveMutation(async () => {
+    mark?.("mutation started");
     const store = await loadStore(dependencies);
+    mark?.("archive loaded");
     if (
       selection.tabIds.length === 1 &&
       selection.sessionIds.length === 0 &&
@@ -753,7 +757,12 @@ export async function bookmarkArchiveSelection(
       if (tab === undefined)
         throw new Error("Select at least one archived entry.");
       if (!isArchiveTabBookmarkable(tab)) return { bookmarked: 1, changed: 0 };
-      const result = await toggleArchiveTabBookmark(id, dependencies, store);
+      const result = await toggleArchiveTabBookmark(
+        id,
+        dependencies,
+        store,
+        mark,
+      );
       await pushHistory(
         {
           items: [{ id, type: "tab" }],
@@ -764,6 +773,7 @@ export async function bookmarkArchiveSelection(
         },
         dependencies,
       );
+      mark?.("undo history saved");
       return {
         bookmarked: 1,
         changed: result.changed,
@@ -1296,8 +1306,10 @@ export async function recordArchiveBookmarkMutation<
   item: ArchiveItemReference,
   action: () => Promise<T>,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
+  mark?: BookmarkTimingMark,
 ): Promise<T> {
   return serializeArchiveMutation(async () => {
+    mark?.("mutation started");
     const result = await action();
     if (result.changed > 0) {
       await pushHistory(
@@ -1305,6 +1317,7 @@ export async function recordArchiveBookmarkMutation<
         dependencies,
       );
     }
+    mark?.("undo history saved");
     return result;
   });
 }
@@ -2308,8 +2321,10 @@ export async function toggleArchiveTabBookmark(
   bookmarkId: string,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
   loadedStore?: ArchiveStore,
+  mark?: BookmarkTimingMark,
 ): Promise<ToggleBookmarkResult> {
   const store = loadedStore ?? (await loadStore(dependencies));
+  if (loadedStore === undefined) mark?.("archive loaded");
   const found = findArchivedTab(store, bookmarkId);
   if (found === undefined) {
     throw new Error("That offloaded tab no longer exists.");
@@ -2325,9 +2340,12 @@ export async function toggleArchiveTabBookmark(
       [metadata.savedBookmarkId],
       dependencies,
     );
+    mark?.("saved bookmark checked");
     if (saved !== undefined) {
       await dependencies.bookmarks.remove(saved.id);
+      mark?.("browser bookmark removed");
       await waitForBookmarksRemoved([saved.id], dependencies);
+      mark?.("browser removal verified");
       delete metadata.savedBookmarkId;
       const savedFolderId = windowMetadata?.savedFolderId;
       if (savedFolderId !== undefined && saved.parentId === savedFolderId) {
@@ -2345,20 +2363,25 @@ export async function toggleArchiveTabBookmark(
         }
       }
       await removeSavedRootIfEmpty(dependencies);
+      mark?.("empty bookmark folders checked");
       await saveStore(store, dependencies);
+      mark?.("archive saved");
       return { bookmarked: false, changed: 1 };
     }
     delete metadata.savedBookmarkId;
   }
   const rootId = await ensureSavedBookmarksRoot(dependencies);
+  mark?.("bookmark folder ready");
   const created = await dependencies.bookmarks.create({
     parentId: rootId,
     title: metadata.title,
     url: metadata.url,
   });
+  mark?.("browser bookmark created");
   try {
     metadata.savedBookmarkId = created.id;
     await saveStore(store, dependencies);
+    mark?.("archive saved");
   } catch (error) {
     await dependencies.bookmarks.remove(created.id).catch(() => undefined);
     throw error;
@@ -2620,10 +2643,12 @@ async function findSavedBookmarkRoots(
 async function removeSavedRootIfEmpty(
   dependencies: ArchiveDependencies,
 ): Promise<void> {
-  const roots = [
-    ...(await findSavedBookmarkRoots(dependencies, SAVED_ROOT_TITLE)),
-    ...(await findSavedBookmarkRoots(dependencies, LEGACY_SAVED_ROOT_TITLE)),
-  ];
+  const roots = (
+    await Promise.all([
+      findSavedBookmarkRoots(dependencies, SAVED_ROOT_TITLE),
+      findSavedBookmarkRoots(dependencies, LEGACY_SAVED_ROOT_TITLE),
+    ])
+  ).flat();
   for (const root of roots) {
     const [existingRoot] = await getExistingBookmarks([root.id], dependencies);
     if (existingRoot === undefined) continue;
@@ -4055,38 +4080,43 @@ async function pushHistory(
   dependencies: ArchiveDependencies,
 ): Promise<void> {
   const history = await loadHistory(dependencies);
-  const discardedHistory =
-    history.future.length > 0 || history.past.length >= ARCHIVE_HISTORY_LIMIT;
+  const discarded =
+    history.past.length >= ARCHIVE_HISTORY_LIMIT
+      ? [...history.future, history.past[0]!]
+      : history.future;
+  // Bookmark history stores entry IDs only. Evicting it cannot orphan previews.
+  const discardedHistory = discarded.some((item) => item.kind !== "bookmark");
   history.past.push(entry);
   history.past = history.past.slice(-ARCHIVE_HISTORY_LIMIT);
   history.future = [];
-  await saveHistory(history, dependencies);
-  if (discardedHistory) schedulePreviewCleanup(dependencies);
+  const lostPreviewHistory = await saveHistory(history, dependencies);
+  if (discardedHistory || lostPreviewHistory)
+    schedulePreviewCleanup(dependencies);
 }
 
 async function saveHistory(
   history: ArchiveHistoryStore,
   dependencies: ArchiveDependencies,
-): Promise<void> {
+): Promise<boolean> {
   const candidate: ArchiveHistoryStore = {
     future: history.future.slice(-ARCHIVE_HISTORY_LIMIT),
     past: history.past.slice(-ARCHIVE_HISTORY_LIMIT),
     version: 1,
   };
-  trimHistoryToByteBudget(candidate);
+  let lostPreviewHistory = trimHistoryToByteBudget(candidate);
   while (candidate.past.length + candidate.future.length > 0) {
     try {
       await dependencies.storage.set({ [ARCHIVE_HISTORY_KEY]: candidate });
-      return;
+      return lostPreviewHistory;
     } catch {
-      if (candidate.past.length >= candidate.future.length)
-        candidate.past.shift();
-      else candidate.future.shift();
+      lostPreviewHistory =
+        dropOldestHistoryEntry(candidate) || lostPreviewHistory;
     }
   }
   await dependencies.storage
     .set({ [ARCHIVE_HISTORY_KEY]: candidate })
     .catch(() => undefined);
+  return lostPreviewHistory;
 }
 
 async function applyHistoryEntry(
@@ -4209,14 +4239,23 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function trimHistoryToByteBudget(history: ArchiveHistoryStore): void {
+function dropOldestHistoryEntry(history: ArchiveHistoryStore): boolean {
+  const entries =
+    history.past.length >= history.future.length
+      ? history.past
+      : history.future;
+  return entries.shift()?.kind !== "bookmark";
+}
+
+function trimHistoryToByteBudget(history: ArchiveHistoryStore): boolean {
+  let lostPreviewHistory = false;
   while (
     history.past.length + history.future.length > 0 &&
     serializedByteLength(history) > ARCHIVE_HISTORY_MAX_BYTES
   ) {
-    if (history.past.length >= history.future.length) history.past.shift();
-    else history.future.shift();
+    lostPreviewHistory = dropOldestHistoryEntry(history) || lostPreviewHistory;
   }
+  return lostPreviewHistory;
 }
 
 function serializedByteLength(value: unknown): number {

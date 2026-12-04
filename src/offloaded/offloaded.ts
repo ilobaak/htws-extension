@@ -1,3 +1,7 @@
+import {
+  startBookmarkTiming,
+  type BookmarkTiming,
+} from "../shared/bookmark-timing";
 import "./offloaded.css";
 import "../shared/archive-manager.css";
 import type {
@@ -401,11 +405,91 @@ const actions: ArchiveManagerActions = {
   },
 };
 
+const bookmarkDiagnostics =
+  new URLSearchParams(location.search).get("bookmarkDiagnostics") === "1";
+const bookmarkTimingLog: unknown[] = [];
+let bookmarkTimingOutput: HTMLPreElement | undefined;
+
+async function sendBookmarkRequest<T>(
+  message: Record<string, unknown>,
+  source: "row" | "toolbar",
+): Promise<T> {
+  if (!bookmarkDiagnostics)
+    return (await chrome.runtime.sendMessage(message)) as T;
+
+  const page = startBookmarkTiming();
+  const startedAt = new Date().toISOString();
+  let worker: BookmarkTiming[] | undefined;
+  let outcome = "message failed";
+  let operation: "add" | "remove" | "unchanged" | undefined;
+  try {
+    page.mark("page sent request");
+    const response = (await chrome.runtime.sendMessage({
+      ...message,
+      bookmarkDiagnostics: true,
+    })) as
+      | (T & {
+          bookmarkTiming?: BookmarkTiming[];
+          error?: string;
+          changed?: number;
+          bookmarked?: boolean;
+          removed?: true;
+        })
+      | undefined;
+    worker = response?.bookmarkTiming;
+    outcome = response === undefined || response.error ? "failed" : "confirmed";
+    if (typeof response?.changed === "number") {
+      operation =
+        response.changed === 0
+          ? "unchanged"
+          : response.removed || response.bookmarked === false
+            ? "remove"
+            : "add";
+    }
+    return response as T;
+  } finally {
+    page.mark("page received response");
+    // The caller updates single-tab controls before the next frame callback.
+    requestAnimationFrame(() => {
+      page.mark("first frame opportunity after response");
+      const record = {
+        startedAt,
+        source,
+        operation,
+        outcome,
+        page: page.stages,
+        worker,
+      };
+      bookmarkTimingLog.push(record);
+      if (bookmarkTimingLog.length > 20) bookmarkTimingLog.shift();
+      if (!bookmarkTimingOutput) {
+        const details = document.createElement("details");
+        details.open = true;
+        const heading = document.createElement("summary");
+        heading.textContent = "Bookmark timing log";
+        bookmarkTimingOutput = document.createElement("pre");
+        bookmarkTimingOutput.id = "bookmark-timing-log";
+        bookmarkTimingOutput.style.cssText =
+          "white-space:pre-wrap; overflow-wrap:anywhere";
+        details.append(heading, bookmarkTimingOutput);
+        document.body.prepend(details);
+      }
+      bookmarkTimingOutput.textContent = JSON.stringify(
+        bookmarkTimingLog,
+        null,
+        2,
+      );
+      console.info("Bookmark timing", record);
+    });
+  }
+}
+
 async function toggleBookmark(
   message: Record<string, unknown>,
 ): Promise<{ bookmarked: boolean; changed: number }> {
-  const response = (await chrome.runtime.sendMessage(message)) as
-    { bookmarked?: boolean; changed?: number; error?: string } | undefined;
+  const response = await sendBookmarkRequest<
+    { bookmarked?: boolean; changed?: number; error?: string } | undefined
+  >(message, "row");
   if (
     typeof response?.bookmarked !== "boolean" ||
     typeof response.changed !== "number"
@@ -612,10 +696,9 @@ async function bookmarkSelection(): Promise<void> {
   selectionBusy = true;
   updateSelectionControls();
   try {
-    const response = (await chrome.runtime.sendMessage({
-      selection,
-      type: "BOOKMARK_ARCHIVE_SELECTION",
-    })) as { changed?: number; removed?: true; error?: string } | undefined;
+    const response = await sendBookmarkRequest<
+      { changed?: number; removed?: true; error?: string } | undefined
+    >({ selection, type: "BOOKMARK_ARCHIVE_SELECTION" }, "toolbar");
     if (typeof response?.changed !== "number") {
       throw new Error(
         response?.error ?? "The selected entries could not be bookmarked.",
