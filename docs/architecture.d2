@@ -87,7 +87,7 @@ edge_cases: "Important branches" {
   nested_group: "Nested groups remain selectable, draggable, and valid drop targets"
   ungroup_root: "Ungrouping tabs from a top-level group creates standalone archive entries and leaves any unselected tabs grouped"
   move_up: "Move selected tabs or windows one level up. Sessions hold promoted tabs as direct tab rows. Selected windows keep their descendants."
-  bookmark_refresh: "Acknowledge bookmarks after their write; find saved folders under browser roots and prune empty affected folders by ID"
+  bookmark_refresh: "Acknowledge bookmarks after their write; reuse the validated saved-folder ID across toggles and restarts, with shallow discovery on cache miss"
   bookmark_diagnostics: "Opt-in timing log for toolbar and row clicks, worker queue, browser operations, persistence, and first render opportunity"
   bookmark_toggle: "Remove bookmarks when every eligible selected tab is bookmarked, or save only missing bookmarks"
   long_urls: "Constrain long table URLs and let users expand them inline"

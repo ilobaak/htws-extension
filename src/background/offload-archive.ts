@@ -23,6 +23,7 @@ const ARCHIVE_HISTORY_KEY = "hibernateArchiveHistory";
 const ARCHIVE_HISTORY_LIMIT = 50;
 const ARCHIVE_HISTORY_MAX_BYTES = 2_000_000;
 const ROOT_TITLE_PREFIX = "HTWS Archives";
+const SAVED_ROOT_ID_KEY = "offloadSavedBookmarkRootId";
 const SAVED_ROOT_TITLE = "Tab Offloader Saved Bookmarks";
 const LEGACY_SAVED_ROOT_TITLE = "HTWS Saved Bookmarks";
 const TITLE_SEPARATOR = " - ";
@@ -1017,14 +1018,11 @@ async function pruneEmptySelectionBookmarkFolders(
       .getChildren(id)
       .catch(() => undefined);
     if (children?.length !== 0) continue;
-    const [folder] = await getExistingBookmarks([id], dependencies);
-    if (folder?.parentId) folders.add(folder.parentId);
     await dependencies.bookmarks.removeTree(id);
     delete entry.savedFolderId;
     changed = true;
   }
   if (changed) await saveStore(store, dependencies);
-  await removeSavedRootIfEmpty(dependencies, folders);
 }
 
 export async function moveArchiveItem(
@@ -2271,7 +2269,6 @@ export async function toggleArchiveSessionBookmark(
       for (const tab of Object.values(metadata.tabs))
         delete tab.savedBookmarkId;
     }
-    await removeSavedRootIfEmpty(dependencies);
     await saveStore(store, dependencies);
     return { bookmarked: false, changed };
   }
@@ -2344,19 +2341,12 @@ export async function toggleArchiveTabBookmark(
       await waitForBookmarksRemoved([saved.id], dependencies);
       mark?.("browser removal verified");
       delete metadata.savedBookmarkId;
-      const affectedFolders = new Set<string>();
-      if (saved.parentId) affectedFolders.add(saved.parentId);
       const savedFolderId = windowMetadata?.savedFolderId;
       if (savedFolderId !== undefined && saved.parentId === savedFolderId) {
         const remaining = await dependencies.bookmarks
           .getChildren(savedFolderId)
           .catch(() => []);
         if (remaining.length === 0) {
-          const [folder] = await getExistingBookmarks(
-            [savedFolderId],
-            dependencies,
-          );
-          if (folder?.parentId) affectedFolders.add(folder.parentId);
           await dependencies.bookmarks
             .removeTree(savedFolderId)
             .catch(() => undefined);
@@ -2366,7 +2356,6 @@ export async function toggleArchiveTabBookmark(
           }
         }
       }
-      await removeSavedRootIfEmpty(dependencies, affectedFolders);
       mark?.("empty bookmark folders checked");
       await saveStore(store, dependencies);
       mark?.("archive saved");
@@ -2438,7 +2427,6 @@ export async function toggleArchiveWindowBookmark(
           delete tab.savedBookmarkId;
         }
       }
-      await removeSavedRootIfEmpty(dependencies);
       await saveStore(store, dependencies);
       return { bookmarked: false, changed: savedChildren.length };
     }
@@ -2591,17 +2579,34 @@ async function reconcileSavedWindowChildren(
 async function ensureSavedBookmarksRoot(
   dependencies: ArchiveDependencies,
 ): Promise<string> {
+  const stored = await dependencies.storage
+    .get(SAVED_ROOT_ID_KEY)
+    .catch(() => undefined);
+  const cachedId = stored?.[SAVED_ROOT_ID_KEY];
+  if (typeof cachedId === "string") {
+    const [cached] = await getExistingBookmarks([cachedId], dependencies);
+    if (cached?.url === undefined && cached?.title === SAVED_ROOT_TITLE) {
+      return cachedId;
+    }
+  }
+
+  // Keep the shared folder when it is empty so subsequent adds can use its ID.
   const roots = await findSavedBookmarkRoots(dependencies);
-  const existing = roots.find((folder) => folder.title === SAVED_ROOT_TITLE);
-  if (existing !== undefined) return existing.id;
+  const current = roots.find((folder) => folder.title === SAVED_ROOT_TITLE);
   const legacy = roots.find(
     (folder) => folder.title === LEGACY_SAVED_ROOT_TITLE,
   );
-  if (legacy !== undefined) {
-    await dependencies.bookmarks.update(legacy.id, { title: SAVED_ROOT_TITLE });
-    return legacy.id;
-  }
-  return (await dependencies.bookmarks.create({ title: SAVED_ROOT_TITLE })).id;
+  const root =
+    current ??
+    (legacy
+      ? await dependencies.bookmarks.update(legacy.id, {
+          title: SAVED_ROOT_TITLE,
+        })
+      : await dependencies.bookmarks.create({ title: SAVED_ROOT_TITLE }));
+  await dependencies.storage
+    .set({ [SAVED_ROOT_ID_KEY]: root.id })
+    .catch(() => undefined);
+  return root.id;
 }
 
 async function normalizeSavedFolderTitleSeparators(
@@ -2653,27 +2658,6 @@ async function findSavedBookmarkRoots(
       ),
   );
   return children.flat().filter(isSavedBookmarkRoot);
-}
-
-async function removeSavedRootIfEmpty(
-  dependencies: ArchiveDependencies,
-  affectedIds?: Iterable<string>,
-): Promise<void> {
-  const roots =
-    affectedIds === undefined
-      ? await findSavedBookmarkRoots(dependencies)
-      : (await getExistingBookmarks([...affectedIds], dependencies)).filter(
-          isSavedBookmarkRoot,
-        );
-  for (const root of roots) {
-    const children = await dependencies.bookmarks
-      .getChildren(root.id)
-      .catch(() => undefined);
-    if (children?.length !== 0) continue;
-    // Non-recursive removal also protects bookmarks added after the check.
-    await dependencies.bookmarks.remove(root.id);
-    await waitForBookmarksRemoved([root.id], dependencies);
-  }
 }
 
 export function formatArchiveTimestamp(timestamp: number): string {

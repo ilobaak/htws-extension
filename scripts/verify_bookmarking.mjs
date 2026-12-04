@@ -84,6 +84,15 @@ try {
   assert.ok(serviceWorker);
   await serviceWorker.evaluate(() => {
     globalThis.savedFolderSearches = 0;
+    globalThis.folderDiscoveries = 0;
+    const getChildren = chrome.bookmarks.getChildren.bind(chrome.bookmarks);
+    chrome.bookmarks.getChildren = async (id) => {
+      if (id === "0") {
+        globalThis.folderDiscoveries += 1;
+        await new Promise((resolveDelay) => setTimeout(resolveDelay, 300));
+      }
+      return getChildren(id);
+    };
     const search = chrome.bookmarks.search.bind(chrome.bookmarks);
     chrome.bookmarks.search = async (query) => {
       if (typeof query === "string" && query.endsWith("Saved Bookmarks")) {
@@ -109,12 +118,24 @@ try {
   const toolbar = "#bookmark-selected";
   await page.$eval(row + " input", (checkbox) => checkbox.click());
   const results = [];
+  let savedFolderId = legacyFolderId;
   for (const [source, selector, pressed] of [
     ["toolbar", toolbar, true],
     ["toolbar", toolbar, false],
     ["row", bookmarkButton, true],
     ["row", bookmarkButton, false],
+    ["toolbar", toolbar, true],
+    ["toolbar", toolbar, false],
+    ["row", bookmarkButton, true],
+    ["row", bookmarkButton, false],
   ]) {
+    const deletedFolder = results.length === 6 ? savedFolderId : undefined;
+    if (deletedFolder) {
+      await extensionPage.evaluate(
+        (id) => chrome.bookmarks.remove(id),
+        deletedFolder,
+      );
+    }
     const start = performance.now();
     // Dispatch the normal click handler without including browser scrolling time.
     await page.$eval(selector, (button) => button.click());
@@ -173,35 +194,44 @@ try {
           .length,
     );
     assert.equal(saved, Number(pressed));
-    if (results.length === 0) {
+    if (pressed) {
       const parentId = await extensionPage.evaluate(
         async () =>
           (await chrome.bookmarks.search({ url: "https://example.com/0" }))[0]
             ?.parentId,
       );
+      if (deletedFolder) {
+        assert.ok(
+          parentId && parentId !== deletedFolder,
+          "recreate a deleted saved folder",
+        );
+        savedFolderId = parentId;
+      } else {
+        assert.equal(
+          parentId,
+          savedFolderId,
+          "reuse the existing saved folder",
+        );
+      }
+    } else {
+      const children = await extensionPage.evaluate(
+        (id) => chrome.bookmarks.getChildren(id),
+        savedFolderId,
+      );
       assert.equal(
-        parentId,
-        legacyFolderId,
-        "reuse the existing legacy folder",
+        children.length,
+        0,
+        "retain the empty saved folder for the next add",
       );
     }
-    if (!pressed) {
-      const remaining = await extensionPage.evaluate(async () => {
-        const permanentFolders = await chrome.bookmarks.getChildren("0");
-        const children = await Promise.all(
-          permanentFolders.map((folder) =>
-            chrome.bookmarks.getChildren(folder.id),
-          ),
-        );
-        return children
-          .flat()
-          .filter((folder) => folder.title.endsWith("Saved Bookmarks")).length;
-      });
-      assert.equal(remaining, 0, "remove the now-empty saved folder");
-    }
+    const folderDiscoveries = await serviceWorker.evaluate(
+      () => globalThis.folderDiscoveries,
+    );
+    assert.equal(folderDiscoveries, results.length < 6 ? 1 : 2);
     results.push({
       source,
       confirmedMs,
+      folderDiscoveries,
       ...trace,
     });
   }

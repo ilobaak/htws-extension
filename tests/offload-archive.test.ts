@@ -1450,7 +1450,9 @@ describe("offload archive", () => {
       ),
     ).resolves.toEqual({ bookmarked: false, changed: 1 });
     expect(harness.nodes.has(savedBookmark!.id)).toBe(false);
-    expect(harness.nodes.has(savedRoot!.id)).toBe(false);
+    expect(
+      await harness.dependencies.bookmarks.getChildren(savedRoot!.id),
+    ).toEqual([]);
     expect(
       [...harness.nodes.values()].filter(
         (node) => node.url === "https://example.com/",
@@ -1545,7 +1547,9 @@ describe("offload archive", () => {
       ),
     ).resolves.toEqual({ bookmarked: false, changed: 2 });
     expect(harness.nodes.has(savedFolder!.id)).toBe(false);
-    expect(harness.nodes.has(savedRoot!.id)).toBe(false);
+    expect(
+      await harness.dependencies.bookmarks.getChildren(savedRoot!.id),
+    ).toEqual([]);
     const afterSavedWindowRemoval = await getArchiveSnapshot(
       harness.dependencies,
     );
