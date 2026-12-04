@@ -718,7 +718,7 @@ async function restoreSelection(): Promise<void> {
 async function moveSelectedEntriesUp(): Promise<void> {
   await runSelectionAction(
     { selection: selectionPayload(), type: "MOVE_ARCHIVE_ENTRIES_UP" },
-    "Selected nested entries moved up a level.",
+    "Selected entries moved up a level.",
   );
 }
 
@@ -1649,10 +1649,20 @@ function updateSelectionControls(): void {
   let allSelectedPinned = true;
   let hasBookmarkableTabs = false;
   let allBookmarkableTabsSaved = true;
+  let hasGroupedTabs = false;
+  let includesRegularTabs = false;
+  let includesPrivateTabs = false;
+  const selectedTabFolders = new Set<string | undefined>();
+
   const countSelectedTab = (tab: ArchiveTabView): void => {
     selectedEntries += 1;
     selectedTabs += 1;
     allSelectedPinned &&= tab.archivePinned === true;
+    hasGroupedTabs ||= tab.groupKey !== undefined;
+    if (tab.incognito === true) includesPrivateTabs = true;
+    else includesRegularTabs = true;
+    selectedTabFolders.add(tab.folderId);
+
     if (tab.incognito !== true && isBookmarkableUrl(tab.url)) {
       hasBookmarkableTabs = true;
       allBookmarkableTabsSaved &&= tab.bookmarked === true;
@@ -1676,6 +1686,7 @@ function updateSelectionControls(): void {
     if (sessionSelected) {
       selectedEntries += 1;
       allSelectedPinned &&= session.archivePinned === true;
+      canMoveEntriesUp = true;
     }
     for (const tab of session.tabs ?? []) {
       if (sessionSelected || selectedTabIds.has(tab.bookmarkId)) {
@@ -1716,6 +1727,7 @@ function updateSelectionControls(): void {
     if (windowSelected) {
       selectedEntries += 1;
       allSelectedPinned &&= window.archivePinned === true;
+      canMoveEntriesUp ||= window.entryType !== "group";
     }
     for (const tab of window.tabs) {
       const groupSelected =
@@ -1754,11 +1766,19 @@ function updateSelectionControls(): void {
     selectedEntries > 0 && !selectAllArchives.checked;
   selectionSummary.textContent = `${selectedTabs} tab${selectedTabs === 1 ? "" : "s"} selected`;
   const hasTabs = selectedTabs > 0;
-  bookmarkSelected.disabled = selectionBusy || selectedEntries === 0;
+  const hasSelection = selectedEntries > 0;
+  const setActionAvailability = (
+    button: HTMLButtonElement,
+    applicable: boolean,
+  ): void => {
+    button.hidden = hasSelection && !applicable;
+    button.disabled = selectionBusy || !applicable;
+  };
+  setActionAvailability(bookmarkSelected, hasBookmarkableTabs);
   const removesBookmarks = hasBookmarkableTabs && allBookmarkableTabsSaved;
   bookmarkSelected.classList.toggle("is-bookmarked", removesBookmarks);
   bookmarkSelected.setAttribute("aria-pressed", String(removesBookmarks));
-  pinSelected.disabled = selectionBusy || selectedEntries === 0;
+  setActionAvailability(pinSelected, hasSelection);
   const pinned = selectedEntries > 0 && allSelectedPinned;
   if (
     pinSelected.firstElementChild === null ||
@@ -1774,20 +1794,27 @@ function updateSelectionControls(): void {
       : "Pin selected entries";
     pinSelected.setAttribute("aria-label", pinSelected.title);
   }
-  restoreSelected.disabled = selectionBusy || selectedEntries === 0;
-  mergeSelectedWindow.disabled = selectionBusy || !hasTabs;
-  mergeSelectedSession.disabled = selectionBusy || !hasTabs;
-  moveEntriesUp.disabled = selectionBusy || !canMoveEntriesUp;
-  moveTabsToGroup.disabled = selectionBusy || !hasTabs;
-  ungroupTabs.disabled =
-    selectionBusy ||
-    !hasTabs ||
-    selectedArchiveTabs().every((tab) => tab.groupKey === undefined);
-  clearSelectionButton.disabled = selectionBusy || selectedEntries === 0;
-  duplicateSelected.disabled = selectionBusy || selectedEntries === 0;
-  deleteSelected.disabled = selectionBusy || selectedEntries === 0;
-  mergeSelectedEntries.disabled =
-    selectionBusy || selectedArchiveItemReferences().length < 2;
+  const samePrivacy = !(includesRegularTabs && includesPrivateTabs);
+  setActionAvailability(restoreSelected, hasTabs);
+  setActionAvailability(mergeSelectedWindow, hasTabs && samePrivacy);
+  setActionAvailability(mergeSelectedSession, hasTabs);
+  setActionAvailability(moveEntriesUp, canMoveEntriesUp);
+  setActionAvailability(moveTabsToGroup, hasTabs && samePrivacy);
+  setActionAvailability(
+    ungroupTabs,
+    hasGroupedTabs &&
+      selectedTabFolders.size === 1 &&
+      !selectedTabFolders.has(undefined),
+  );
+  setActionAvailability(clearSelectionButton, hasSelection);
+  setActionAvailability(duplicateSelected, hasSelection);
+  setActionAvailability(deleteSelected, hasSelection);
+  const mergeItems = hasSelection ? selectedArchiveItemReferences() : [];
+  setActionAvailability(
+    mergeSelectedEntries,
+    mergeItems.length >= 2 &&
+      (samePrivacy || mergeItems.some((item) => item.type === "session")),
+  );
 }
 
 function selectedArchiveItemReferences(): ArchiveItemReference[] {

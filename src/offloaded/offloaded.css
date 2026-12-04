@@ -298,6 +298,9 @@ header p {
   font-weight: 700;
   cursor: pointer;
 }
+.selection-actions button[hidden] {
+  display: none;
+}
 .selection-action-icon {
   width: 20px;
   height: 20px;
@@ -361,9 +364,6 @@ header p {
 .selection-actions svg:has(use[href="#selection-folder"]) {
   color: var(--archive-session-surface);
   stroke-width: 2.5;
-}
-.selection-actions .selection-action-icon-restore:has(use) {
-  stroke-width: 2;
 }
 .selection-group-circle {
   fill: #4285d4;

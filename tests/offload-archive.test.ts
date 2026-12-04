@@ -1211,7 +1211,7 @@ describe("offload archive", () => {
     ).toEqual([false, true]);
   });
 
-  it("promotes explicit nested tabs and windows without flattening their parents", async () => {
+  it("promotes nested entries and unpacks an explicitly selected top-level window", async () => {
     harness.dependencies.tabGroups.get = async (groupId) => ({
       collapsed: false,
       color: "blue",
@@ -1268,7 +1268,7 @@ describe("offload archive", () => {
         },
         harness.dependencies,
       ),
-    ).resolves.toEqual({ movedTabs: 4 });
+    ).resolves.toEqual({ movedTabs: 6 });
     const partial = await getArchiveSnapshot(harness.dependencies);
     expect(
       partial.sessions[0]?.windows.map((window) =>
@@ -1284,21 +1284,97 @@ describe("offload archive", () => {
         (window) => window.folderId === movedWindow!.folderId,
       )?.tabs,
     ).toEqual(movedWindow!.tabs);
-    expect(partial.tabs).toMatchObject([
-      { bookmarkId: groupedAtRoot.bookmarkId },
-    ]);
-    expect(partial.tabs[0]?.groupKey).toBeUndefined();
-    await moveArchiveEntriesUp(
-      { sessionIds: [], tabIds: [top.tabs[0]!.bookmarkId], windowIds: [] },
+    expect(
+      partial.windows.some((window) => window.folderId === top.folderId),
+    ).toBe(false);
+    expect(partial.tabs.map((tab) => tab.bookmarkId)).toEqual(
+      expect.arrayContaining([
+        groupedAtRoot.bookmarkId,
+        ...top.tabs.map((tab) => tab.bookmarkId),
+      ]),
+    );
+    expect(
+      partial.tabs.find((tab) => tab.bookmarkId === groupedAtRoot.bookmarkId)
+        ?.groupKey,
+    ).toBeUndefined();
+  });
+
+  it("unpacks a session one level and promotes window groups intact", async () => {
+    harness.dependencies.tabGroups.get = async (groupId) => ({
+      collapsed: true,
+      color: "blue",
+      id: groupId,
+      shared: false,
+      title: "Research",
+      windowId: 7,
+    });
+    await offloadsession(
+      [
+        [
+          sourceTab({ id: 10, groupId: 44, title: "Grouped" }),
+          sourceTab({ id: 11, index: 1, title: "Plain", pinned: true }),
+        ],
+      ],
+      "Unpack",
       harness.dependencies,
     );
-    const after = await getArchiveSnapshot(harness.dependencies);
-    expect(after.tabs.map((tab) => tab.title)).toContain("Move to root");
+    await offloadTabs(
+      [sourceTab({ id: 12, title: "Direct" })],
+      harness.dependencies,
+    );
+    const before = await getArchiveSnapshot(harness.dependencies);
+    const session = before.sessions[0]!;
+    const window = session.windows[0]!;
+    const direct = before.tabs[0]!;
+    await moveArchiveItem(
+      { id: direct.bookmarkId, type: "tab" },
+      { id: session.sessionId, type: "session" },
+      "inside",
+      harness.dependencies,
+    );
+    const selection = {
+      sessionIds: [session.sessionId],
+      windowIds: [window.folderId],
+      tabIds: [direct.bookmarkId],
+    };
+    await expect(
+      recordArchiveMutation(
+        "Move Entries Up",
+        () => moveArchiveEntriesUp(selection, harness.dependencies),
+        harness.dependencies,
+      ),
+    ).resolves.toEqual({ movedTabs: 3 });
+    const unpacked = await getArchiveSnapshot(harness.dependencies);
+    expect(unpacked.sessions).toEqual([]);
+    expect(unpacked.windows).toMatchObject([
+      {
+        folderId: window.folderId,
+        tabs: window.tabs.map(({ bookmarkId }) => ({ bookmarkId })),
+      },
+    ]);
+    expect(unpacked.tabs).toMatchObject([{ bookmarkId: direct.bookmarkId }]);
+    await undoArchiveChange(harness.dependencies);
     expect(
-      after.windows
-        .find((window) => window.folderId === top.folderId)
-        ?.tabs.map((tab) => tab.title),
-    ).toEqual(["Stay put"]);
+      (await getArchiveSnapshot(harness.dependencies)).sessions[0]?.sessionId,
+    ).toBe(session.sessionId);
+    await redoArchiveChange(harness.dependencies);
+    await moveArchiveEntriesUp(
+      { sessionIds: [], tabIds: [], windowIds: [window.folderId] },
+      harness.dependencies,
+    );
+    const flat = await getArchiveSnapshot(harness.dependencies);
+    expect(flat.windows).toMatchObject([
+      {
+        entryType: "group",
+        groups: [{ title: "Research", color: "blue", collapsed: true }],
+        tabs: [{ title: "Grouped" }],
+      },
+    ]);
+    expect(flat.tabs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: "Plain", pinned: true }),
+      ]),
+    );
   });
 
   it("round-trips standalone session tabs and restores them without creating windows", async () => {

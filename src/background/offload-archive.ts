@@ -669,6 +669,9 @@ export async function moveArchiveEntriesUp(
   dependencies: ArchiveDependencies = getDefaultDependencies(),
 ): Promise<ArchiveRestructureResult> {
   const store = await loadStore(dependencies);
+  normalizeTopLevelOrder(store);
+  const originalOrder = store.topLevelOrder!;
+  const replacements = new Map<string, string[]>();
   const selectedWindows = new Set(selection.windowIds);
   const selectedSessions = new Set(selection.sessionIds);
   const selectedGroups = new Set(selection.groupIds);
@@ -712,17 +715,65 @@ export async function moveArchiveEntriesUp(
 
   for (const windowId of selectedWindows) {
     const window = store.windows[windowId];
-    if (
-      window?.sessionId === undefined ||
-      selectedSessions.has(window.sessionId)
-    )
+    if (window === undefined || selectedSessions.has(window.sessionId ?? ""))
       continue;
-    movedTabs += Object.keys(window.tabs).length;
-    detachWindowFromSession(store, windowId, window);
+    if (window.sessionId !== undefined) {
+      movedTabs += Object.keys(window.tabs).length;
+      detachWindowFromSession(store, windowId, window);
+    } else if (archiveEntryType(window) === "window") {
+      const records = Object.values(window.tabs)
+        .sort((left, right) => left.index - right.index)
+        .map((tab) => ({ tab, window, windowId }));
+      const standaloneTabs: SelectedTabRecord[] = [];
+      const children: string[] = [];
+      const promotedGroups = new Set<string>();
+      for (const record of records) {
+        const groupKey = record.tab.groupKey;
+        if (groupKey === undefined) {
+          standaloneTabs.push(record);
+          children.push(`tab:${record.tab.bookmarkId}`);
+        } else if (!promotedGroups.has(groupKey)) {
+          promotedGroups.add(groupKey);
+          const id = detachGroupToRoot(store, {
+            groupKey,
+            id: windowId,
+            type: "group",
+          });
+          children.push(`window:${id}`);
+        }
+      }
+      moveTabRecordsToRoot(store, standaloneTabs);
+      delete store.windows[windowId];
+      replacements.set(`window:${windowId}`, children);
+      movedTabs += records.length;
+    }
   }
-  if (movedTabs === 0) {
-    throw new Error("Select a nested tab or a window inside a session.");
+  for (const sessionId of selectedSessions) {
+    const session = store.sessions[sessionId];
+    if (!session) continue;
+    const children: string[] = [];
+    for (const id of session.windowIds) {
+      const child = store.windows[id];
+      if (child?.sessionId !== sessionId) continue;
+      delete child.sessionId;
+      const tabs = Object.values(child.tabs);
+      movedTabs += tabs.length;
+      if (archiveEntryType(child) === "tab") {
+        if (tabs[0]) children.push(`tab:${tabs[0].bookmarkId}`);
+      } else {
+        children.push(`window:${id}`);
+      }
+    }
+    delete store.sessions[sessionId];
+    replacements.set(`session:${sessionId}`, children);
   }
+  if (movedTabs === 0 && replacements.size === 0) {
+    throw new Error("Select an entry that can be moved up a level.");
+  }
+  store.topLevelOrder = originalOrder.flatMap(
+    (key) => replacements.get(key) ?? [key],
+  );
+  normalizeTopLevelOrder(store);
   await saveStore(store, dependencies);
   return { movedTabs };
 }
@@ -3433,7 +3484,7 @@ function detachItemToRoot(
 function detachGroupToRoot(
   store: ArchiveStore,
   source: ArchiveItemReference,
-): void {
+): string {
   const sourceWindow = store.windows[source.id];
   const group = sourceWindow?.groups[source.groupKey!];
   if (sourceWindow === undefined || group === undefined)
@@ -3460,6 +3511,7 @@ function detachGroupToRoot(
   });
   store.windows[entryId] = window;
   normalizeTopLevelOrder(store);
+  return entryId;
 }
 
 function moveItemBeside(

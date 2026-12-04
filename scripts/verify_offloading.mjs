@@ -1041,7 +1041,7 @@ try {
           "Move the selected entries into a new session",
         ],
         ["move-tabs-to-group", "Group tabs"],
-        ["move-tabs-out", "Move selected nested entries up a level"],
+        ["move-tabs-out", "Move selected entries up a level"],
       ].every(([id, label]) => {
         const button = document.getElementById(id);
         return (
@@ -1066,7 +1066,6 @@ try {
         ["ungroup-tabs", 2],
         ["move-tabs-out", 2],
         ["duplicate-selected", 2],
-        ["restore-selected", 1],
       ].every(([id, count]) => {
         const folders = [...document.querySelectorAll("#" + id + " use")];
         return (
@@ -1083,6 +1082,10 @@ try {
           "#merge-selected-session .selection-folder-window",
         ),
       ).fill === "rgb(234, 108, 19)" &&
+      document.querySelector("#restore-selected img")?.src ===
+        document.querySelector(
+          '.archive-tab img[src$="/restore-tab.png"], .archive-tab img[src="icons/restore-tab.png"]',
+        )?.src &&
       document.querySelector(
         "#delete-selected img.archive-action-icon-erase",
       ) !== null &&
@@ -1126,6 +1129,12 @@ try {
       (button) =>
         button.querySelector(".selection-action-icon[aria-hidden='true']") !==
         null,
+    ),
+    emptySelectionShowsAllActions: [
+      ...document.querySelectorAll(".selection-actions > button"),
+    ].every(
+      (button) =>
+        !button.hidden && button.getClientRects().length > 0 && button.disabled,
     ),
     selectionControls:
       document.querySelector("#select-all-archives") !== null &&
@@ -1450,6 +1459,7 @@ try {
     !archiveUi.selectionControls ||
     !archiveUi.selectedActionIcons ||
     !archiveUi.selectedToolbarLayout ||
+    !archiveUi.emptySelectionShowsAllActions ||
     !archiveUi.pinControls ||
     !archiveUi.bookmarkHeaderIsIconOnly ||
     !archiveUi.clearAllBelowImport ||
@@ -1616,6 +1626,10 @@ try {
       ) ?? []),
     ];
     const result = {
+      actionsFiltered:
+        document.querySelector("#merge-selected")?.hidden === true &&
+        document.querySelector("#move-tabs-out")?.hidden === false &&
+        document.querySelector("#move-tabs-out")?.disabled === false,
       descendantsSelected: descendants.every(
         (item) => item.checked && item.disabled,
       ),
@@ -1634,6 +1648,7 @@ try {
   if (
     !hierarchicalSelection?.descendantsSelected ||
     !hierarchicalSelection.mergeEnabled ||
+    !hierarchicalSelection.actionsFiltered ||
     !hierarchicalSelection.highlighted ||
     !hierarchicalSelection.summary?.includes("tab")
   ) {
@@ -1641,6 +1656,43 @@ try {
       `Hierarchical selection failed: ${JSON.stringify(hierarchicalSelection)}`,
     );
   }
+  const promotedSession = await offloadedPage.evaluate(() => {
+    const session = document.querySelector("#archive-list > .archive-session");
+    const window = session?.querySelector(".archive-window");
+    if (!session?.dataset.sessionId || !window?.dataset.folderId) {
+      throw new Error("Expected a session containing a window for Move Up.");
+    }
+    session
+      .querySelector(":scope > summary .archive-selection-cell input")
+      .click();
+    document.querySelector("#move-tabs-out").click();
+    return {
+      sessionId: session.dataset.sessionId,
+      windowId: window.dataset.folderId,
+    };
+  });
+  await offloadedPage.waitForFunction(
+    ({ sessionId, windowId }) =>
+      !document.querySelector(
+        `#archive-list > [data-session-id="${sessionId}"]`,
+      ) &&
+      document.querySelector(
+        `#archive-list > [data-folder-id="${windowId}"]`,
+      ) &&
+      !document.querySelector("#undo-archive").disabled,
+    {},
+    promotedSession,
+  );
+  await offloadedPage.$eval("#undo-archive", (button) => button.click());
+  await offloadedPage.waitForFunction(
+    ({ sessionId, windowId }) =>
+      document.querySelector(
+        `#archive-list > [data-session-id="${sessionId}"] [data-folder-id="${windowId}"]`,
+      ),
+    {},
+    promotedSession,
+  );
+  await offloadedPage.$eval("#clear-selection", (button) => button.click());
   const rangeSelection = await offloadedPage.evaluate(() => {
     const visibleCheckboxes = () =>
       [

@@ -464,7 +464,7 @@ async function handleWorkerMessage(message: WorkerMessage): Promise<unknown> {
           ),
       );
     case "MOVE_ARCHIVE_ENTRIES_UP":
-      return recordArchiveMutation("Move Nested Entries Up", () =>
+      return recordArchiveMutation("Move Entries Up", () =>
         moveArchiveEntriesUp(message.selection),
       );
     case "CREATE_ARCHIVE_GROUP":
