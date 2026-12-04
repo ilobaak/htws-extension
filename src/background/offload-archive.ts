@@ -1,4 +1,3 @@
-import type { BookmarkTimingMark } from "../shared/bookmark-timing";
 import { sessionTabs } from "../shared/archive-session";
 import {
   createArchiveExport,
@@ -741,12 +740,9 @@ function detachWindowFromSession(
 export async function bookmarkArchiveSelection(
   selection: ArchiveSelection,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
-  mark?: BookmarkTimingMark,
 ): Promise<BookmarkSelectionResult> {
   return serializeArchiveMutation(async () => {
-    mark?.("mutation started");
     const store = await loadStore(dependencies);
-    mark?.("archive loaded");
     if (
       selection.tabIds.length === 1 &&
       selection.sessionIds.length === 0 &&
@@ -758,12 +754,7 @@ export async function bookmarkArchiveSelection(
       if (tab === undefined)
         throw new Error("Select at least one archived entry.");
       if (!isArchiveTabBookmarkable(tab)) return { bookmarked: 1, changed: 0 };
-      const result = await toggleArchiveTabBookmark(
-        id,
-        dependencies,
-        store,
-        mark,
-      );
+      const result = await toggleArchiveTabBookmark(id, dependencies, store);
       await pushHistory(
         {
           items: [{ id, type: "tab" }],
@@ -774,7 +765,6 @@ export async function bookmarkArchiveSelection(
         },
         dependencies,
       );
-      mark?.("undo history saved");
       return {
         bookmarked: 1,
         changed: result.changed,
@@ -1304,10 +1294,8 @@ export async function recordArchiveBookmarkMutation<
   item: ArchiveItemReference,
   action: () => Promise<T>,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
-  mark?: BookmarkTimingMark,
 ): Promise<T> {
   return serializeArchiveMutation(async () => {
-    mark?.("mutation started");
     const result = await action();
     if (result.changed > 0) {
       await pushHistory(
@@ -1315,7 +1303,6 @@ export async function recordArchiveBookmarkMutation<
         dependencies,
       );
     }
-    mark?.("undo history saved");
     return result;
   });
 }
@@ -2315,10 +2302,8 @@ export async function toggleArchiveTabBookmark(
   bookmarkId: string,
   dependencies: ArchiveDependencies = getDefaultDependencies(),
   loadedStore?: ArchiveStore,
-  mark?: BookmarkTimingMark,
 ): Promise<ToggleBookmarkResult> {
   const store = loadedStore ?? (await loadStore(dependencies));
-  if (loadedStore === undefined) mark?.("archive loaded");
   const found = findArchivedTab(store, bookmarkId);
   if (found === undefined) {
     throw new Error("That offloaded tab no longer exists.");
@@ -2334,12 +2319,9 @@ export async function toggleArchiveTabBookmark(
       [metadata.savedBookmarkId],
       dependencies,
     );
-    mark?.("saved bookmark checked");
     if (saved !== undefined) {
       await dependencies.bookmarks.remove(saved.id);
-      mark?.("browser bookmark removed");
       await waitForBookmarksRemoved([saved.id], dependencies);
-      mark?.("browser removal verified");
       delete metadata.savedBookmarkId;
       const savedFolderId = windowMetadata?.savedFolderId;
       if (savedFolderId !== undefined && saved.parentId === savedFolderId) {
@@ -2356,25 +2338,20 @@ export async function toggleArchiveTabBookmark(
           }
         }
       }
-      mark?.("empty bookmark folders checked");
       await saveStore(store, dependencies);
-      mark?.("archive saved");
       return { bookmarked: false, changed: 1 };
     }
     delete metadata.savedBookmarkId;
   }
   const rootId = await ensureSavedBookmarksRoot(dependencies);
-  mark?.("bookmark folder ready");
   const created = await dependencies.bookmarks.create({
     parentId: rootId,
     title: metadata.title,
     url: metadata.url,
   });
-  mark?.("browser bookmark created");
   try {
     metadata.savedBookmarkId = created.id;
     await saveStore(store, dependencies);
-    mark?.("archive saved");
   } catch (error) {
     await dependencies.bookmarks.remove(created.id).catch(() => undefined);
     throw error;

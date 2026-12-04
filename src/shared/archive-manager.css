@@ -740,13 +740,15 @@
   background: #fff2bd;
 }
 
-.archive-list .bookmark-action.is-bookmarked {
+.archive-list .bookmark-action.is-bookmarked,
+#bookmark-selected.is-bookmarked {
   border-color: #8c6508;
   background: #f4c84b;
   color: #493600;
 }
 
-.archive-list .bookmark-action.is-bookmarked:hover:not(:disabled) {
+.archive-list .bookmark-action.is-bookmarked:hover:not(:disabled),
+#bookmark-selected.is-bookmarked:hover:not(:disabled) {
   background: #e8b930;
 }
 
@@ -773,7 +775,8 @@ img.archive-action-icon {
   stroke-width: 1.85;
 }
 
-.bookmark-action.is-bookmarked .archive-action-icon-bookmark {
+.bookmark-action.is-bookmarked .archive-action-icon-bookmark,
+#bookmark-selected.is-bookmarked .archive-action-icon-bookmark {
   fill: #ffe078;
   stroke: #493600;
 }

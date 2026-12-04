@@ -1,4 +1,4 @@
-/* global chrome, console, document, performance, setTimeout */
+/* global chrome, console, document, getComputedStyle, performance, setTimeout */
 
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -109,9 +109,7 @@ try {
     return folder.id;
   });
   const page = await browser.newPage();
-  await page.goto(
-    `chrome-extension://${extensionId}/offloaded.html?bookmarkDiagnostics=1`,
-  );
+  await page.goto(`chrome-extension://${extensionId}/offloaded.html`);
   const row = '[data-bookmark-id="tab-0"]';
   await page.waitForSelector(row);
   const bookmarkButton = row + " .bookmark-action";
@@ -140,54 +138,24 @@ try {
     // Dispatch the normal click handler without including browser scrolling time.
     await page.$eval(selector, (button) => button.click());
     await page.waitForFunction(
-      (buttonSelector, expected, count) => {
+      (buttonSelector, toolbarSelector, expected) => {
         const button = document.querySelector(buttonSelector);
-        const output = document.querySelector("#bookmark-timing-log");
+        const toolbarButton = document.querySelector(toolbarSelector);
         return (
           button?.getAttribute("aria-pressed") === String(expected) &&
-          output &&
-          JSON.parse(output.textContent).length === count
+          toolbarButton?.getAttribute("aria-pressed") === String(expected) &&
+          toolbarButton.classList.contains("is-bookmarked") === expected &&
+          (!expected ||
+            getComputedStyle(toolbarButton).backgroundColor ===
+              getComputedStyle(button).backgroundColor)
         );
       },
       { timeout: 15_000 },
       bookmarkButton,
+      toolbar,
       pressed,
-      results.length + 1,
     );
     const confirmedMs = Math.round(performance.now() - start);
-    const trace = await page.$eval("#bookmark-timing-log", (output) =>
-      JSON.parse(output.textContent).at(-1),
-    );
-    assert.equal(trace.source, source);
-    assert.equal(trace.operation, pressed ? "add" : "remove");
-    assert.equal(trace.outcome, "confirmed");
-    assert.deepEqual(
-      trace.page.map(({ stage }) => stage),
-      [
-        "page sent request",
-        "page received response",
-        "first frame opportunity after response",
-      ],
-    );
-    for (const stage of [
-      "worker received request",
-      "mutation started",
-      "archive loaded",
-      pressed ? "browser bookmark created" : "browser bookmark removed",
-      "archive saved",
-      "undo history saved",
-      "worker sending response",
-    ]) {
-      assert.ok(
-        trace.worker.some((entry) => entry.stage === stage),
-        stage,
-      );
-    }
-    for (const stages of [trace.page, trace.worker]) {
-      assert.ok(
-        stages.every(({ ms }, index) => ms >= (stages[index - 1]?.ms ?? 0)),
-      );
-    }
     const saved = await extensionPage.evaluate(
       async () =>
         (await chrome.bookmarks.search({ url: "https://example.com/0" }))
@@ -232,9 +200,50 @@ try {
       source,
       confirmedMs,
       folderDiscoveries,
-      ...trace,
+      operation: pressed ? "add" : "remove",
     });
   }
+  await page.$eval(bookmarkButton, (button) => button.click());
+  await page.waitForFunction(
+    (selector) =>
+      document.querySelector(selector)?.getAttribute("aria-pressed") === "true",
+    {},
+    toolbar,
+  );
+  const secondRow = '[data-bookmark-id="tab-1"]';
+  await page.$eval(secondRow + " input", (checkbox) => checkbox.click());
+  assert.equal(
+    await page.$eval(toolbar, (button) => button.getAttribute("aria-pressed")),
+    "false",
+  );
+  await page.$eval(toolbar, (button) => button.click());
+  await page.waitForFunction(
+    (selector) =>
+      document.querySelector(selector)?.getAttribute("aria-pressed") === "true",
+    {},
+    toolbar,
+  );
+  await page.$eval(toolbar, (button) => button.click());
+  await page.waitForFunction(
+    (selector) =>
+      document.querySelector(selector)?.getAttribute("aria-pressed") ===
+      "false",
+    {},
+    toolbar,
+  );
+  const selectedCopies = await extensionPage.evaluate(async () => {
+    const copies = await Promise.all(
+      [0, 1].map((index) =>
+        chrome.bookmarks.search({ url: "https://example.com/" + index }),
+      ),
+    );
+    return copies.flat().length;
+  });
+  assert.equal(
+    selectedCopies,
+    0,
+    "toggle off every bookmark once the mixed selection is fully bookmarked",
+  );
   const globalFolderSearches = await serviceWorker.evaluate(
     () => globalThis.savedFolderSearches,
   );

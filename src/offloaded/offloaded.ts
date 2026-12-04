@@ -1,9 +1,6 @@
-import {
-  startBookmarkTiming,
-  type BookmarkTiming,
-} from "../shared/bookmark-timing";
 import "./offloaded.css";
 import "../shared/archive-manager.css";
+import { isBookmarkableUrl } from "../core/tab-url";
 import type {
   ArchiveSnapshot,
   ArchiveTabView,
@@ -297,6 +294,8 @@ const actions: ArchiveManagerActions = {
       bookmarkId,
       type: "TOGGLE_ARCHIVE_TAB_BOOKMARK",
     });
+    setSnapshotTabBookmark(bookmarkId, result.bookmarked);
+    updateSelectionControls();
     showStatus(
       result.bookmarked
         ? "Bookmark saved."
@@ -405,91 +404,11 @@ const actions: ArchiveManagerActions = {
   },
 };
 
-const bookmarkDiagnostics =
-  new URLSearchParams(location.search).get("bookmarkDiagnostics") === "1";
-const bookmarkTimingLog: unknown[] = [];
-let bookmarkTimingOutput: HTMLPreElement | undefined;
-
-async function sendBookmarkRequest<T>(
-  message: Record<string, unknown>,
-  source: "row" | "toolbar",
-): Promise<T> {
-  if (!bookmarkDiagnostics)
-    return (await chrome.runtime.sendMessage(message)) as T;
-
-  const page = startBookmarkTiming();
-  const startedAt = new Date().toISOString();
-  let worker: BookmarkTiming[] | undefined;
-  let outcome = "message failed";
-  let operation: "add" | "remove" | "unchanged" | undefined;
-  try {
-    page.mark("page sent request");
-    const response = (await chrome.runtime.sendMessage({
-      ...message,
-      bookmarkDiagnostics: true,
-    })) as
-      | (T & {
-          bookmarkTiming?: BookmarkTiming[];
-          error?: string;
-          changed?: number;
-          bookmarked?: boolean;
-          removed?: true;
-        })
-      | undefined;
-    worker = response?.bookmarkTiming;
-    outcome = response === undefined || response.error ? "failed" : "confirmed";
-    if (typeof response?.changed === "number") {
-      operation =
-        response.changed === 0
-          ? "unchanged"
-          : response.removed || response.bookmarked === false
-            ? "remove"
-            : "add";
-    }
-    return response as T;
-  } finally {
-    page.mark("page received response");
-    // The caller updates single-tab controls before the next frame callback.
-    requestAnimationFrame(() => {
-      page.mark("first frame opportunity after response");
-      const record = {
-        startedAt,
-        source,
-        operation,
-        outcome,
-        page: page.stages,
-        worker,
-      };
-      bookmarkTimingLog.push(record);
-      if (bookmarkTimingLog.length > 20) bookmarkTimingLog.shift();
-      if (!bookmarkTimingOutput) {
-        const details = document.createElement("details");
-        details.open = true;
-        const heading = document.createElement("summary");
-        heading.textContent = "Bookmark timing log";
-        bookmarkTimingOutput = document.createElement("pre");
-        bookmarkTimingOutput.id = "bookmark-timing-log";
-        bookmarkTimingOutput.style.cssText =
-          "white-space:pre-wrap; overflow-wrap:anywhere";
-        details.append(heading, bookmarkTimingOutput);
-        document.body.prepend(details);
-      }
-      bookmarkTimingOutput.textContent = JSON.stringify(
-        bookmarkTimingLog,
-        null,
-        2,
-      );
-      console.info("Bookmark timing", record);
-    });
-  }
-}
-
 async function toggleBookmark(
   message: Record<string, unknown>,
 ): Promise<{ bookmarked: boolean; changed: number }> {
-  const response = await sendBookmarkRequest<
-    { bookmarked?: boolean; changed?: number; error?: string } | undefined
-  >(message, "row");
+  const response = (await chrome.runtime.sendMessage(message)) as
+    { bookmarked?: boolean; changed?: number; error?: string } | undefined;
   if (
     typeof response?.bookmarked !== "boolean" ||
     typeof response.changed !== "number"
@@ -567,6 +486,7 @@ async function refresh(
       sameArchiveStructure(previous, snapshot)
     ) {
       updateBookmarkRows(snapshot);
+      updateSelectionControls();
     } else {
       renderArchiveSummary(snapshot);
       renderSnapshot(snapshot);
@@ -696,9 +616,10 @@ async function bookmarkSelection(): Promise<void> {
   selectionBusy = true;
   updateSelectionControls();
   try {
-    const response = await sendBookmarkRequest<
-      { changed?: number; removed?: true; error?: string } | undefined
-    >({ selection, type: "BOOKMARK_ARCHIVE_SELECTION" }, "toolbar");
+    const response = (await chrome.runtime.sendMessage({
+      selection,
+      type: "BOOKMARK_ARCHIVE_SELECTION",
+    })) as { changed?: number; removed?: true; error?: string } | undefined;
     if (typeof response?.changed !== "number") {
       throw new Error(
         response?.error ?? "The selected entries could not be bookmarked.",
@@ -709,6 +630,7 @@ async function bookmarkSelection(): Promise<void> {
         ? "No new website bookmarks were needed."
         : `${response.removed ? "Removed" : "Saved"} ${response.changed} bookmark${response.changed === 1 ? "" : "s"} for the selected entries.`;
     if (singleId !== undefined && response.changed === 1) {
+      setSnapshotTabBookmark(singleId, !response.removed);
       const row = visibleSelectionRows.find(
         (entry) => entry.type === "tabIds" && entry.id === singleId,
       )?.row;
@@ -1472,6 +1394,24 @@ function sameArchiveStructure(
   );
 }
 
+function setSnapshotTabBookmark(id: string, bookmarked: boolean): void {
+  if (!currentSnapshot) return;
+  const { tabs, windows, sessions } = currentSnapshot;
+  const tab =
+    tabs.find((entry) => entry.bookmarkId === id) ??
+    windows
+      .flatMap((window) => window.tabs)
+      .find((entry) => entry.bookmarkId === id) ??
+    sessions
+      .flatMap((session) => [
+        ...(session.tabs ?? []),
+        ...session.windows.flatMap((window) => window.tabs),
+      ])
+      .find((entry) => entry.bookmarkId === id);
+  if (tab && bookmarked) tab.bookmarked = true;
+  if (tab && !bookmarked) delete tab.bookmarked;
+}
+
 function updateBookmarkRows(snapshot: ArchiveSnapshot): void {
   const tabs = new Map(snapshot.tabs.map((tab) => [tab.bookmarkId, tab]));
   const windows = new Map(
@@ -1707,6 +1647,17 @@ function updateSelectionControls(): void {
   let selectedTabs = 0;
   let selectedEntries = 0;
   let allSelectedPinned = true;
+  let hasBookmarkableTabs = false;
+  let allBookmarkableTabsSaved = true;
+  const countSelectedTab = (tab: ArchiveTabView): void => {
+    selectedEntries += 1;
+    selectedTabs += 1;
+    allSelectedPinned &&= tab.archivePinned === true;
+    if (tab.incognito !== true && isBookmarkableUrl(tab.url)) {
+      hasBookmarkableTabs = true;
+      allBookmarkableTabsSaved &&= tab.bookmarked === true;
+    }
+  };
   const checkGroups = (
     window: ArchiveWindowView,
     windowSelected: boolean,
@@ -1728,9 +1679,7 @@ function updateSelectionControls(): void {
     }
     for (const tab of session.tabs ?? []) {
       if (sessionSelected || selectedTabIds.has(tab.bookmarkId)) {
-        selectedEntries += 1;
-        selectedTabs += 1;
-        allSelectedPinned &&= tab.archivePinned === true;
+        countSelectedTab(tab);
         canMoveEntriesUp ||= !sessionSelected;
       }
     }
@@ -1752,9 +1701,7 @@ function updateSelectionControls(): void {
           groupSelected ||
           selectedTabIds.has(tab.bookmarkId)
         ) {
-          selectedEntries += 1;
-          selectedTabs += 1;
-          allSelectedPinned &&= tab.archivePinned === true;
+          countSelectedTab(tab);
           canMoveEntriesUp ||=
             !windowSelected &&
             !groupSelected &&
@@ -1779,9 +1726,7 @@ function updateSelectionControls(): void {
         groupSelected ||
         selectedTabIds.has(tab.bookmarkId)
       ) {
-        selectedEntries += 1;
-        selectedTabs += 1;
-        allSelectedPinned &&= tab.archivePinned === true;
+        countSelectedTab(tab);
         canMoveEntriesUp ||=
           !windowSelected &&
           !groupSelected &&
@@ -1791,9 +1736,7 @@ function updateSelectionControls(): void {
   }
   for (const tab of snapshot.tabs) {
     if (selectedTabIds.has(tab.bookmarkId)) {
-      selectedEntries += 1;
-      selectedTabs += 1;
-      allSelectedPinned &&= tab.archivePinned === true;
+      countSelectedTab(tab);
     }
   }
   const topLevelCount =
@@ -1812,6 +1755,9 @@ function updateSelectionControls(): void {
   selectionSummary.textContent = `${selectedTabs} tab${selectedTabs === 1 ? "" : "s"} selected`;
   const hasTabs = selectedTabs > 0;
   bookmarkSelected.disabled = selectionBusy || selectedEntries === 0;
+  const removesBookmarks = hasBookmarkableTabs && allBookmarkableTabsSaved;
+  bookmarkSelected.classList.toggle("is-bookmarked", removesBookmarks);
+  bookmarkSelected.setAttribute("aria-pressed", String(removesBookmarks));
   pinSelected.disabled = selectionBusy || selectedEntries === 0;
   const pinned = selectedEntries > 0 && allSelectedPinned;
   if (
