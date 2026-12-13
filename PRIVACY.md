@@ -42,9 +42,10 @@ metadata and a bounded activity log containing operation time, outcome, tab
 title, and URL. Browser profile sync may sync protection settings; archive
 metadata and activity history remain local.
 
-Automatic offloading keeps per-tab last-active timestamps in temporary extension
-session storage so it can identify tabs that have reached the chosen inactivity
-delay. These timestamps are cleared when the browser session ends.
+Temporary extension session storage holds last-active timestamps for automatic
+offloading. Pauses use only a tab, group, or window ID and an expiration time or
+an indication to wait for manual resume. The browser clears this data when the
+session ends.
 
 ## Permissions
 
@@ -52,9 +53,9 @@ delay. These timestamps are cleared when the browser session ends.
   that have reached the selected automatic offloading delay.
 - `bookmarks`: creates, reads, renames, and removes real-URL bookmark copies
   when the user selects **Bookmark** or **Remove bookmark**.
-- `contextMenus`: adds **Offload this tab**, **Offload this window**, and
-  **Offload this session** to the tab-strip menu, plus **Never offload this
-  site** to website page and tab-strip menus.
+- `contextMenus` adds manual offloading commands to the tab strip. Page and
+  tab-strip menus let you exclude sites and pause or resume automatic offloading
+  for tabs, groups, and windows.
 - `debugger`: captures page thumbnails only with snapshot capture enabled.
 - `tabs`: reads tab state and closes explicitly or automatically offloaded tabs,
   then recreates restored tabs.

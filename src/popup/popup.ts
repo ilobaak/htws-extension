@@ -597,10 +597,28 @@ async function requireWorkerCount(
 function renderStatus(status: ExtensionStatus): void {
   const reason = status.currentDecision?.decisionReason ?? "unavailable";
   const level = status.currentDecision?.protectionLevel ?? status.hostAccess;
+  const eligibility =
+    reason === "eligible" && status.autoOffloadPauses.length > 0
+      ? "eligible for manual offloading"
+      : humanize(reason);
   el.protection.textContent =
     selectedTabs.length > 1
       ? "Checks pinned, audible, protected-site, active-media, capture, and unsaved-form protections."
-      : `${capitalize(level)} protection - ${humanize(reason)}`;
+      : `${capitalize(level)} protection - ${eligibility}`;
+  for (const { scope, until } of status.autoOffloadPauses) {
+    const end =
+      until === null
+        ? "until you resume"
+        : `until ${new Date(until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}`;
+    const target =
+      selectedTabs.length > 1 && scope === "tab"
+        ? "the active tab"
+        : `this ${scope}`;
+    el.protection.append(
+      document.createElement("br"),
+      `Auto-offloading paused for ${target} ${end}.`,
+    );
+  }
   siteMode = status.siteProtectionMode;
   el.protectRow.hidden =
     selectedTabs.length > 1 || reason === "unsupported-url";

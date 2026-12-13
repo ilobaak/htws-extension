@@ -277,7 +277,13 @@ export interface ObserverSnapshotMessage {
   type: "OBSERVER_SNAPSHOT";
 }
 
+export interface OffloadPause {
+  scope: "tab" | "group" | "window";
+  until: number | null;
+}
+
 export interface ExtensionStatus {
+  autoOffloadPauses: OffloadPause[];
   currentDecision?: {
     decisionReason: string;
     protectionLevel: string;

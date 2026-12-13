@@ -60,10 +60,10 @@
         metadata and activity history remain local.
       </p>
       <p>
-        Automatic offloading keeps per-tab last-active timestamps in temporary
-        extension session storage. These timestamps are used only to identify
-        tabs that have reached the selected inactivity delay and are cleared
-        when the browser session ends.
+        Temporary extension session storage holds last-active timestamps for
+        automatic offloading. Pauses use only a tab, group, or window ID and an
+        expiration time or an indication to wait for manual resume. The browser
+        clears this data when the session ends.
       </p>
 
       <h2>Imports, Exports, And Bookmarks</h2>
@@ -92,8 +92,9 @@
           real-URL bookmark copies only when the user selects a bookmark action.
         </li>
         <li>
-          <strong>Context menus:</strong> adds commands for offloading a tab,
-          window, or session and for adding the current site to Never Offload.
+          <strong>Context menus</strong> let you offload tabs, groups, windows,
+          and sessions, exclude sites, and pause or resume automatic offloading
+          for tabs, groups, and windows.
         </li>
         <li>
           <strong>Tabs:</strong> reads tab state and closes explicitly or

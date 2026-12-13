@@ -91,6 +91,7 @@ import {
 } from "./page-state-manager";
 import {
   ensureTabContextMenu,
+  getPauseCommand,
   OFFLOAD_GROUP_MENU_ID,
   OFFLOAD_SELECTED_TABS_MENU_ID,
   OFFLOAD_SESSION_MENU_ID,
@@ -99,6 +100,7 @@ import {
   NEVER_OFFLOAD_SITE_MENU_ID,
   updateSelectedTabsContextMenu,
 } from "./tab-context-menu";
+import { OffloadPauses } from "./offload-pauses";
 import {
   clearOffloadingBadge,
   incrementOffloadingBadge,
@@ -112,6 +114,7 @@ let tabAccessMutation = Promise.resolve();
 let runtimeInitialization: Promise<void> | undefined;
 let autoOffloadRunning = false;
 const activeTabByWindow = new Map<number, number>();
+const offloadPauses = new OffloadPauses();
 
 chrome.runtime.onInstalled.addListener(() =>
   runSafely(ensureRuntimeInitialized()),
@@ -156,7 +159,10 @@ chrome.runtime.onMessage.addListener(
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (tab?.id === undefined) return;
-  if (info.menuItemId === OFFLOAD_TAB_MENU_ID) {
+  const pause = getPauseCommand(info.menuItemId);
+  if (pause) {
+    runSafely(offloadPauses.apply(pause, tab));
+  } else if (info.menuItemId === OFFLOAD_TAB_MENU_ID) {
     runSafely(handleOffloadTabs([tab], undefined, "tab"));
   } else if (info.menuItemId === OFFLOAD_SELECTED_TABS_MENU_ID) {
     runSafely(
@@ -191,7 +197,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 });
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.groupId !== undefined) {
-    runSafely(syncTabContextMenus(tab.windowId));
+    runSafely(syncTabContextMenus());
   }
   if (changeInfo.status === "loading")
     runSafely(markTabLoading(tabId, changeInfo.url ?? tab.url));
@@ -202,15 +208,10 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 });
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) =>
   runSafely(
-    Promise.all([
-      recordTabActivation(tabId, windowId),
-      syncTabContextMenus(windowId),
-    ]),
+    Promise.all([recordTabActivation(tabId, windowId), syncTabContextMenus()]),
   ),
 );
-chrome.tabs.onHighlighted.addListener(({ windowId }) =>
-  runSafely(syncTabContextMenus(windowId)),
-);
+chrome.tabs.onHighlighted.addListener(() => runSafely(syncTabContextMenus()));
 chrome.tabs.onCreated.addListener((tab) => {
   if (tab.id !== undefined) {
     if (tab.active) activeTabByWindow.set(tab.windowId, tab.id);
@@ -218,11 +219,34 @@ chrome.tabs.onCreated.addListener((tab) => {
   }
 });
 chrome.tabs.onRemoved.addListener((tabId) =>
-  runSafely(Promise.all([removeTabState(tabId), removeTabAccess(tabId)])),
+  runSafely(
+    Promise.all([
+      removeTabState(tabId),
+      removeTabAccess(tabId),
+      offloadPauses.remove("tab", tabId),
+    ]),
+  ),
 );
 chrome.tabs.onReplaced.addListener((addedTabId, removedTabId) =>
-  runSafely(replaceTabAccess(addedTabId, removedTabId)),
+  runSafely(
+    Promise.all([
+      replaceTabAccess(addedTabId, removedTabId),
+      offloadPauses.remove("tab", removedTabId, addedTabId),
+    ]),
+  ),
 );
+chrome.tabGroups.onRemoved.addListener(({ id }) =>
+  runSafely(
+    Promise.all([offloadPauses.remove("group", id), syncTabContextMenus()]),
+  ),
+);
+chrome.windows.onRemoved.addListener((id) =>
+  runSafely(offloadPauses.remove("window", id)),
+);
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId !== chrome.windows.WINDOW_ID_NONE)
+    runSafely(syncTabContextMenus());
+});
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "sync" && changes.settings !== undefined) {
     runSafely(syncAutoOffloadAlarm());
@@ -260,18 +284,24 @@ async function initializeRuntime(): Promise<void> {
   ]);
 }
 
-async function syncTabContextMenus(windowId?: number): Promise<void> {
-  const query =
-    windowId === undefined ? { currentWindow: true as const } : { windowId };
-  const [highlightedTabs, activeTabs] = await Promise.all([
-    chrome.tabs.query({ ...query, highlighted: true }),
-    chrome.tabs.query({ ...query, active: true }),
-  ]);
-  const activeTab = activeTabs[0];
+async function syncTabContextMenus(): Promise<void> {
+  const highlightedTabs = await chrome.tabs.query({
+    lastFocusedWindow: true,
+    highlighted: true,
+  });
+  const activeTab = highlightedTabs.find((tab) => tab.active);
+  const activeTabIsGrouped =
+    activeTab !== undefined &&
+    activeTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
+  const hasGroups =
+    activeTabIsGrouped ||
+    (activeTab !== undefined &&
+      (await chrome.tabGroups.query({ windowId: activeTab.windowId })).length >
+        0);
   await updateSelectedTabsContextMenu(
     highlightedTabs.length,
-    activeTab !== undefined &&
-      activeTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE,
+    activeTabIsGrouped,
+    hasGroups,
   );
 }
 
@@ -308,6 +338,7 @@ async function runAutoOffload(): Promise<void> {
     }));
     const batches = planAutoOffloadBatches(resolvedTabs, settings, now);
     for (const batchTabs of batches) {
+      if (await offloadPauses.covers(batchTabs)) continue;
       const grouped =
         settings.autoOffloadGroupedTabs === "together" &&
         batchTabs[0]?.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
@@ -701,7 +732,11 @@ async function handleOffloadTabs(
   ) {
     return { archived: 0, bookmarkIds: [], skipped };
   }
-  if (automatic && affected.length === 0) {
+  if (
+    automatic &&
+    (affected.length === 0 ||
+      (await offloadPauses.skipPendingBatch(tabs, requireEveryTab)))
+  ) {
     return { archived: 0, bookmarkIds: [], skipped };
   }
   try {
@@ -1357,6 +1392,7 @@ async function getStatus(tabId?: number): Promise<ExtensionStatus> {
         : undefined
     : undefined;
   return {
+    autoOffloadPauses: current ? await offloadPauses.forTab(current) : [],
     ...(decision
       ? {
           currentDecision: {

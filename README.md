@@ -53,6 +53,17 @@ browser version, system, and time after offloading.
   Never, a preset, or a custom duration in minutes, hours, or days. Existing
   protection and Never-Offload rules still apply; internal and private tabs
   require separate opt-in scope controls.
+- Right-click a tab or page and open **Tab Offloader**. Choose **Pause
+  auto-offloading** for the tab, its group, or its window. Pick 15 minutes, 30
+  minutes, 1 hour, 4 hours, 24 hours, or **Until I resume**. Right-click one of
+  several highlighted tabs to pause the selection.
+- Check the popup for pauses on the active tab. Choose **Resume now** in the
+  same menu to clear one pause. Other pauses still apply. Group and window
+  pauses cover tabs that join later. When groups offload together, pausing one
+  member keeps the whole group open.
+- Pauses end when the target closes or the browser session ends. After a pause
+  ends, the next automatic check uses the usual inactivity limit. You can still
+  offload tabs manually during a pause.
 - See a toolbar badge for tabs offloaded since the popup or Offloaded page was
   last opened. The badge counts successful restorable offloadings through 99,
   then displays **99+**, survives browser restarts, and clears when either

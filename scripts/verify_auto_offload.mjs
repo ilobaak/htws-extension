@@ -61,13 +61,20 @@ try {
       `${baseUrl.replace("127.0.0.1", "localhost")}/protected-group-member`,
       `${baseUrl}/eligible-group-a`,
       `${baseUrl}/eligible-group-b`,
+      `${baseUrl}/paused-member`,
+      `${baseUrl}/sibling`,
+      `${baseUrl}/paused-group-a`,
+      `${baseUrl}/paused-group-b`,
     ];
     const window = await chrome.windows.create({ focused: false, url: urls });
     if (window.id === undefined) throw new Error("Test window has no ID.");
     const tabs = (await chrome.tabs.query({ windowId: window.id })).sort(
       (left, right) => left.index - right.index,
     );
-    if (tabs.length !== 7 || tabs.some((tab) => tab.id === undefined)) {
+    if (
+      tabs.length !== urls.length ||
+      tabs.some((tab) => tab.id === undefined)
+    ) {
       throw new Error("Automatic offloading test tabs were not created.");
     }
     await chrome.tabs.update(tabs[0].id, { active: true });
@@ -89,6 +96,16 @@ try {
       collapsed: false,
       color: "green",
       title: "Eligible group",
+    });
+    for (const pair of [tabs.slice(7, 9), tabs.slice(9, 11)]) {
+      await chrome.tabs.group({
+        createProperties: { windowId: window.id },
+        tabIds: pair.map((tab) => tab.id),
+      });
+    }
+    const pausedWindow = await chrome.windows.create({
+      focused: false,
+      url: [`${baseUrl}/window-active`, `${baseUrl}/window-inactive`],
     });
     await chrome.storage.local.set({
       siteRules: {
@@ -133,11 +150,31 @@ try {
       eligibleGroupTabIds: [tabs[5].id, tabs[6].id],
       eligibleGroupUrls: [urls[5], urls[6]],
       groupedTabIds: [tabs[3].id, tabs[4].id],
+      pausedMemberIds: [tabs[7].id, tabs[8].id],
+      pausedGroupIds: [tabs[9].id, tabs[10].id],
+      pausedWindowIds: pausedWindow.tabs.map((tab) => tab.id),
       pinnedTabId: tabs[2].id,
       targetTabId: tabs[1].id,
       targetUrl: urls[1],
     };
   }, base);
+
+  const background = await worker.worker();
+  await background.evaluate(async (fixture) => {
+    const click = async (tabId, action) => {
+      const menuItemId = `htws-pause-${action}`;
+      await chrome.contextMenus.update(menuItemId, { enabled: true });
+      chrome.contextMenus.onClicked.dispatch(
+        { menuItemId },
+        await chrome.tabs.get(tabId),
+      );
+    };
+    await click(fixture.pausedMemberIds[0], "tab-15");
+    await click(fixture.pausedGroupIds[0], "group-until-resumed");
+    await click(fixture.pausedWindowIds[0], "window-60");
+    await click(fixture.targetTabId, "tab-until-resumed");
+    await click(fixture.targetTabId, "tab-resume");
+  }, setup);
 
   const deadline = Date.now() + 135_000;
   let result;
@@ -213,12 +250,35 @@ try {
       `Automatic offloading contract failed: ${JSON.stringify({ archivedUrls, result, setup })}`,
     );
   }
+  const pausedIds = [
+    ...setup.pausedMemberIds,
+    ...setup.pausedGroupIds,
+    ...setup.pausedWindowIds,
+  ];
+  await page.evaluate(async (ids) => {
+    const open = await chrome.tabs.query({});
+    if (!ids.every((id) => open.some((tab) => tab.id === id))) {
+      throw new Error(
+        "Automatic offloading closed a paused tab or group member.",
+      );
+    }
+    const manual = await chrome.runtime.sendMessage({
+      type: "OFFLOAD_TAB",
+      tabId: ids.at(-1),
+    });
+    if (manual.archived !== 1) {
+      throw new Error("A window pause blocked an explicit manual offload.");
+    }
+  }, pausedIds);
   process.stdout.write(
     `${JSON.stringify({
       activeTabStayedOpen: true,
       archivedUrl: setup.targetUrl,
       extensionId,
       eligibleGroupArchivedTogether: true,
+      pausedTabsGroupsAndWindowsStayedOpen: true,
+      manualOffloadDuringPause: true,
+      resumedTabArchived: true,
       protectedGroupStayedOpen: true,
       pinnedTabStayedOpen: true,
     })}\n`,

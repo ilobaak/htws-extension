@@ -103,7 +103,8 @@ restoring them on demand.
   cannot be implemented with `activeTab`, which covers only one user-invoked
   tab.
 - `storage`: keeps protection settings, local archive records, activity history,
-  and bounded undo/redo state across browser restarts.
+  and bounded undo/redo state across browser restarts. Session storage holds
+  inactivity timestamps and temporary offloading pauses.
 - `unlimitedStorage`: lets large user-created archives remain local without the
   default extension-storage quota rejecting a offloading after many saved tabs.
   Tab Offloader still bounds activity history and undo/redo history and does not
@@ -111,10 +112,9 @@ restoring them on demand.
 - `bookmarks`: creates, reconciles, renames, and removes browser bookmark copies
   only in response to explicit bookmark actions. It also migrates the legacy
   bookmark-backed archive format.
-- `contextMenus`: provides separate tab-strip actions for offloading one tab, a
-  highlighted tab selection, a window, or a session, plus a website page and
-  tab-strip action for adding one site or every highlighted site to Never
-  Offload.
+- `contextMenus` provides tab-strip actions for offloading tabs, groups,
+  windows, and sessions. Website and tab-strip menus let users exclude sites and
+  pause or resume automatic offloading for tabs, groups, and windows.
 - `tabGroups`: reads group names, colors, collapsed state, and membership;
   preserves whole groups during automatic offloading; and reconstructs groups
   during restore.
